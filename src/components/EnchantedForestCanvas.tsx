@@ -1,0 +1,1267 @@
+import React, { useEffect, useRef } from 'react';
+import { ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+
+import forestBgUrl from '../assets/images/bg_enchanted_forest_1796980940422.jpg';
+const FOREST_BG_URL = forestBgUrl;
+const INK = '#24150B';
+
+interface EnchantedForestCanvasProps {
+  noiseStatus: NoiseStatus;
+  animalsCount: number;
+  isSessionComplete: boolean;
+  feedSignal: number;
+  onAnimalFed?: () => void;
+}
+
+type WoodlandSpecies =
+  | 'eekhoorn'
+  | 'roodborstje'
+  | 'konijn'
+  | 'hertje'
+  | 'bosuil'
+  | 'vos'
+  | 'egel'
+  | 'vlinder-blauw'
+  | 'das'
+  | 'specht'
+  | 'eendje'
+  | 'vlinder-goud';
+
+interface WoodlandSlot {
+  species: WoodlandSpecies;
+  label: string;
+  homeX: number; // 0..1
+  homeY: number; // 0..1
+  fleeX: number; // 0..1 offscreen / bush hideout
+  fleeY: number;
+  scale: number;
+  facing: 1 | -1;
+  canRoam: boolean;
+  isAerial?: boolean;
+}
+
+/**
+ * 12 hand-placed natural spots tailored directly to the painted oak tree hollow,
+ * mossy meadow, red toadstools, forest brook, and sunlit canopy so animals never clump!
+ */
+export const WOODLAND_SLOTS: WoodlandSlot[] = [
+  { species: 'eekhoorn', label: 'Eekhoorn', homeX: 0.36, homeY: 0.78, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
+  { species: 'roodborstje', label: 'Roodborstje', homeX: 0.44, homeY: 0.31, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'konijn', label: 'Konijntje', homeX: 0.48, homeY: 0.84, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
+  { species: 'bosuil', label: 'Bosuil', homeX: 0.265, homeY: 0.46, fleeX: 0.265, fleeY: 0.46, scale: 0.96, facing: 1, canRoam: false },
+  { species: 'hertje', label: 'Hertje', homeX: 0.56, homeY: 0.67, fleeX: 1.12, fleeY: 0.64, scale: 1.05, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.9, facing: 1, canRoam: true, isAerial: true },
+  { species: 'egel', label: 'Egeltje', homeX: 0.27, homeY: 0.87, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
+  { species: 'vos', label: 'Vosje', homeX: 0.77, homeY: 0.73, fleeX: 1.14, fleeY: 0.74, scale: 0.96, facing: -1, canRoam: false },
+  { species: 'eendje', label: 'Eendje', homeX: 0.68, homeY: 0.85, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
+  { species: 'specht', label: 'Specht', homeX: 0.86, homeY: 0.36, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'das', label: 'Dasje', homeX: 0.14, homeY: 0.72, fleeX: -0.12, fleeY: 0.74, scale: 0.94, facing: 1, canRoam: false },
+  { species: 'vlinder-goud', label: 'Gouden Vlinder', homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.9, facing: -1, canRoam: true, isAerial: true },
+];
+
+interface ForestAnimalSim {
+  slotIndex: number;
+  x: number; // normalized 0..1
+  y: number;
+  vx: number;
+  vy: number;
+  targetX: number;
+  targetY: number;
+  facing: 1 | -1;
+  phase: number;
+  enterProgress: number; // 0..1
+  scaredFactor: number;
+}
+
+interface DustMote {
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  alpha: number;
+  phase: number;
+}
+
+interface FallingLeaf {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vrot: number;
+  color: string;
+  size: number;
+}
+
+interface ForestTreat {
+  x: number;
+  y: number;
+  vy: number;
+  targetY: number;
+  kind: 'acorn' | 'berry';
+  eaten: boolean;
+  life: number;
+}
+
+export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
+  noiseStatus,
+  animalsCount,
+  isSessionComplete,
+  feedSignal,
+  onAnimalFed,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const bgImgRef = useRef<HTMLImageElement | null>(null);
+  const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
+
+  const propsRef = useRef({
+    noiseStatus,
+    animalsCount,
+    isSessionComplete,
+    onAnimalFed,
+  });
+  propsRef.current = {
+    noiseStatus,
+    animalsCount,
+    isSessionComplete,
+    onAnimalFed,
+  };
+
+  const animalsRef = useRef<ForestAnimalSim[]>([]);
+  const motesRef = useRef<DustMote[]>([]);
+  const leavesRef = useRef<FallingLeaf[]>([]);
+  const treatsRef = useRef<ForestTreat[]>([]);
+
+  // Preload hand-painted Hanna-Barbera enchanted forest background
+  useEffect(() => {
+    const img = new Image();
+    img.src = FOREST_BG_URL;
+    bgImgRef.current = img;
+  }, []);
+
+  // Synchronize visible woodland animal count (capped at ENVIRONMENT_LIMITS['betoverd-bos'] = 12)
+  useEffect(() => {
+    const targetCount = Math.min(ENVIRONMENT_LIMITS['betoverd-bos'], Math.max(1, animalsCount));
+    const current = animalsRef.current;
+
+    if (current.length > targetCount) {
+      animalsRef.current = current.slice(0, targetCount);
+    } else if (current.length < targetCount) {
+      for (let i = current.length; i < targetCount; i++) {
+        const slot = WOODLAND_SLOTS[i];
+        current.push({
+          slotIndex: i,
+          x: i === 0 ? slot.homeX : slot.fleeX,
+          y: i === 0 ? slot.homeY : slot.fleeY,
+          vx: 0,
+          vy: 0,
+          targetX: slot.homeX,
+          targetY: slot.homeY,
+          facing: slot.facing,
+          phase: Math.random() * Math.PI * 2,
+          enterProgress: i === 0 ? 1 : 0,
+          scaredFactor: 0,
+        });
+      }
+    }
+  }, [animalsCount]);
+
+  // Drop acorns & berries when feedSignal triggers
+  const lastFeedSignalRef = useRef(feedSignal);
+  useEffect(() => {
+    if (feedSignal === lastFeedSignalRef.current) return;
+    lastFeedSignalRef.current = feedSignal;
+
+    const { w, h } = sizeRef.current;
+    const centerX = w * (0.34 + Math.random() * 0.34);
+    for (let i = 0; i < 9; i++) {
+      treatsRef.current.push({
+        x: centerX + (Math.random() - 0.5) * 160,
+        y: h * 0.12 + Math.random() * 40,
+        vy: 140 + Math.random() * 60,
+        targetY: h * (0.76 + Math.random() * 0.14),
+        kind: i % 2 === 0 ? 'acorn' : 'berry',
+        eaten: false,
+        life: 0,
+      });
+    }
+  }, [feedSignal]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const updateSize = () => {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(280, Math.floor(rect.height));
+      sizeRef.current = { w, h };
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    updateSize();
+    const resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(container);
+
+    // Seed golden sunlit dust motes
+    if (motesRef.current.length === 0) {
+      for (let i = 0; i < 34; i++) {
+        motesRef.current.push({
+          x: Math.random(),
+          y: Math.random() * 0.85,
+          r: 1.5 + Math.random() * 2.5,
+          vx: (Math.random() - 0.5) * 0.014,
+          vy: -0.006 - Math.random() * 0.012,
+          alpha: 0.3 + Math.random() * 0.45,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let stormBlend = 0;
+    let warnBlend = 0;
+    let bearPeekProgress = 0;
+    const shockwaves: { r: number; maxR: number; alpha: number }[] = [];
+    let shockwaveCooldown = 0;
+
+    const drawFrame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
+
+      const { w, h } = sizeRef.current;
+      const { noiseStatus: status, isSessionComplete: done } = propsRef.current;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motionScale = prefersReducedMotion ? 0.3 : 1;
+
+      const targetStorm = status === 'te-luid' ? 1 : 0;
+      const targetWarn = status === 'rumoerig' ? 1 : 0;
+      stormBlend += (targetStorm - stormBlend) * Math.min(1, dt * (targetStorm > stormBlend ? 5.5 : 2.3));
+      warnBlend += (targetWarn - warnBlend) * Math.min(1, dt * 4);
+
+      // Sleepy Grumpy Forest Bear peeks from behind the giant oak tree when classroom is too loud!
+      const targetBear = status === 'te-luid' ? 1 : 0;
+      bearPeekProgress +=
+        (targetBear - bearPeekProgress) * Math.min(1, dt * (targetBear > bearPeekProgress ? 4.5 : 3.2));
+
+      // 1. Hand-Painted Gouache Forest Clearing (zoomed 1.07x to crop paper margin cleanly)
+      const bgImg = bgImgRef.current;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        drawCoverImage(ctx, bgImg, w, h, 1.07);
+      } else {
+        const fb = ctx.createLinearGradient(0, 0, 0, h);
+        fb.addColorStop(0, '#FEF3C7');
+        fb.addColorStop(0.5, '#65A30D');
+        fb.addColorStop(1, '#14532D');
+        ctx.fillStyle = fb;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Live Golden Sunbeams & Sparkling Brook Glints
+      drawForestAtmosphere(ctx, w, h, t * motionScale, motesRef.current, dt * motionScale, stormBlend, done);
+
+      // 3. Sleepy Grumpy Bear peeking from behind the giant oak trunk on Te luid!
+      if (bearPeekProgress > 0.02) {
+        drawGrumpyOakBear(ctx, w, h, bearPeekProgress, t);
+      }
+
+      // 4. Update & Draw Scattered Acorns & Berries
+      const activeTreats = treatsRef.current;
+      for (let i = activeTreats.length - 1; i >= 0; i--) {
+        const tr = activeTreats[i];
+        tr.life += dt;
+        if (tr.y < tr.targetY) {
+          tr.y = Math.min(tr.targetY, tr.y + tr.vy * dt * motionScale);
+        }
+        drawForestTreat(ctx, tr);
+        if (tr.eaten || tr.life > 14) {
+          activeTreats.splice(i, 1);
+        }
+      }
+
+      // 5. Update & Draw All Active Woodland Creatures (sorted by y for natural depth!)
+      const animals = animalsRef.current;
+      const sorted = [...animals].sort((a, b) => a.y - b.y);
+      const baseScale = Math.min(1.12, Math.max(0.72, h / 540));
+
+      for (let idx = 0; idx < sorted.length; idx++) {
+        const a = sorted[idx];
+        const slot = WOODLAND_SLOTS[a.slotIndex];
+        a.phase += dt * (status === 'te-luid' ? 12 : 4.2) * motionScale;
+        a.enterProgress = Math.min(1, a.enterProgress + dt * 1.2);
+
+        const targetScared = status === 'te-luid' ? 1 : status === 'rumoerig' ? 0.5 : 0;
+        a.scaredFactor +=
+          (targetScared - a.scaredFactor) *
+          Math.min(1, dt * (targetScared > a.scaredFactor ? 6 : 2));
+
+        let destX = slot.homeX;
+        let destY = slot.homeY;
+        let moveRate = 1.6;
+
+        if (status === 'te-luid') {
+          // Shy woodland animals bolt away into the hollow/bushes/sky!
+          destX = slot.fleeX;
+          destY = slot.fleeY;
+          moveRate = 4.6;
+        } else if (status === 'stil') {
+          // Check for nearby acorns/berries for ground roamers
+          let chasedTreat: ForestTreat | null = null;
+          if (slot.canRoam && !slot.isAerial && activeTreats.length > 0 && slot.species !== 'eendje') {
+            let bestDist = 260;
+            for (const tr of activeTreats) {
+              if (tr.y < tr.targetY - 12) continue;
+              const d = Math.hypot(tr.x - a.x * w, tr.y - a.y * h);
+              if (d < bestDist) {
+                bestDist = d;
+                chasedTreat = tr;
+              }
+            }
+          }
+
+          if (chasedTreat) {
+            destX = chasedTreat.x / w;
+            destY = chasedTreat.y / h;
+            moveRate = 2.8;
+            if (Math.hypot(chasedTreat.x - a.x * w, chasedTreat.y - a.y * h) < 28) {
+              chasedTreat.eaten = true;
+            }
+          } else if (slot.isAerial) {
+            // Gentle figure-eight flutter through the sunbeams
+            destX = slot.homeX + Math.sin(a.phase * 0.42) * 0.08;
+            destY = slot.homeY + Math.sin(a.phase * 0.84) * 0.045;
+            moveRate = 2.4;
+          } else if (slot.canRoam) {
+            // Gentle unhurried grazing wander near their own home territory
+            destX = slot.homeX + Math.sin(a.phase * 0.22 + a.slotIndex) * 0.055;
+            destY = slot.homeY + Math.cos(a.phase * 0.18 + a.slotIndex) * 0.018;
+            moveRate = 1.6;
+          }
+        } else {
+          // Rumoerig: freeze alertly right where they are
+          destX = a.x;
+          destY = a.y;
+        }
+
+        const dx = destX - a.x;
+        const dy = destY - a.y;
+        a.x += dx * Math.min(1, dt * moveRate * motionScale);
+        a.y += dy * Math.min(1, dt * moveRate * motionScale);
+
+        if (Math.abs(dx) > 0.004) {
+          a.facing = dx >= 0 ? 1 : -1;
+        } else if (status === 'stil' && !slot.canRoam) {
+          a.facing = slot.facing;
+        }
+
+        // Owl ducks completely inside the dark oak hollow when Te luid!
+        const owlHideAlpha =
+          slot.species === 'bosuil' && status === 'te-luid' ? Math.max(0, 1 - a.scaredFactor * 1.4) : 1;
+        const edgeFade =
+          status === 'te-luid'
+            ? Math.max(0, Math.min(1, Math.min(a.x + 0.05, 1.05 - a.x) * 8))
+            : 1;
+
+        ctx.save();
+        ctx.globalAlpha = a.enterProgress * owlHideAlpha * edgeFade;
+        const px = a.x * w;
+        const py = a.y * h;
+        const hopOffset =
+          !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
+            ? Math.abs(Math.sin(a.phase * 2.2)) * 8
+            : 0;
+
+        drawWoodlandAnimal(ctx, {
+          species: slot.species,
+          x: px,
+          y: py - hopOffset,
+          scale: slot.scale * baseScale,
+          facing: a.facing,
+          phase: a.phase,
+          status,
+          t,
+          done,
+        });
+
+        // Alert icon (? or !) above startled woodland creatures
+        if ((status === 'rumoerig' || status === 'te-luid') && px > 24 && px < w - 24 && py > 30) {
+          ctx.save();
+          ctx.font = '800 20px "Outfit", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FEF08A';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 3.5;
+          const sym = status === 'te-luid' ? '!' : '?';
+          ctx.strokeText(sym, px, py - 42 * baseScale);
+          ctx.fillText(sym, px, py - 42 * baseScale);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 6. Rustling Wind-Blown Leaves (gentle occasional leaf when Stil, sudden gust when Te luid!)
+      const leafChance = status === 'te-luid' ? 0.35 : 0.015;
+      if (leavesRef.current.length < (status === 'te-luid' ? 32 : 8) && Math.random() < leafChance * motionScale) {
+        const leafColors = ['#65A30D', '#CA8A04', '#EA580C', '#16A34A', '#D97706'];
+        leavesRef.current.push({
+          x: status === 'te-luid' ? -20 : Math.random() * w,
+          y: Math.random() * h * 0.55,
+          vx: status === 'te-luid' ? 240 + Math.random() * 140 : 28 + Math.random() * 25,
+          vy: status === 'te-luid' ? 35 + Math.random() * 45 : 22 + Math.random() * 22,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 6,
+          color: leafColors[Math.floor(Math.random() * leafColors.length)],
+          size: 7 + Math.random() * 5,
+        });
+      }
+      for (let i = leavesRef.current.length - 1; i >= 0; i--) {
+        const lf = leavesRef.current[i];
+        lf.x += lf.vx * dt * motionScale;
+        lf.y += (lf.vy + Math.sin(t * 4 + i) * 18) * dt * motionScale;
+        lf.rot += lf.vrot * dt * motionScale;
+        ctx.save();
+        ctx.translate(lf.x, lf.y);
+        ctx.rotate(lf.rot);
+        ctx.fillStyle = lf.color;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lf.size, lf.size * 0.48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        if (lf.x > w + 40 || lf.y > h + 40) leavesRef.current.splice(i, 1);
+      }
+
+      // 7. Dramatic Classroom Noise Overlays
+      if (warnBlend > 0.01) {
+        ctx.fillStyle = `rgba(217, 119, 6, ${0.14 * warnBlend})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (stormBlend > 0.01) {
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.34 * stormBlend})`;
+        ctx.fillRect(0, 0, w, h);
+
+        const pulse = 0.28 + Math.sin(t * 7.5) * 0.09;
+        const vignette = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.5,
+          Math.min(w, h) * 0.24,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.68
+        );
+        vignette.addColorStop(0, `rgba(220, 38, 38, ${0.05 * stormBlend})`);
+        vignette.addColorStop(1, `rgba(220, 38, 38, ${pulse * stormBlend})`);
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      shockwaveCooldown -= dt;
+      if (status === 'te-luid' && shockwaveCooldown <= 0) {
+        shockwaves.push({ r: 24, maxR: Math.max(w, h) * 0.52, alpha: 0.42 });
+        shockwaveCooldown = 0.72;
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += 260 * dt * motionScale;
+        sw.alpha = Math.max(0, 0.42 * (1 - sw.r / sw.maxR));
+        ctx.save();
+        ctx.strokeStyle = `rgba(254, 202, 202, ${sw.alpha})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.46, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        if (sw.r >= sw.maxR) shockwaves.splice(i, 1);
+      }
+
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    rafId = requestAnimationFrame(drawFrame);
+    return () => {
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const { h } = sizeRef.current;
+
+    for (let i = 0; i < 5; i++) {
+      treatsRef.current.push({
+        x: cx + (Math.random() - 0.5) * 60,
+        y: Math.min(cy, h * 0.74),
+        vy: 150 + Math.random() * 50,
+        targetY: Math.max(h * 0.74, Math.min(h * 0.9, cy + 40 + Math.random() * 35)),
+        kind: i % 2 === 0 ? 'acorn' : 'berry',
+        eaten: false,
+        life: 0,
+      });
+    }
+    onAnimalFed?.();
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full h-full select-none overflow-hidden">
+      <canvas
+        ref={canvasRef}
+        onClick={handleCanvasClick}
+        aria-label="Interactief betoverd bos. Wanneer het stil is in de klas komen er steeds meer bosdieren tevoorschijn."
+        className="block w-full h-full cursor-pointer"
+      />
+    </div>
+  );
+};
+
+/* ============================================================================
+ * Enchanted Forest Atmosphere & Classic Cel-Animated Woodland Creatures
+ * ============================================================================ */
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  w: number,
+  h: number,
+  zoom = 1
+) {
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const boxRatio = w / h;
+  let drawW = w;
+  let drawH = h;
+  if (imgRatio > boxRatio) {
+    drawH = h * zoom;
+    drawW = drawH * imgRatio;
+  } else {
+    drawW = w * zoom;
+    drawH = drawW / imgRatio;
+  }
+  ctx.drawImage(img, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
+}
+
+function drawForestAtmosphere(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  motes: DustMote[],
+  dt: number,
+  stormBlend: number,
+  done: boolean
+) {
+  // Warm golden sunbeams slanting from upper-right canopy
+  const sunAlpha = Math.max(0.08, (done ? 1.25 : 1) * (1 - stormBlend * 0.85));
+  ctx.save();
+  ctx.globalAlpha = sunAlpha;
+  for (let i = 0; i < 4; i++) {
+    const startX = w * (0.52 + i * 0.1) + Math.sin(t * 0.4 + i) * 18;
+    const beamGrad = ctx.createLinearGradient(startX, 0, startX - 180, h * 0.85);
+    beamGrad.addColorStop(0, 'rgba(254, 243, 199, 0.22)');
+    beamGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(startX - 24, 0);
+    ctx.lineTo(startX + 34, 0);
+    ctx.lineTo(startX - 110, h * 0.88);
+    ctx.lineTo(startX - 210, h * 0.88);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Gentle sparkling water glints along the painted forest brook on lower-right
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.5 * (1 - stormBlend * 0.6)})`;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  const brookPoints = [
+    [0.62, 0.72],
+    [0.67, 0.78],
+    [0.72, 0.84],
+    [0.64, 0.89],
+    [0.76, 0.92],
+  ];
+  brookPoints.forEach(([bx, by], i) => {
+    const shimmer = Math.sin(t * 3 + i * 1.6) * 8;
+    ctx.beginPath();
+    ctx.moveTo(w * bx - 10 + shimmer, h * by);
+    ctx.lineTo(w * bx + 12 + shimmer, h * by);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Floating golden forest pollen/firefly motes
+  ctx.save();
+  for (let i = 0; i < motes.length; i++) {
+    const m = motes[i];
+    m.x += (m.vx + Math.sin(t + m.phase) * 0.005) * dt;
+    m.y += m.vy * dt;
+    if (m.y < -0.05) {
+      m.y = 0.88;
+      m.x = Math.random();
+    }
+    if (m.x < 0) m.x = 1;
+    if (m.x > 1) m.x = 0;
+    const glow = m.alpha * (0.5 + 0.5 * Math.sin(t * 2.5 + m.phase)) * (1 - stormBlend * 0.8);
+    ctx.fillStyle = `rgba(254, 240, 138, ${glow})`;
+    ctx.beginPath();
+    ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawForestTreat(ctx: CanvasRenderingContext2D, tr: ForestTreat) {
+  ctx.save();
+  ctx.translate(tr.x, tr.y);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  if (tr.kind === 'acorn') {
+    ctx.fillStyle = '#B45309';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 4.8, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.arc(0, -1, 5.4, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#E11D48';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(-1.5, -1.5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Lovable Hanna-Barbera Sleepy Grumpy Bear peeking from behind the oak trunk when Te luid! */
+function drawGrumpyOakBear(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  progress: number,
+  t: number
+) {
+  const bx = w * 0.27 + progress * (w * 0.085);
+  const by = h * 0.62;
+  const s = Math.min(1.25, Math.max(0.8, h / 480));
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.scale(s, s);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+
+  // Big furry bear body edge
+  ctx.fillStyle = '#78350F';
+  ctx.beginPath();
+  ctx.ellipse(-8, 42, 36, 46, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  ctx.beginPath();
+  ctx.arc(-20, -24, 11, 0, Math.PI * 2);
+  ctx.arc(18, -22, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#D97706';
+  ctx.beginPath();
+  ctx.arc(-20, -24, 5.5, 0, Math.PI * 2);
+  ctx.arc(18, -22, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#92400E';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 28, 25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tan muzzle
+  ctx.fillStyle = '#FDE68A';
+  ctx.beginPath();
+  ctx.ellipse(6, 7, 14, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nose & grumpy frown
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.ellipse(8, 2, 6, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(8, 14, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+
+  // Heavy sleepy half-lidded cartoon eyes
+  [-6, 12].forEach((ex) => {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(ex, -7, 5.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + 1, -6, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Grumpy furrowed eyelid
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.rect(ex - 7, -15, 14, 7.5);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ex - 6, -8);
+    ctx.lineTo(ex + 6, -8);
+    ctx.stroke();
+  });
+
+  // Raised paw waving "Ssst!"
+  const wag = Math.sin(t * 9) * 4;
+  ctx.fillStyle = '#78350F';
+  ctx.beginPath();
+  ctx.ellipse(34 + wag * 0.4, 14, 11, 14, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Speech bubble "Ssst!"
+  ctx.fillStyle = '#FFFDF7';
+  ctx.beginPath();
+  ctx.roundRect(22, -52, 64, 30, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font = '700 15px "Outfit", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Ssst!', 54, -32);
+
+  ctx.restore();
+}
+
+function drawWoodlandAnimal(
+  ctx: CanvasRenderingContext2D,
+  p: {
+    species: WoodlandSpecies;
+    x: number;
+    y: number;
+    scale: number;
+    facing: 1 | -1;
+    phase: number;
+    status: NoiseStatus;
+    t: number;
+    done: boolean;
+  }
+) {
+  const { species, x, y, scale, facing, phase, status, t, done } = p;
+  const blink = status === 'stil' && Math.sin(t * 1.2 + phase) > 0.965;
+  const happyBounce = done ? Math.abs(Math.sin(t * 5 + phase)) * 5 : 0;
+
+  ctx.save();
+  ctx.translate(x, y - happyBounce);
+  ctx.scale(scale * facing, scale);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Soft ground shadow for non-aerial creatures
+  if (species !== 'vlinder-blauw' && species !== 'vlinder-goud' && species !== 'bosuil' && species !== 'specht') {
+    ctx.fillStyle = 'rgba(20, 28, 12, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 16, 19, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  switch (species) {
+    case 'eekhoorn': {
+      // Fluffy curled tail
+      const tailWag = Math.sin(phase * 1.2) * 0.14;
+      ctx.save();
+      ctx.rotate(tailWag);
+      ctx.fillStyle = '#C2410C';
+      ctx.beginPath();
+      ctx.moveTo(-6, 8);
+      ctx.bezierCurveTo(-30, 6, -34, -28, -12, -26);
+      ctx.bezierCurveTo(-4, -24, -10, -10, -14, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      // Body & cream tummy
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.ellipse(2, 4, 12, 14, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.ellipse(7, 6, 6, 9, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      // Head & pointed ears
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.arc(8, -12, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(2, -20);
+      ctx.lineTo(0, -29);
+      ctx.lineTo(8, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawCartoonAnimalEye(ctx, 11, -13, 3.2, blink, status !== 'stil');
+      // Acorn in paws
+      ctx.fillStyle = '#92400E';
+      ctx.beginPath();
+      ctx.arc(16, 1, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'roodborstje': {
+      const wingFlap = Math.sin(phase * 3) * 0.25;
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 10, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Iconic bright red-orange breast
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.ellipse(6, 2, 8.5, 7, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Tail & wing
+      ctx.fillStyle = '#573218';
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(-24, -6);
+      ctx.lineTo(-22, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      ctx.rotate(wingFlap);
+      ctx.beginPath();
+      ctx.ellipse(-2, -1, 9, 5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      // Beak & eye
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.moveTo(13, -3);
+      ctx.lineTo(20, -1);
+      ctx.lineTo(13, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawCartoonAnimalEye(ctx, 8, -4, 2.8, blink, status !== 'stil');
+      break;
+    }
+
+    case 'konijn': {
+      const earTwitch = status === 'rumoerig' ? -0.35 : Math.sin(phase) * 0.1;
+      // Fluffy cotton tail
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-15, 7, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Round bunny body
+      ctx.fillStyle = '#D6D3D1';
+      ctx.beginPath();
+      ctx.ellipse(-1, 5, 15, 12, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Long ears
+      ctx.save();
+      ctx.translate(6, -16);
+      ctx.rotate(earTwitch);
+      ctx.fillStyle = '#D6D3D1';
+      ctx.beginPath();
+      ctx.ellipse(-3, -12, 4.2, 13, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(4, -12, 4.2, 13, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FDA4AF';
+      ctx.beginPath();
+      ctx.ellipse(4, -12, 2, 8.5, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Head & pink nose
+      ctx.fillStyle = '#E7E5E4';
+      ctx.beginPath();
+      ctx.arc(10, -8, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FB7185';
+      ctx.beginPath();
+      ctx.arc(20, -6, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 13, -10, 3.2, blink, status !== 'stil');
+      break;
+    }
+
+    case 'hertje': {
+      // Slender legs
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, 6);
+      ctx.lineTo(-14, 28);
+      ctx.moveTo(-4, 8);
+      ctx.lineTo(-3, 28);
+      ctx.moveTo(10, 8);
+      ctx.lineTo(12, 28);
+      ctx.moveTo(16, 6);
+      ctx.lineTo(20, 28);
+      ctx.stroke();
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      // Warm fawn body with white spots
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#D97706';
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 22, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FEF3C7';
+      [[-8, -3], [0, -5], [6, -2], [-2, 2]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Neck & graceful head
+      ctx.fillStyle = '#D97706';
+      ctx.beginPath();
+      ctx.roundRect(12, -26, 10, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(21, -26, 11, 8.5, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Big fawn ears
+      ctx.beginPath();
+      ctx.ellipse(13, -35, 4, 9, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(31, -24, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 21, -27, 3.6, blink, status !== 'stil');
+      break;
+    }
+
+    case 'bosuil': {
+      // Plump classic owl perched in the mossy tree hollow
+      ctx.fillStyle = '#92400E';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 17, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Speckled cream belly
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.ellipse(0, 7, 11, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Ear tufts
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.moveTo(-14, -12);
+      ctx.lineTo(-18, -24);
+      ctx.lineTo(-6, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(14, -12);
+      ctx.lineTo(18, -24);
+      ctx.lineTo(6, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Big expressive golden owl eyes
+      [-7, 7].forEach((ex) => {
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(ex, -6, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (blink) {
+          ctx.beginPath();
+          ctx.moveTo(ex - 4, -6);
+          ctx.lineTo(ex + 4, -6);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = INK;
+          ctx.beginPath();
+          ctx.arc(ex, -6, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(ex - 1, -7.2, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      // Little beak
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -1);
+      ctx.lineTo(3.5, -1);
+      ctx.lineTo(0, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'vos': {
+      // Bushy orange tail with white tip
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.ellipse(-18, 8, 16, 8, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(-28, 4, 6.5, 5, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Seated fox body
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 14, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFBEB';
+      ctx.beginPath();
+      ctx.ellipse(5, 6, 7, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Pointed ears & clever snout
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.moveTo(-4, -18);
+      ctx.lineTo(-8, -32);
+      ctx.lineTo(3, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, -18);
+      ctx.lineTo(12, -32);
+      ctx.lineTo(16, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(6, -13, 13, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(19, -11, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 9, -15, 3, blink, status !== 'stil');
+      break;
+    }
+
+    case 'egel': {
+      // Spiky brown shell
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.arc(-2, 6, 15, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Cream face & pointy nose
+      ctx.fillStyle = '#FDE68A';
+      ctx.beginPath();
+      ctx.moveTo(8, -4);
+      ctx.quadraticCurveTo(22, 1, 22, 8);
+      ctx.lineTo(6, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(22, 6, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 13, 3, 2.6, blink, status !== 'stil');
+      break;
+    }
+
+    case 'vlinder-blauw':
+    case 'vlinder-goud': {
+      const flap = Math.abs(Math.sin(phase * 4.5));
+      const wingColor = species === 'vlinder-blauw' ? '#38BDF8' : '#FACC15';
+      const accentColor = species === 'vlinder-blauw' ? '#0284C7' : '#EA580C';
+      ctx.fillStyle = wingColor;
+      ctx.beginPath();
+      ctx.ellipse(-6, -5, 11 * (0.35 + flap * 0.65), 8, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(6, -5, 11 * (0.35 + flap * 0.65), 8, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = accentColor;
+      ctx.beginPath();
+      ctx.ellipse(-5, 5, 7 * (0.35 + flap * 0.65), 5.5, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(5, 5, 7 * (0.35 + flap * 0.65), 5.5, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 2.2, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'das': {
+      // Classic striped woodland badger
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.ellipse(14, -1, 11, 8.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.ellipse(13, -3, 7, 3.2, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(24, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 15, -3, 2.6, blink, status !== 'stil');
+      break;
+    }
+
+    case 'specht': {
+      const peck = status === 'stil' ? Math.sin(phase * 4) * 0.12 : 0;
+      ctx.rotate(peck);
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 9, 15, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(3, 4, 5, 9, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Red woodpecker crest!
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      ctx.arc(4, -14, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#64748B';
+      ctx.beginPath();
+      ctx.moveTo(10, -14);
+      ctx.lineTo(22, -13);
+      ctx.lineTo(10, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawCartoonAnimalEye(ctx, 6, -14, 2.4, blink, status !== 'stil');
+      break;
+    }
+
+    case 'eendje': {
+      // Bobbing forest duckling in the brook
+      const bob = Math.sin(phase * 1.6) * 2.5;
+      ctx.translate(0, bob);
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 14, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(9, -6, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F97316';
+      ctx.beginPath();
+      ctx.ellipse(18, -4, 5.5, 2.8, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawCartoonAnimalEye(ctx, 11, -8, 2.6, blink, status !== 'stil');
+      break;
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawCartoonAnimalEye(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  blink: boolean,
+  wide: boolean
+) {
+  if (blink) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y);
+    ctx.lineTo(x + r, y);
+    ctx.stroke();
+    return;
+  }
+  const rad = wide ? r * 1.25 : r;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, y, rad, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(x + rad * 0.2, y, rad * 0.52, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(x + rad * 0.35, y - rad * 0.3, rad * 0.24, 0, Math.PI * 2);
+  ctx.fill();
+}

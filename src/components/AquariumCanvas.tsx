@@ -1,0 +1,1788 @@
+import React, { useEffect, useRef } from 'react';
+import aquariumBgUrl from '../assets/images/bg_coral_aquarium_1796980947322.jpg';
+import {
+  AquariumSettings,
+  BuiltInSpecies,
+  CustomCreature,
+  ENVIRONMENT_LIMITS,
+  NoiseStatus,
+} from '../types/aquarium';
+
+export interface AquariumCanvasHandle {
+  feedAt: (normX?: number, normY?: number) => void;
+  spawnBonusCreature: () => BuiltInSpecies;
+  resetCreatures: (count: number) => void;
+}
+
+interface AquariumCanvasProps {
+  noiseLevel: number;
+  noiseStatus: NoiseStatus;
+  settings: AquariumSettings;
+  customCreatures: CustomCreature[];
+  builtInCount: number;
+  pearlsCollected: number;
+  isSessionComplete: boolean;
+  feedSignal: number;
+  spawnSignal: number;
+  resetSignal: number;
+  onCreatureCountChange?: (builtInCount: number) => void;
+  onFoodDropped?: () => void;
+  onNewSpeciesSpawned?: (speciesLabel: string) => void;
+}
+
+interface SimFish {
+  id: string;
+  kind: 'builtin' | 'custom';
+  species?: BuiltInSpecies;
+  customId?: string;
+  customName?: string;
+  facingLeftAsset?: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  targetX: number;
+  targetY: number;
+  baseSpeed: number;
+  size: number;
+  phase: number;
+  facing: 1 | -1; // 1 = right, -1 = left
+  scaredFactor: number; // 0 = calm, 1 = startled/fleeing
+  hideSpotX: number;
+  hideSpotY: number;
+  enteringAlpha: number;
+  hueShift: number;
+}
+
+interface Bubble {
+  x: number;
+  y: number;
+  r: number;
+  vy: number;
+  wobblePhase: number;
+  alpha: number;
+}
+
+interface FoodFlake {
+  x: number;
+  y: number;
+  vy: number;
+  vx: number;
+  size: number;
+  color: string;
+  eaten: boolean;
+}
+
+interface KelpStalk {
+  xFrac: number;
+  heightFrac: number;
+  segments: number;
+  phase: number;
+  color: string;
+  thickness: number;
+}
+
+interface SharkState {
+  active: boolean;
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  phase: number;
+}
+
+const SPECIES_POOL: BuiltInSpecies[] = [
+  'clownvis',
+  'doktersvis',
+  'maanvis',
+  'zeeschildpad',
+  'zeepaardje',
+  'kwal',
+  'kogelvis',
+  'rog',
+];
+
+export const SPECIES_LABELS: Record<BuiltInSpecies, string> = {
+  clownvis: 'Clownvis',
+  doktersvis: 'Doktersvis',
+  maanvis: 'Maanvis',
+  zeeschildpad: 'Zeeschildpad',
+  zeepaardje: 'Zeepaardje',
+  kwal: 'Kwal',
+  kogelvis: 'Kogelvis',
+  rog: 'Mantarog',
+};
+
+const THEME_PALETTES = {
+  tropisch: {
+    top: '#38BDF8',
+    mid: '#0284C7',
+    deep: '#075985',
+    floorLight: '#F3D6A4',
+    floorDark: '#DFB676',
+    rayColor: 'rgba(224, 247, 255, 0.14)',
+    surfaceGlow: 'rgba(255, 255, 255, 0.38)',
+  },
+  diepzee: {
+    top: '#0EA5E9',
+    mid: '#0369A1',
+    deep: '#0C2D48',
+    floorLight: '#C5B89A',
+    floorDark: '#8F8267',
+    rayColor: 'rgba(186, 230, 253, 0.1)',
+    surfaceGlow: 'rgba(224, 242, 254, 0.28)',
+  },
+  zonsondergang: {
+    top: '#FB923C',
+    mid: '#0E7490',
+    deep: '#164E63',
+    floorLight: '#F2CA9B',
+    floorDark: '#CC9968',
+    rayColor: 'rgba(254, 215, 170, 0.15)',
+    surfaceGlow: 'rgba(255, 237, 213, 0.4)',
+  },
+};
+
+const KELP_LAYOUT: KelpStalk[] = [
+  { xFrac: 0.05, heightFrac: 0.34, segments: 9, phase: 0.2, color: '#0F766E', thickness: 11 },
+  { xFrac: 0.09, heightFrac: 0.27, segments: 7, phase: 1.5, color: '#14B8A6', thickness: 9 },
+  { xFrac: 0.14, heightFrac: 0.21, segments: 6, phase: 2.8, color: '#0D9488', thickness: 8 },
+  { xFrac: 0.85, heightFrac: 0.24, segments: 7, phase: 0.9, color: '#0D9488', thickness: 9 },
+  { xFrac: 0.9, heightFrac: 0.36, segments: 9, phase: 2.1, color: '#0F766E', thickness: 12 },
+  { xFrac: 0.95, heightFrac: 0.28, segments: 8, phase: 3.4, color: '#14B8A6', thickness: 9 },
+  { xFrac: 0.34, heightFrac: 0.16, segments: 5, phase: 1.1, color: '#0F766E', thickness: 7 },
+  { xFrac: 0.66, heightFrac: 0.18, segments: 6, phase: 2.4, color: '#0D9488', thickness: 8 },
+];
+
+function pickSpacedWaypoint(
+  w: number,
+  h: number,
+  others: SimFish[],
+  selfId?: string
+): { x: number; y: number } {
+  let bestX = w * (0.1 + Math.random() * 0.8);
+  let bestY = h * (0.14 + Math.random() * 0.6);
+  let bestMinDist = -1;
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const cx = w * (0.08 + Math.random() * 0.84);
+    const cy = h * (0.13 + Math.random() * 0.62);
+    let minDist = Infinity;
+
+    for (let i = 0; i < others.length; i++) {
+      const o = others[i];
+      if (o.id === selfId) continue;
+      // Check distance against both current position and destination of neighbors
+      const dPos = Math.hypot(cx - o.x, cy - o.y);
+      const dTgt = Math.hypot(cx - o.targetX, cy - o.targetY);
+      const d = Math.min(dPos, dTgt);
+      if (d < minDist) minDist = d;
+    }
+
+    if (minDist > bestMinDist) {
+      bestMinDist = minDist;
+      bestX = cx;
+      bestY = cy;
+    }
+  }
+
+  return { x: bestX, y: bestY };
+}
+
+function createBuiltInFish(
+  species: BuiltInSpecies,
+  w: number,
+  h: number,
+  fromEdge = false,
+  slotIndex = 0,
+  totalSlots = 6,
+  existingFish: SimFish[] = []
+): SimFish {
+  const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
+
+  // Distribute initial spawns evenly across columns & depth bands across the whole tank
+  const cols = totalSlots === 1 ? 1 : Math.max(2, Math.ceil(Math.sqrt(totalSlots * 1.8)));
+  const rows = totalSlots === 1 ? 1 : Math.max(2, Math.ceil(totalSlots / cols));
+  const col = slotIndex % cols;
+  const row = Math.floor(slotIndex / cols) % rows;
+
+  const cellW = (w * 0.84) / cols;
+  const cellH = (h * 0.62) / rows;
+  const gridX =
+    totalSlots === 1 ? w * 0.5 : w * 0.08 + cellW * (col + 0.25 + Math.random() * 0.5);
+  const gridY =
+    totalSlots === 1 ? h * 0.44 : h * 0.13 + cellH * (row + 0.2 + Math.random() * 0.6);
+
+  const startX = fromEdge ? (dir === 1 ? -50 : w + 50) : gridX;
+  const startY = fromEdge ? h * (0.16 + Math.random() * 0.56) : gridY;
+
+  const sizeMap: Record<BuiltInSpecies, number> = {
+    clownvis: 20,
+    doktersvis: 23,
+    maanvis: 24,
+    zeeschildpad: 33,
+    zeepaardje: 19,
+    kwal: 22,
+    kogelvis: 20,
+    rog: 34,
+  };
+
+  const speedMap: Record<BuiltInSpecies, number> = {
+    clownvis: 0.92,
+    doktersvis: 1.1,
+    maanvis: 0.76,
+    zeeschildpad: 0.64,
+    zeepaardje: 0.42,
+    kwal: 0.38,
+    kogelvis: 0.7,
+    rog: 0.8,
+  };
+
+  const wp = pickSpacedWaypoint(w, h, existingFish);
+
+  return {
+    id: `builtin-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: 'builtin',
+    species,
+    x: startX,
+    y: startY,
+    vx: dir * speedMap[species] * 24,
+    vy: (Math.random() - 0.5) * 6,
+    targetX: wp.x,
+    targetY: wp.y,
+    baseSpeed: speedMap[species] * (0.85 + Math.random() * 0.3),
+    size: sizeMap[species] * (0.9 + Math.random() * 0.18),
+    phase: Math.random() * Math.PI * 2,
+    facing: dir,
+    scaredFactor: 0,
+    hideSpotX:
+      slotIndex % 2 === 0
+        ? w * (0.04 + Math.random() * 0.08)
+        : w * (0.88 + Math.random() * 0.08),
+    hideSpotY: h * (0.68 + Math.random() * 0.14),
+    enteringAlpha: fromEdge ? 0.1 : 1,
+    hueShift: (Math.random() - 0.5) * 14,
+  };
+}
+
+function createCustomSimFish(
+  creature: CustomCreature,
+  w: number,
+  h: number,
+  existingFish: SimFish[] = []
+): SimFish {
+  const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
+  const sizePx = creature.size === 'klein' ? 34 : creature.size === 'groot' ? 58 : 46;
+  const speedVal = creature.speed === 'rustig' ? 0.62 : creature.speed === 'vlot' ? 1.2 : 0.88;
+  const start = pickSpacedWaypoint(w, h, existingFish);
+  const target = pickSpacedWaypoint(w, h, existingFish);
+
+  return {
+    id: `custom-${creature.id}`,
+    kind: 'custom',
+    customId: creature.id,
+    customName: creature.name,
+    facingLeftAsset: creature.facingLeft,
+    x: start.x,
+    y: start.y,
+    vx: dir * speedVal * 24,
+    vy: 0,
+    targetX: target.x,
+    targetY: target.y,
+    baseSpeed: speedVal,
+    size: sizePx,
+    phase: Math.random() * Math.PI * 2,
+    facing: dir,
+    scaredFactor: 0,
+    hideSpotX: Math.random() > 0.5 ? w * 0.07 : w * 0.93,
+    hideSpotY: h * (0.68 + Math.random() * 0.14),
+    enteringAlpha: 0.15,
+    hueShift: 0,
+  };
+}
+
+export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
+  noiseLevel,
+  noiseStatus,
+  settings,
+  customCreatures,
+  builtInCount,
+  pearlsCollected,
+  isSessionComplete,
+  feedSignal,
+  spawnSignal,
+  resetSignal,
+  onCreatureCountChange,
+  onFoodDropped,
+  onNewSpeciesSpawned,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Mutable simulation refs for smooth 60fps without React re-renders
+  const simFishRef = useRef<SimFish[]>([]);
+  const bubblesRef = useRef<Bubble[]>([]);
+  const foodRef = useRef<FoodFlake[]>([]);
+  const sharkRef = useRef<SharkState>({ active: false, x: -200, y: 120, dir: 1, phase: 0 });
+  const customImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const bgImgRef = useRef<HTMLImageElement | null>(null);
+  const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = aquariumBgUrl;
+    bgImgRef.current = img;
+  }, []);
+
+  // Latest props stored in refs so RAF loop always reads fresh state
+  const propsRef = useRef({
+    noiseLevel,
+    noiseStatus,
+    settings,
+    pearlsCollected,
+    isSessionComplete,
+  });
+  propsRef.current = {
+    noiseLevel,
+    noiseStatus,
+    settings,
+    pearlsCollected,
+    isSessionComplete,
+  };
+
+  // Sync custom creature images into cache & simulation
+  useEffect(() => {
+    const cache = customImgCacheRef.current;
+    const validIds = new Set(customCreatures.map((c) => c.id));
+
+    // Remove deleted custom fish
+    simFishRef.current = simFishRef.current.filter(
+      (f) => f.kind !== 'custom' || (f.customId && validIds.has(f.customId))
+    );
+
+    customCreatures.forEach((creature) => {
+      if (!cache.has(creature.id) || cache.get(creature.id)?.src !== creature.imageDataUrl) {
+        const img = new Image();
+        img.src = creature.imageDataUrl;
+        cache.set(creature.id, img);
+      }
+
+      const existing = simFishRef.current.find(
+        (f) => f.kind === 'custom' && f.customId === creature.id
+      );
+      if (!existing) {
+        const { w, h } = sizeRef.current;
+        simFishRef.current.push(createCustomSimFish(creature, w, h, simFishRef.current));
+      } else {
+        existing.customName = creature.name;
+        existing.facingLeftAsset = creature.facingLeft;
+        existing.size = creature.size === 'klein' ? 34 : creature.size === 'groot' ? 58 : 46;
+        existing.baseSpeed =
+          creature.speed === 'rustig' ? 0.62 : creature.speed === 'vlot' ? 1.2 : 0.88;
+      }
+    });
+  }, [customCreatures]);
+
+  // Initialize built-in fish on first mount & reset signal
+  useEffect(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    const w = rect && rect.width > 100 ? rect.width : sizeRef.current.w;
+    const h = rect && rect.height > 100 ? rect.height : sizeRef.current.h;
+    const existingCustom = simFishRef.current.filter((f) => f.kind === 'custom');
+    const initialBuiltIn: SimFish[] = [];
+    for (let i = 0; i < builtInCount; i++) {
+      const species = SPECIES_POOL[i % SPECIES_POOL.length];
+      initialBuiltIn.push(
+        createBuiltInFish(species, w, h, false, i, builtInCount, initialBuiltIn)
+      );
+    }
+    simFishRef.current = [...initialBuiltIn, ...existingCustom];
+    onCreatureCountChange?.(initialBuiltIn.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal]);
+
+  // Spawn a new sea creature when spawnSignal increments
+  const lastSpawnSignalRef = useRef(spawnSignal);
+  useEffect(() => {
+    if (spawnSignal === lastSpawnSignalRef.current) return;
+    lastSpawnSignalRef.current = spawnSignal;
+
+    const { w, h } = sizeRef.current;
+    const currentBuiltIn = simFishRef.current.filter((f) => f.kind === 'builtin');
+    if (currentBuiltIn.length >= ENVIRONMENT_LIMITS.aquarium) return; // Stop when aquarium is full
+
+    const species = SPECIES_POOL[currentBuiltIn.length % SPECIES_POOL.length];
+    const newFish = createBuiltInFish(
+      species,
+      w,
+      h,
+      true,
+      currentBuiltIn.length,
+      currentBuiltIn.length + 1,
+      simFishRef.current
+    );
+    simFishRef.current.push(newFish);
+
+    // Burst of celebratory bubbles near entry
+    for (let i = 0; i < 10; i++) {
+      bubblesRef.current.push({
+        x: newFish.facing === 1 ? 25 + Math.random() * 50 : w - 25 - Math.random() * 50,
+        y: newFish.y + (Math.random() - 0.5) * 50,
+        r: 2.5 + Math.random() * 4.5,
+        vy: 0.7 + Math.random() * 0.9,
+        wobblePhase: Math.random() * Math.PI * 2,
+        alpha: 0.7,
+      });
+    }
+
+    onCreatureCountChange?.(currentBuiltIn.length + 1);
+    onNewSpeciesSpawned?.(SPECIES_LABELS[species]);
+  }, [spawnSignal, onCreatureCountChange, onNewSpeciesSpawned]);
+
+  // Drop food flakes when feedSignal increments
+  const lastFeedSignalRef = useRef(feedSignal);
+  useEffect(() => {
+    if (feedSignal === lastFeedSignalRef.current) return;
+    lastFeedSignalRef.current = feedSignal;
+
+    const { w } = sizeRef.current;
+    const centerX = w * (0.25 + Math.random() * 0.5);
+    const colors = ['#F59E0B', '#D97706', '#FBBF24', '#EA580C', '#84CC16'];
+    for (let i = 0; i < 12; i++) {
+      foodRef.current.push({
+        x: centerX + (Math.random() - 0.5) * 140,
+        y: 26 + Math.random() * 24,
+        vy: 0.45 + Math.random() * 0.35,
+        vx: (Math.random() - 0.5) * 0.35,
+        size: 3.5 + Math.random() * 2.5,
+        color: colors[i % colors.length],
+        eaten: false,
+      });
+    }
+  }, [feedSignal]);
+
+  // Main 60fps animation & canvas resize loop
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const updateCanvasSize = () => {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(280, Math.floor(rect.height));
+      sizeRef.current = { w, h };
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Keep existing fish comfortably inside resized bounds
+      simFishRef.current.forEach((f) => {
+        f.x = Math.min(Math.max(f.x, 30), w - 30);
+        f.y = Math.min(Math.max(f.y, 40), h - 60);
+        f.hideSpotX = f.hideSpotX < w / 2 ? w * 0.07 : w * 0.93;
+        f.hideSpotY = h * 0.78;
+      });
+    };
+
+    updateCanvasSize();
+    const resizeObserver = new ResizeObserver(updateCanvasSize);
+    resizeObserver.observe(container);
+
+    // Seed initial bubbles
+    if (bubblesRef.current.length === 0) {
+      for (let i = 0; i < 24; i++) {
+        bubblesRef.current.push({
+          x: Math.random() * sizeRef.current.w,
+          y: Math.random() * sizeRef.current.h,
+          r: 2 + Math.random() * 4,
+          vy: 0.35 + Math.random() * 0.55,
+          wobblePhase: Math.random() * Math.PI * 2,
+          alpha: 0.25 + Math.random() * 0.35,
+        });
+      }
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let stormBlend = 0; // 0 = calm sunlit, 1 = loud stormy alert
+    let warnBlend = 0; // 0 = calm, 1 = rumoerig amber alert
+    const shockwaves: { r: number; maxR: number; alpha: number }[] = [];
+    let shockwaveCooldown = 0;
+
+    const drawFrame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
+
+      const { w, h } = sizeRef.current;
+      const { noiseStatus: status, settings: cfg, pearlsCollected: pearls, isSessionComplete: done } =
+        propsRef.current;
+      const palette = THEME_PALETTES[cfg.waterTheme] || THEME_PALETTES.tropisch;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motionScale = prefersReducedMotion ? 0.25 : 1;
+
+      // Smoothly blend visual atmosphere between Stil / Rumoerig / Te luid
+      const targetStorm = status === 'te-luid' ? 1 : 0;
+      const targetWarn = status === 'rumoerig' ? 1 : 0;
+      stormBlend += (targetStorm - stormBlend) * Math.min(1, dt * (targetStorm > stormBlend ? 5.5 : 2.2));
+      warnBlend += (targetWarn - warnBlend) * Math.min(1, dt * 4);
+
+      // 1. Hand-painted Underwater Coral Reef Backdrop (with fallback gradient while loading)
+      const bgImg = bgImgRef.current;
+      const hasBgImage = Boolean(bgImg && bgImg.complete && bgImg.naturalWidth > 0);
+      if (hasBgImage && bgImg) {
+        const imgAspect = bgImg.naturalWidth / bgImg.naturalHeight;
+        const canvasAspect = w / h;
+        let dw = w;
+        let dh = h;
+        if (canvasAspect > imgAspect) {
+          dw = w * 1.03;
+          dh = dw / imgAspect;
+        } else {
+          dh = h * 1.03;
+          dw = dh * imgAspect;
+        }
+        ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+
+        // Apply subtle theme mood tinting on top of the painted coral reef
+        if (cfg.waterTheme === 'diepzee') {
+          ctx.fillStyle = 'rgba(7, 36, 68, 0.34)';
+          ctx.fillRect(0, 0, w, h);
+        } else if (cfg.waterTheme === 'zonsondergang') {
+          const sunsetGrad = ctx.createLinearGradient(0, 0, 0, h);
+          sunsetGrad.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
+          sunsetGrad.addColorStop(0.55, 'rgba(14, 116, 144, 0.14)');
+          sunsetGrad.addColorStop(1, 'rgba(22, 78, 99, 0.22)');
+          ctx.fillStyle = sunsetGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
+      } else {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, palette.top);
+        bgGrad.addColorStop(0.55, palette.mid);
+        bgGrad.addColorStop(1, palette.deep);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Dramatic atmospheric overlay for Rumoerig (amber tint) & Te luid (dark stormy + red alert vignette)
+      if (warnBlend > 0.01) {
+        ctx.fillStyle = `rgba(217, 119, 6, ${0.15 * warnBlend})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (stormBlend > 0.01) {
+        // Darken water noticeably so sunlit calm vs loud storm is unmistakable across the room
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.42 * stormBlend})`;
+        ctx.fillRect(0, 0, w, h);
+
+        // Pulsing red alert vignette around edges of the aquarium
+        const pulse = 0.28 + Math.sin(t * 7.5) * 0.09;
+        const vignette = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.5,
+          Math.min(w, h) * 0.25,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.68
+        );
+        vignette.addColorStop(0, `rgba(220, 38, 38, ${0.06 * stormBlend})`);
+        vignette.addColorStop(1, `rgba(220, 38, 38, ${pulse * stormBlend})`);
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Shimmering Sunbeams (Bright & clear when Stil, dimmed when Te luid)
+      const sunOpacity = Math.max(0.1, (hasBgImage ? 0.52 : 1) * (1 - stormBlend * 0.85 - warnBlend * 0.3));
+      ctx.save();
+      ctx.globalAlpha = sunOpacity;
+      for (let i = 0; i < 6; i++) {
+        const rayX = w * (0.1 + i * 0.16) + Math.sin(t * 0.35 * motionScale + i * 1.4) * 28;
+        const topWidth = 45 + (i % 3) * 22;
+        const bottomWidth = topWidth * 2.8;
+        const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 40, h * 0.85);
+        rayGrad.addColorStop(0, palette.rayColor);
+        rayGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(rayX - topWidth / 2, 0);
+        ctx.lineTo(rayX + topWidth / 2, 0);
+        ctx.lineTo(rayX + bottomWidth / 2 + 55, h * 0.88);
+        ctx.lineTo(rayX - bottomWidth / 2 + 15, h * 0.88);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Acoustic shockwave rings rippling through water when Te luid
+      shockwaveCooldown -= dt;
+      if (status === 'te-luid' && shockwaveCooldown <= 0) {
+        shockwaves.push({ r: 24, maxR: Math.max(w, h) * 0.52, alpha: 0.42 });
+        shockwaveCooldown = 0.72;
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += 260 * dt * motionScale;
+        sw.alpha = Math.max(0, 0.42 * (1 - sw.r / sw.maxR));
+        ctx.save();
+        ctx.strokeStyle = `rgba(254, 202, 202, ${sw.alpha})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.42, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        if (sw.r >= sw.maxR) shockwaves.splice(i, 1);
+      }
+
+      // 3. Rippling Water Surface at Top (glassy calm when Stil, choppy & turbulent when Te luid)
+      const rippleAmp = 2.5 + warnBlend * 4.5 + stormBlend * 11.5;
+      const rippleFreq = 1.4 + warnBlend * 1.4 + stormBlend * 5.2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      for (let x = 0; x <= w; x += 20) {
+        const secondaryWave =
+          stormBlend > 0.1 ? Math.cos(x * 0.032 - t * 6.5 * motionScale) * (4.5 * stormBlend) : 0;
+        const y = 12 + Math.sin(x * 0.016 + t * rippleFreq * motionScale) * rippleAmp + secondaryWave;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, 0);
+      ctx.closePath();
+      ctx.fillStyle =
+        stormBlend > 0.35
+          ? `rgba(254, 226, 226, ${0.42 + stormBlend * 0.2})`
+          : palette.surfaceGlow;
+      ctx.fill();
+      ctx.restore();
+
+      const sandTop = h * 0.85;
+
+      // 4-6. Procedural reef fallback when image is still decoding, or subtle live swaying edge kelp on top of painted reef
+      if (!hasBgImage) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 45, 72, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.78);
+        ctx.quadraticCurveTo(w * 0.18, h * 0.68, w * 0.36, h * 0.81);
+        ctx.quadraticCurveTo(w * 0.56, h * 0.71, w * 0.74, h * 0.8);
+        ctx.quadraticCurveTo(w * 0.88, h * 0.69, w, h * 0.77);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        drawCoralCluster(ctx, w * 0.16, h * 0.86, 1.0, '#F472B6', '#FB7185');
+        drawCoralCluster(ctx, w * 0.82, h * 0.85, 1.1, '#FB923C', '#F97316');
+        drawCoralCluster(ctx, w * 0.44, h * 0.88, 0.72, '#A78BFA', '#C084FC');
+
+        KELP_LAYOUT.forEach((stalk) => {
+          drawKelp(ctx, stalk, w, h, t * motionScale, 1 + warnBlend * 0.8 + stormBlend * 2.8);
+        });
+
+        const sandGrad = ctx.createLinearGradient(0, sandTop, 0, h);
+        sandGrad.addColorStop(0, palette.floorLight);
+        sandGrad.addColorStop(1, palette.floorDark);
+        ctx.fillStyle = sandGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, sandTop + 12);
+        ctx.bezierCurveTo(w * 0.25, sandTop - 16, w * 0.52, sandTop + 26, w * 0.76, sandTop - 8);
+        ctx.bezierCurveTo(w * 0.88, sandTop - 18, w * 0.95, sandTop + 6, w, sandTop + 4);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        drawSeabedDetails(ctx, w, h, sandTop);
+      } else {
+        // Gentle swaying side-kelp accents to blend living motion with the hand-painted coral reef
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        [KELP_LAYOUT[0], KELP_LAYOUT[1], KELP_LAYOUT[4], KELP_LAYOUT[5]].forEach((stalk) => {
+          drawKelp(ctx, stalk, w, h, t * motionScale, 1 + warnBlend * 0.8 + stormBlend * 2.8);
+        });
+        ctx.restore();
+      }
+
+      // 7. Animated Treasure Chest (Schatkist) on seabed
+      const chestX = w * 0.52;
+      const chestY = sandTop + 22;
+      // Chest closes up tightly when Te luid!
+      drawTreasureChest(ctx, chestX, chestY, status === 'te-luid' ? 0 : pearls, done && status !== 'te-luid', t);
+
+      // Emit bubbles from treasure chest periodically (or turbulent bubbles everywhere when loud)
+      if (Math.random() < (done ? 0.18 : 0.045) * motionScale) {
+        bubblesRef.current.push({
+          x: chestX + (Math.random() - 0.5) * 28,
+          y: chestY - 22,
+          r: 2 + Math.random() * 3.5,
+          vy: 0.65 + Math.random() * 0.55,
+          wobblePhase: Math.random() * Math.PI * 2,
+          alpha: 0.55,
+        });
+      }
+
+      // 8. Shark Patrol (patrols clearly across the empty tank whenever Te luid)
+      const shark = sharkRef.current;
+      if (status === 'te-luid' && cfg.enableSharkWarning && !shark.active) {
+        shark.active = true;
+        shark.dir = Math.random() > 0.5 ? 1 : -1;
+        shark.x = shark.dir === 1 ? -140 : w + 140;
+        shark.y = h * (0.28 + Math.random() * 0.22);
+        shark.phase = 0;
+      }
+      if (shark.active) {
+        const sharkSpeed = status === 'te-luid' ? 235 : 380; // Bolts away quickly once quiet!
+        shark.x += shark.dir * sharkSpeed * dt * motionScale;
+        shark.phase += dt * 8.5 * motionScale;
+        drawShark(ctx, shark.x, shark.y, shark.dir, shark.phase);
+        if ((shark.dir === 1 && shark.x > w + 180) || (shark.dir === -1 && shark.x < -180)) {
+          if (status === 'te-luid' && cfg.enableSharkWarning) {
+            // Turn around and keep patrolling until the class gets quiet!
+            shark.dir = shark.dir === 1 ? -1 : 1;
+            shark.y = h * (0.26 + Math.random() * 0.26);
+          } else {
+            shark.active = false;
+          }
+        }
+      }
+
+      // 9. Update & Draw Food Flakes
+      const activeFood = foodRef.current;
+      for (let i = activeFood.length - 1; i >= 0; i--) {
+        const flake = activeFood[i];
+        flake.y += flake.vy * 35 * dt * motionScale;
+        flake.x += (flake.vx + Math.sin(t * 2 + i) * 0.25) * 22 * dt;
+
+        ctx.save();
+        ctx.fillStyle = flake.color;
+        ctx.beginPath();
+        ctx.ellipse(flake.x, flake.y, flake.size, flake.size * 0.65, t + i, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (flake.eaten || flake.y > sandTop + 10) {
+          activeFood.splice(i, 1);
+        }
+      }
+
+      // 10. Update & Draw All Sea Creatures (Built-in + Custom Student Fish)
+      const fishList = simFishRef.current;
+      for (let i = 0; i < fishList.length; i++) {
+        const fish = fishList[i];
+        fish.phase += dt * (fish.scaredFactor > 0.3 ? 14 : 4.2) * motionScale;
+        fish.enteringAlpha = Math.min(1, fish.enteringAlpha + dt * 1.4);
+
+        // Update scared factor based on noiseStatus
+        const targetScared = status === 'te-luid' ? 1 : status === 'rumoerig' ? 0.48 : 0;
+        fish.scaredFactor +=
+          (targetScared - fish.scaredFactor) *
+          Math.min(1, dt * (targetScared > fish.scaredFactor ? 6.5 : 1.8));
+
+        // Steering target
+        let desiredX = fish.targetX;
+        let desiredY = fish.targetY;
+        let speedMult = 1;
+
+        if (status === 'te-luid') {
+          // Flee rapidly OUT of the center — off the side edges / deep into the kelp so the tank visibly empties!
+          const fleeEdgeX = fish.hideSpotX < w / 2 ? -95 : w + 95;
+          desiredX = fleeEdgeX;
+          desiredY = h * 0.78;
+          speedMult = 4.6;
+
+          // Emit frightened bubble trail while fleeing
+          if (Math.random() < 0.08 * motionScale && fish.x > 0 && fish.x < w) {
+            bubblesRef.current.push({
+              x: fish.x,
+              y: fish.y,
+              r: 2.2 + Math.random() * 2.5,
+              vy: 1.1 + Math.random() * 0.6,
+              wobblePhase: Math.random() * Math.PI * 2,
+              alpha: 0.7,
+            });
+          }
+        } else if (status === 'rumoerig') {
+          // Nervous jittery hovering lower down, spread out individually so fish don't clump
+          const sideFrac =
+            fish.hideSpotX < w / 2
+              ? 0.12 + ((i * 0.09) % 0.24)
+              : 0.64 + ((i * 0.09) % 0.24);
+          desiredX = w * sideFrac;
+          desiredY = h * (0.48 + ((i * 0.07) % 0.24));
+          speedMult = 0.85;
+        } else if (activeFood.length > 0 && fish.species !== 'kwal') {
+          // Swim eagerly toward nearest food flake!
+          let nearest: FoodFlake | null = null;
+          let minDist = 360;
+          for (const flake of activeFood) {
+            const d = Math.hypot(flake.x - fish.x, flake.y - fish.y);
+            if (d < minDist) {
+              minDist = d;
+              nearest = flake;
+            }
+          }
+          if (nearest) {
+            desiredX = nearest.x;
+            desiredY = nearest.y;
+            speedMult = 1.85;
+            if (minDist < fish.size * 0.75) {
+              nearest.eaten = true;
+              bubblesRef.current.push({
+                x: fish.x,
+                y: fish.y - 8,
+                r: 3,
+                vy: 0.9,
+                wobblePhase: Math.random() * Math.PI * 2,
+                alpha: 0.75,
+              });
+            }
+          }
+        }
+
+        const dx = desiredX - fish.x;
+        const dy = desiredY - fish.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 42 && status === 'stil') {
+          // Pick a new open-water waypoint well away from neighboring fish
+          const nextWp = pickSpacedWaypoint(w, h, fishList, fish.id);
+          fish.targetX = nextWp.x;
+          fish.targetY = nextWp.y;
+        }
+
+        // Gentle personal-space separation force so creatures stay nicely spaced out
+        let sepX = 0;
+        let sepY = 0;
+        if (status !== 'te-luid') {
+          for (let j = 0; j < fishList.length; j++) {
+            if (i === j) continue;
+            const other = fishList[j];
+            const ox = fish.x - other.x;
+            const oy = fish.y - other.y;
+            const d = Math.hypot(ox, oy);
+            const minSpace = Math.max(115, (fish.size + other.size) * 3.1);
+            if (d > 0.5 && d < minSpace) {
+              const strength = ((minSpace - d) / minSpace) * 85;
+              sepX += (ox / d) * strength;
+              sepY += (oy / d) * strength;
+            }
+          }
+        }
+
+        const maxSpeed = fish.baseSpeed * 56 * speedMult * motionScale;
+        const desiredVx = (dist > 1 ? (dx / dist) * maxSpeed : 0) + sepX;
+        const desiredVy = (dist > 1 ? (dy / dist) * maxSpeed : 0) + sepY;
+        const steerRate = status === 'te-luid' ? 8.5 : 2.3;
+        fish.vx += (desiredVx - fish.vx) * Math.min(1, dt * steerRate);
+        fish.vy += (desiredVy - fish.vy) * Math.min(1, dt * steerRate);
+
+        // Gentle organic vertical bobbing (or nervous shake when rumoerig/loud)
+        const jitterY =
+          status === 'rumoerig'
+            ? Math.sin(t * 22 + i * 3) * 14
+            : Math.sin(fish.phase * 0.8) * (fish.species === 'kwal' ? 16 : 5);
+        fish.x += fish.vx * dt;
+        fish.y += (fish.vy + jitterY * 0.25) * dt;
+
+        // Allow fish to flee off-screen past edges during Te luid; keep inside bounds when Stil
+        if (status === 'te-luid') {
+          fish.x = Math.max(-110, Math.min(w + 110, fish.x));
+        } else {
+          fish.x = Math.max(28, Math.min(w - 28, fish.x));
+        }
+        fish.y = Math.max(36, Math.min(sandTop - 16, fish.y));
+
+        if (Math.abs(fish.vx) > 4) {
+          fish.facing = fish.vx >= 0 ? 1 : -1;
+        }
+
+        // Fade out gently as fish hide off to the edges during Te luid
+        const edgeDistance = Math.min(fish.x, w - fish.x);
+        const hideAlpha =
+          status === 'te-luid' ? Math.max(0.12, Math.min(1, (edgeDistance + 30) / 110)) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = fish.enteringAlpha * hideAlpha;
+        ctx.translate(fish.x, fish.y);
+
+        // Subtle upward/downward pitch matching vertical swim direction
+        const pitch = Math.max(-0.26, Math.min(0.26, fish.vy / 150));
+        if (fish.kind === 'custom' && fish.customId) {
+          const img = customImgCacheRef.current.get(fish.customId);
+          drawCustomCreature(ctx, img, fish, pitch, cfg.showStudentNames);
+        } else if (fish.species) {
+          drawBuiltInSpecies(ctx, fish.species, fish, pitch);
+        }
+
+        // Startled exclamation indicator above fleeing/nervous fish!
+        if (fish.scaredFactor > 0.42 && fish.x > 16 && fish.x < w - 16) {
+          ctx.save();
+          ctx.font = '700 18px "Outfit", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = status === 'te-luid' ? '#FEF08A' : '#FDE68A';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+          ctx.lineWidth = 3;
+          const bangY = -fish.size * 0.72 - 6;
+          const label = status === 'te-luid' ? '!' : '?';
+          ctx.strokeText(label, 0, bangY);
+          ctx.fillText(label, 0, bangY);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 11. Rising Bubbles Foreground Layer (more chaotic bubbling when Te luid)
+      const maxBubbles = status === 'te-luid' ? 54 : 28;
+      const bubbleSpawnChance = status === 'te-luid' ? 0.35 : 0.08;
+      if (bubblesRef.current.length < maxBubbles && Math.random() < bubbleSpawnChance * motionScale) {
+        bubblesRef.current.push({
+          x: Math.random() * w,
+          y: sandTop + 10,
+          r: 1.8 + Math.random() * (status === 'te-luid' ? 5.5 : 4.2),
+          vy: (status === 'te-luid' ? 0.95 : 0.4) + Math.random() * 0.75,
+          wobblePhase: Math.random() * Math.PI * 2,
+          alpha: 0.28 + Math.random() * 0.38,
+        });
+      }
+
+      for (let i = bubblesRef.current.length - 1; i >= 0; i--) {
+        const b = bubblesRef.current[i];
+        b.y -= b.vy * 42 * dt * motionScale;
+        b.x += Math.sin(t * 2.2 + b.wobblePhase) * 0.35;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${b.alpha})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * 0.25})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp specular highlight dot
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.9, b.alpha + 0.3)})`;
+        ctx.beginPath();
+        ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (b.y < 14) {
+          bubblesRef.current.splice(i, 1);
+        }
+      }
+
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    rafId = requestAnimationFrame(drawFrame);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    // Drop a cheerful pinch of fish food right where the teacher or pupil tapped
+    const colors = ['#F59E0B', '#FBBF24', '#EA580C', '#84CC16'];
+    for (let i = 0; i < 6; i++) {
+      foodRef.current.push({
+        x: clickX + (Math.random() - 0.5) * 44,
+        y: Math.max(20, clickY + (Math.random() - 0.5) * 18),
+        vy: 0.45 + Math.random() * 0.3,
+        vx: (Math.random() - 0.5) * 0.3,
+        size: 3.5 + Math.random() * 2,
+        color: colors[i % colors.length],
+        eaten: false,
+      });
+    }
+    for (let i = 0; i < 4; i++) {
+      bubblesRef.current.push({
+        x: clickX + (Math.random() - 0.5) * 26,
+        y: clickY,
+        r: 2.5 + Math.random() * 3,
+        vy: 0.8 + Math.random() * 0.5,
+        wobblePhase: Math.random() * Math.PI * 2,
+        alpha: 0.65,
+      });
+    }
+    onFoodDropped?.();
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full h-full select-none overflow-hidden">
+      <canvas
+        ref={canvasRef}
+        onClick={handleCanvasClick}
+        aria-label="Interactief stil werken aquarium. Klik in het water om de vissen te voeren."
+        className="block w-full h-full cursor-pointer"
+      />
+    </div>
+  );
+};
+
+/* ============================================================================
+ * Procedural Underwater Art & Sea Creature Renderers
+ * ============================================================================ */
+
+function drawKelp(
+  ctx: CanvasRenderingContext2D,
+  stalk: KelpStalk,
+  w: number,
+  h: number,
+  t: number,
+  speedBoost: number
+) {
+  const baseX = stalk.xFrac * w;
+  const baseY = h * 0.92;
+  const segH = (stalk.heightFrac * h) / stalk.segments;
+
+  ctx.save();
+  ctx.strokeStyle = stalk.color;
+  ctx.lineWidth = stalk.thickness;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+
+  let prevX = baseX;
+  let prevY = baseY;
+  for (let s = 1; s <= stalk.segments; s++) {
+    const sway = Math.sin(t * 1.4 * speedBoost + stalk.phase + s * 0.55) * (s * 4.2);
+    const nx = baseX + sway;
+    const ny = baseY - s * segH;
+    const cx = (prevX + nx) / 2;
+    const cy = (prevY + ny) / 2;
+    ctx.quadraticCurveTo(prevX, prevY, cx, cy);
+
+    // Draw organic side leaves along the kelp stalk
+    if (s >= 2 && s < stalk.segments) {
+      const leafDir = s % 2 === 0 ? 1 : -1;
+      ctx.save();
+      ctx.fillStyle = stalk.color;
+      ctx.beginPath();
+      ctx.ellipse(
+        nx + leafDir * 10,
+        ny,
+        11,
+        4.5,
+        leafDir * 0.35 + sway * 0.01,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.restore();
+    }
+
+    prevX = nx;
+    prevY = ny;
+  }
+  ctx.lineTo(prevX, prevY);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCoralCluster(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  colorA: string,
+  colorB: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.lineCap = 'round';
+
+  const branches = [
+    { angle: -0.65, len: 46, width: 10, color: colorA },
+    { angle: -0.25, len: 58, width: 12, color: colorB },
+    { angle: 0.15, len: 52, width: 11, color: colorA },
+    { angle: 0.58, len: 40, width: 9, color: colorB },
+  ];
+
+  branches.forEach((b) => {
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = b.width;
+    const ex = Math.sin(b.angle) * b.len;
+    const ey = -Math.cos(b.angle) * b.len;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.quadraticCurveTo(ex * 0.4, ey * 0.65, ex, ey);
+    ctx.stroke();
+
+    // Small fork twig
+    ctx.lineWidth = b.width * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(ex * 0.55, ey * 0.55);
+    ctx.lineTo(ex * 0.55 + Math.sin(b.angle + 0.55) * 20, ey * 0.55 - Math.cos(b.angle + 0.55) * 20);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+function drawSeabedDetails(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  sandTop: number
+) {
+  ctx.save();
+  // Smooth river pebbles
+  const pebbles = [
+    { x: 0.12, y: 24, rx: 18, ry: 8, c: '#94A3B8' },
+    { x: 0.28, y: 34, rx: 14, ry: 6, c: '#64748B' },
+    { x: 0.31, y: 38, rx: 9, ry: 4.5, c: '#CBD5E1' },
+    { x: 0.72, y: 32, rx: 20, ry: 9, c: '#78716C' },
+    { x: 0.88, y: 28, rx: 15, ry: 7, c: '#94A3B8' },
+  ];
+
+  pebbles.forEach((p) => {
+    ctx.fillStyle = p.c;
+    ctx.beginPath();
+    ctx.ellipse(w * p.x, Math.min(h - 10, sandTop + p.y), p.rx, p.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Cute coral starfish resting on sand
+  const sx = w * 0.24;
+  const sy = Math.min(h - 18, sandTop + 26);
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(-0.18);
+  ctx.fillStyle = '#F43F5E';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const outerA = (i * Math.PI * 2) / 5 - Math.PI / 2;
+    const innerA = outerA + Math.PI / 5;
+    ctx.lineTo(Math.cos(outerA) * 14, Math.sin(outerA) * 9);
+    ctx.lineTo(Math.cos(innerA) * 6, Math.sin(innerA) * 4);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawTreasureChest(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pearls: number,
+  isOpen: boolean,
+  t: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Soft shadow on sand
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 34, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden celebration glow when open or pearls collected
+  if (isOpen || pearls > 0) {
+    const glowRadius = isOpen ? 68 + Math.sin(t * 3) * 6 : 36;
+    const glow = ctx.createRadialGradient(0, -10, 4, 0, -10, glowRadius);
+    glow.addColorStop(0, isOpen ? 'rgba(253, 224, 71, 0.55)' : 'rgba(253, 224, 71, 0.22)');
+    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -10, glowRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Chest base
+  ctx.fillStyle = '#78350F';
+  ctx.strokeStyle = '#451A03';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-28, -12, 56, 24, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Gold straps on chest base
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(-19, -12, 5, 24);
+  ctx.fillRect(14, -12, 5, 24);
+
+  // Peeking pearls / golden coins inside chest
+  const visibleGems = Math.min(7, pearls + (isOpen ? 4 : 0));
+  for (let i = 0; i < visibleGems; i++) {
+    const gx = -16 + (i % 5) * 8;
+    const gy = -13 - Math.floor(i / 5) * 5;
+    ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FACC15';
+    ctx.beginPath();
+    ctx.arc(gx, gy, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Chest lid (opens slightly with pearls, opens wide when complete)
+  const lidTilt = isOpen ? -0.52 : pearls > 0 ? -0.14 - Math.min(0.18, pearls * 0.03) : 0;
+  ctx.save();
+  ctx.translate(-28, -12);
+  ctx.rotate(lidTilt);
+  ctx.fillStyle = '#92400E';
+  ctx.strokeStyle = '#451A03';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -8);
+  ctx.quadraticCurveTo(28, -20, 56, -8);
+  ctx.lineTo(56, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lid gold bands
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(9, -12, 5, 12);
+  ctx.fillRect(42, -12, 5, 12);
+  ctx.restore();
+
+  // Center lock clasp
+  ctx.fillStyle = '#FBBF24';
+  ctx.strokeStyle = '#78350F';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-5, -15, 10, 11, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawShark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  dir: 1 | -1,
+  phase: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+
+  const wag = Math.sin(phase) * 9;
+
+  // Tail fin
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-48, 0);
+  ctx.lineTo(-86, -24 + wag);
+  ctx.lineTo(-72, 0 + wag * 0.4);
+  ctx.lineTo(-82, 20 + wag);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main sleek body
+  ctx.fillStyle = '#64748B';
+  ctx.beginPath();
+  ctx.moveTo(-54, 0);
+  ctx.quadraticCurveTo(-8, -28, 66, -2);
+  ctx.quadraticCurveTo(22, 24, -54, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Light belly
+  ctx.fillStyle = '#E2E8F0';
+  ctx.beginPath();
+  ctx.moveTo(-30, 5);
+  ctx.quadraticCurveTo(16, 20, 56, 2);
+  ctx.quadraticCurveTo(18, 8, -30, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dorsal fin
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-6, -16);
+  ctx.quadraticCurveTo(4, -46, -22, -40);
+  ctx.quadraticCurveTo(-16, -24, -22, -14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pectoral fin
+  ctx.beginPath();
+  ctx.moveTo(8, 10);
+  ctx.lineTo(-10, 30);
+  ctx.lineTo(-14, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Gill slits
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(16 + i * 5, -4);
+    ctx.lineTo(14 + i * 5, 6);
+    ctx.stroke();
+  }
+
+  // Friendly-but-serious eye
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.arc(42, -5, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(43, -6, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCustomCreature(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | undefined,
+  fish: SimFish,
+  pitch: number,
+  showName: boolean
+) {
+  const wobbleAngle = Math.sin(fish.phase) * 0.06;
+  const swimSquash = 1 + Math.sin(fish.phase * 1.4) * 0.035;
+
+  ctx.save();
+  // Flip if swimming opposite to how the drawing faces
+  const flipX = fish.facingLeftAsset ? -fish.facing : fish.facing;
+  ctx.rotate(pitch * fish.facing + wobbleAngle);
+  ctx.scale(flipX * swimSquash, 1 / swimSquash);
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    const drawW = fish.size * 1.85;
+    const drawH = drawW / Math.max(0.45, Math.min(2.2, aspect));
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  } else {
+    // Graceful fallback while image decodes
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, fish.size * 0.7, fish.size * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  if (showName && fish.customName) {
+    ctx.save();
+    ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    const textW = ctx.measureText(fish.customName).width;
+    const tagY = fish.size * 0.65 + 10;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
+    ctx.beginPath();
+    ctx.roundRect(-textW / 2 - 8, tagY - 11, textW + 16, 19, 6);
+    ctx.fill();
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillText(fish.customName, 0, tagY + 2);
+    ctx.restore();
+  }
+}
+
+function drawBuiltInSpecies(
+  ctx: CanvasRenderingContext2D,
+  species: BuiltInSpecies,
+  fish: SimFish,
+  pitch: number
+) {
+  const s = fish.size;
+  const wag = Math.sin(fish.phase) * (s * 0.22);
+  const startled = fish.scaredFactor > 0.45;
+
+  ctx.save();
+  if (species === 'kwal') {
+    // Jellyfish stays upright and pulses rhythmically
+    const pulse = Math.sin(fish.phase * 0.85);
+    ctx.rotate(fish.vx * 0.002);
+    drawJellyfish(ctx, s, pulse, fish.phase);
+    ctx.restore();
+    return;
+  }
+
+  if (species === 'zeepaardje') {
+    ctx.scale(fish.facing, 1);
+    ctx.rotate(Math.sin(fish.phase * 0.6) * 0.08);
+    drawSeahorse(ctx, s, fish.phase, startled);
+    ctx.restore();
+    return;
+  }
+
+  ctx.scale(fish.facing, 1);
+  ctx.rotate(pitch * fish.facing);
+
+  switch (species) {
+    case 'clownvis':
+      drawClownfish(ctx, s, wag, startled);
+      break;
+    case 'doktersvis':
+      drawBlueTang(ctx, s, wag, startled);
+      break;
+    case 'maanvis':
+      drawAngelfish(ctx, s, wag, startled);
+      break;
+    case 'zeeschildpad':
+      drawSeaTurtle(ctx, s, fish.phase, startled);
+      break;
+    case 'kogelvis':
+      drawPufferfish(ctx, s, wag, startled);
+      break;
+    case 'rog':
+      drawMantaRay(ctx, s, fish.phase);
+      break;
+  }
+
+  ctx.restore();
+}
+
+function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, startled: boolean) {
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(x, y, startled ? r * 1.3 : r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.arc(x + r * 0.2, y, startled ? r * 0.45 : r * 0.56, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(x + r * 0.35, y - r * 0.25, r * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawClownfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  // Tail
+  ctx.fillStyle = '#EA580C';
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.72, 0);
+  ctx.lineTo(-s * 1.22, -s * 0.42 + wag);
+  ctx.quadraticCurveTo(-s * 1.05, wag * 0.5, -s * 1.22, s * 0.42 + wag);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dorsal & ventral fins
+  ctx.fillStyle = '#F97316';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.05, -s * 0.48, s * 0.42, s * 0.2, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.15, s * 0.45, s * 0.28, s * 0.14, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Main body
+  ctx.fillStyle = '#FB923C';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.84, s * 0.52, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp white clownfish bands with subtle dark outline
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.84, s * 0.52, 0, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 1.6;
+  [-0.36, 0.18].forEach((bx) => {
+    ctx.beginPath();
+    ctx.roundRect(s * bx - s * 0.11, -s * 0.6, s * 0.22, s * 1.2, 4);
+    ctx.fill();
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Pectoral fin
+  ctx.fillStyle = '#F97316';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.04, s * 0.14, s * 0.22, s * 0.12, 0.35 + wag * 0.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawEye(ctx, s * 0.48, -s * 0.1, s * 0.14, startled);
+}
+
+function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  // Bright yellow tail
+  ctx.fillStyle = '#FACC15';
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.68, 0);
+  ctx.lineTo(-s * 1.18, -s * 0.4 + wag);
+  ctx.lineTo(-s * 1.18, s * 0.4 + wag);
+  ctx.closePath();
+  ctx.fill();
+
+  // Royal blue body
+  ctx.fillStyle = '#2563EB';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.88, s * 0.54, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Signature navy palette stripe
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.62, -s * 0.16);
+  ctx.quadraticCurveTo(0, -s * 0.52, s * 0.45, -s * 0.16);
+  ctx.quadraticCurveTo(0, -s * 0.14, -s * 0.62, 0.06 * s);
+  ctx.closePath();
+  ctx.fill();
+
+  // Yellow pectoral accent
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.02, s * 0.14, s * 0.24, s * 0.11, 0.4 + wag * 0.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawEye(ctx, s * 0.52, -s * 0.12, s * 0.13, startled);
+}
+
+function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  // Sweeping top & bottom fins
+  ctx.fillStyle = '#E2E8F0';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.72, 0);
+  ctx.quadraticCurveTo(s * 0.05, -s * 1.05, -s * 0.68, -s * 0.96 + wag * 0.6);
+  ctx.quadraticCurveTo(-s * 0.45, -s * 0.25, -s * 0.95, wag);
+  ctx.quadraticCurveTo(-s * 0.45, s * 0.25, -s * 0.68, s * 0.96 + wag * 0.6);
+  ctx.quadraticCurveTo(s * 0.05, s * 1.05, s * 0.72, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden stripes
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(-s * 0.4, -s, s * 0.2, s * 2);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(s * 0.02, -s, s * 0.18, s * 2);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(s * 0.36, -s, s * 0.14, s * 2);
+  ctx.restore();
+
+  drawEye(ctx, s * 0.42, -s * 0.08, s * 0.11, startled);
+}
+
+function drawSeaTurtle(ctx: CanvasRenderingContext2D, s: number, phase: number, startled: boolean) {
+  const paddle = Math.sin(phase * 0.9) * 0.32;
+
+  // Back flipper
+  ctx.fillStyle = '#15803D';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.58, s * 0.32, s * 0.3, s * 0.13, -0.4 - paddle * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#22C55E';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.78, -s * 0.04, s * 0.28, s * 0.2, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Domed shell
+  ctx.fillStyle = '#166534';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.02, 0, s * 0.66, s * 0.44, 0, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Belly plate
+  ctx.fillStyle = '#BEF264';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.02, s * 0.06, s * 0.62, s * 0.18, 0, 0, Math.PI);
+  ctx.fill();
+
+  // Hexagonal shell accents
+  ctx.fillStyle = '#15803D';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.02, -s * 0.18, s * 0.22, s * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.34, -s * 0.12, s * 0.16, s * 0.11, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.3, -s * 0.12, s * 0.16, s * 0.11, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Front rowing flipper
+  ctx.fillStyle = '#22C55E';
+  ctx.save();
+  ctx.translate(s * 0.28, s * 0.14);
+  ctx.rotate(0.55 + paddle);
+  ctx.beginPath();
+  ctx.ellipse(s * 0.12, s * 0.22, s * 0.16, s * 0.38, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  drawEye(ctx, s * 0.88, -s * 0.1, s * 0.08, startled);
+}
+
+function drawSeahorse(ctx: CanvasRenderingContext2D, s: number, phase: number, startled: boolean) {
+  const finFlutter = Math.sin(phase * 3) * 0.25;
+
+  // Tiny dorsal fin
+  ctx.fillStyle = '#FDBA74';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.36, s * 0.05, s * 0.2, s * 0.12, finFlutter, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Curved S-shaped body
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = s * 0.42;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.08, -s * 0.55);
+  ctx.bezierCurveTo(-s * 0.24, -s * 0.12, s * 0.32, s * 0.35, -s * 0.08, s * 0.85);
+  ctx.stroke();
+
+  // Curled tail tip
+  ctx.lineWidth = s * 0.2;
+  ctx.beginPath();
+  ctx.arc(-s * 0.22, s * 0.86, s * 0.16, 0, Math.PI * 1.4);
+  ctx.stroke();
+
+  // Snout & head
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.arc(s * 0.1, -s * 0.58, s * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(s * 0.26, -s * 0.64, s * 0.34, s * 0.14, 4);
+  ctx.fill();
+
+  drawEye(ctx, s * 0.16, -s * 0.62, s * 0.09, startled);
+}
+
+function drawJellyfish(ctx: CanvasRenderingContext2D, s: number, pulse: number, phase: number) {
+  const bellW = s * (0.68 + pulse * 0.09);
+  const bellH = s * (0.56 - pulse * 0.07);
+
+  // Flowing translucent tentacles
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.72)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) {
+    const startX = i * (bellW * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(startX, 0);
+    ctx.bezierCurveTo(
+      startX + Math.sin(phase + i) * 10,
+      s * 0.45,
+      startX - Math.sin(phase + i + 1) * 12,
+      s * 0.85,
+      startX + Math.sin(phase * 0.8 + i) * 8,
+      s * 1.2
+    );
+    ctx.stroke();
+  }
+
+  // Translucent dome bell
+  const bellGrad = ctx.createRadialGradient(0, -bellH * 0.4, 2, 0, -bellH * 0.2, bellW);
+  bellGrad.addColorStop(0, 'rgba(253, 242, 248, 0.92)');
+  bellGrad.addColorStop(0.65, 'rgba(244, 114, 182, 0.74)');
+  bellGrad.addColorStop(1, 'rgba(192, 132, 252, 0.82)');
+  ctx.fillStyle = bellGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, bellW, Math.PI, 0);
+  ctx.quadraticCurveTo(bellW * 0.5, bellH * 0.22, 0, bellH * 0.08);
+  ctx.quadraticCurveTo(-bellW * 0.5, bellH * 0.22, -bellW, 0);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawPufferfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  const puff = startled ? 1.26 : 1;
+
+  // Tiny tail
+  ctx.fillStyle = '#D97706';
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.62 * puff, 0);
+  ctx.lineTo(-s * 0.98 * puff, -s * 0.28 + wag);
+  ctx.lineTo(-s * 0.98 * puff, s * 0.28 + wag);
+  ctx.closePath();
+  ctx.fill();
+
+  // Round spotted body
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.7 * puff, s * 0.62 * puff, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cream belly
+  ctx.fillStyle = '#FEF3C7';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.04, s * 0.22 * puff, s * 0.56 * puff, s * 0.34 * puff, 0, 0, Math.PI);
+  ctx.fill();
+
+  // Playful brown spots
+  ctx.fillStyle = 'rgba(180, 83, 9, 0.45)';
+  [
+    [-0.25, -0.25, 0.1],
+    [0.05, -0.32, 0.08],
+    [-0.36, 0.04, 0.09],
+    [0.18, -0.1, 0.07],
+  ].forEach(([ox, oy, or]) => {
+    ctx.beginPath();
+    ctx.arc(s * ox * puff, s * oy * puff, s * or, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Little spikes visible when startled!
+  if (startled) {
+    ctx.strokeStyle = '#B45309';
+    ctx.lineWidth = 2;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * s * 0.72 * puff, Math.sin(a) * s * 0.64 * puff);
+      ctx.lineTo(Math.cos(a) * s * 0.88 * puff, Math.sin(a) * s * 0.8 * puff);
+      ctx.stroke();
+    }
+  }
+
+  drawEye(ctx, s * 0.36 * puff, -s * 0.14 * puff, s * 0.14, startled);
+}
+
+function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
+  const wingFlap = Math.sin(phase * 0.8) * s * 0.24;
+
+  // Long graceful tail
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.55, 0);
+  ctx.quadraticCurveTo(-s * 1.1, wingFlap * 0.3, -s * 1.5, -wingFlap * 0.2);
+  ctx.stroke();
+
+  // Sweeping wings
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.72, 0);
+  ctx.quadraticCurveTo(s * 0.1, -s * 0.65 + wingFlap, -s * 0.55, -s * 0.16);
+  ctx.lineTo(-s * 0.62, 0);
+  ctx.lineTo(-s * 0.55, s * 0.16);
+  ctx.quadraticCurveTo(s * 0.1, s * 0.65 - wingFlap, s * 0.72, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft pale underside sheen
+  ctx.fillStyle = '#94A3B8';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.12, 0, s * 0.42, s * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle eye
+  ctx.fillStyle = '#F8FAFC';
+  ctx.beginPath();
+  ctx.arc(s * 0.52, -s * 0.08, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+}

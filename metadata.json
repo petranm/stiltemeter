@@ -1,0 +1,6 @@
+{
+  "name": "Stil Werken Aquarium",
+  "description": "Interactieve digibordtool voor stil en zelfstandig werken in de klas met geluidsmeter, timer, rustgevend aquarium en eigen getekende zeedieren.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
