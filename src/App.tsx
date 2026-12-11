@@ -670,7 +670,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#F4F7FA] text-slate-900">
       {/* Top Bar: Brand — Environment Dropdown + Secondary Tabs — Fullscreen CTA */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('omgeving')}
@@ -762,7 +762,7 @@ export default function App() {
                     setActiveTab(item.id);
                     setEnvMenuOpen(false);
                   }}
-                  className={`relative py-5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 hidden md:inline-block ${
+                  className={`relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 hidden md:inline-block ${
                     isActive
                       ? 'text-sky-700 font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -794,10 +794,10 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-5">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-3">
         {activeTab === 'omgeving' && (
           <>
-            {/* Interactive Classroom Stage (Aquarium, Kerstman Pakjeshuis, or Betoverd Bos) */}
+            {/* Interactive Classroom Stage (Aquarium, Kerstman Pakjeshuis, Betoverd Bos, or Kattencafé) */}
             <div
               ref={stageWrapperRef}
               className={
@@ -809,7 +809,7 @@ export default function App() {
                         ? 'ring-4 ring-inset ring-amber-400'
                         : ''
                     }`
-                  : `relative w-full h-[54vh] min-h-[380px] max-h-[680px] rounded-2xl overflow-hidden shadow-xs ${stageBgClass} transition-[box-shadow,border-color] duration-200 ${
+                  : `relative w-full h-[46vh] min-h-[260px] lg:h-[calc(100dvh-18rem)] lg:min-h-[240px] lg:max-h-[640px] rounded-2xl overflow-hidden shadow-xs ${stageBgClass} transition-[box-shadow,border-color] duration-200 ${
                       noiseStatus === 'te-luid'
                         ? 'border-4 border-red-500 ring-4 ring-red-500/25'
                         : noiseStatus === 'rumoerig'

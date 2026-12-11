@@ -248,7 +248,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       {/* Main 3-column classroom control deck */}
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         {/* Column 1: Stil-werken Timer */}
-        <div className="lg:col-span-4 p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-4 px-4 py-3 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Werktijd</h2>
@@ -260,7 +260,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   : 'Klaar om te starten'}
               </p>
             </div>
-            <div className="font-mono tabular-nums text-3xl font-semibold tracking-tight text-slate-900">
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
               {formatTime(remainingSeconds)}
             </div>
           </div>
@@ -274,7 +274,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   key={m}
                   type="button"
                   onClick={() => onSelectDuration(m)}
-                  className={`flex-1 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                  className={`flex-1 min-h-[32px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                     active
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -287,11 +287,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           </div>
 
           {/* Primary playback actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onToggleTimer}
-              className={`flex-1 min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+              className={`flex-1 min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
                 isTimerRunning
                   ? 'bg-slate-900 text-white hover:bg-slate-800'
                   : 'bg-sky-600 text-white hover:bg-sky-700'
@@ -306,7 +306,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               onClick={onResetTimer}
               aria-label="Reset timer"
               title="Timer opnieuw instellen"
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -314,13 +314,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         </div>
 
         {/* Column 2: Microfoon & Geluidsmeter */}
-        <div className="lg:col-span-5 p-5 flex flex-col justify-between gap-3.5">
+        <div className="lg:col-span-5 px-4 py-3 flex flex-col justify-between gap-2.5">
           {/* Top row: Mic button + prominent status box */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2.5">
             <button
               type="button"
               onClick={onToggleMic}
-              className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
                 micActive
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-slate-900 text-white hover:bg-slate-800'
@@ -331,7 +331,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </button>
 
             <div
-              className={`flex-1 min-w-[200px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${statusMeta.boxClass}`}
+              className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${statusMeta.boxClass}`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <StatusIcon className={`w-4 h-4 shrink-0 ${statusMeta.textClass}`} />
@@ -354,7 +354,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
           {/* Calibrated 3-Zone Noise Meter Bar */}
           <div>
-            <div className="relative h-5 rounded-full overflow-hidden border border-slate-200 flex">
+            <div className="relative h-4 rounded-full overflow-hidden border border-slate-200 flex">
               {/* Quiet zone backdrop */}
               <div
                 className="h-full bg-emerald-100/80"
@@ -393,7 +393,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
 
             {/* Sensitivity Slider */}
-            <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-1.5 flex items-center gap-3">
               <label
                 htmlFor="threshold-slider"
                 className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0"
@@ -498,7 +498,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         </div>
 
         {/* Column 3: Active Environment Progress & Actions */}
-        <div className="lg:col-span-3 p-5 flex flex-col justify-between gap-3.5">
+        <div className="lg:col-span-3 px-4 py-3 flex flex-col justify-between gap-2">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">{envMeta.shortLabel}</h2>
@@ -509,7 +509,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
 
             {/* Quiet reward countdown & progress bar */}
-            <div className="mt-2.5">
+            <div className="mt-1.5">
               <div className="flex items-center justify-between text-xs mb-1 gap-2">
                 <span
                   className={
@@ -530,7 +530,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   {progressRightText}
                 </span>
               </div>
-              <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-[width,background-color] duration-300 ${progressBarColor}`}
                   style={{ width: `${progressBarWidth}%` }}
@@ -539,7 +539,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
 
             {/* Direct interval slider right in Column 3 */}
-            <div className="mt-2.5 flex items-center gap-2.5">
+            <div className="mt-1.5 flex items-center gap-2.5">
               <label
                 htmlFor="quick-reward-interval"
                 className="text-[11px] font-medium text-slate-500 whitespace-nowrap shrink-0"
@@ -566,11 +566,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
           {/* Environment-specific action buttons */}
           {isSanta ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={onSantaApproach}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Footprints className="w-3.5 h-3.5 text-red-600" />
                 Naar scherm
@@ -579,7 +579,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <button
                 type="button"
                 onClick={onSantaPeek}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Eye className="w-3.5 h-3.5 text-emerald-700" />
                 Om hoekje
@@ -589,7 +589,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={onAddGift}
                 disabled={isEnvironmentFull}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   isEnvironmentFull
                     ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -603,7 +603,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={() => setShowSettings((prev) => !prev)}
                 aria-expanded={showSettings}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   showSettings
                     ? 'border-slate-900 bg-slate-900 text-white'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -614,11 +614,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               </button>
             </div>
           ) : isForest ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={onFeedForest}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                 Nootjes
@@ -628,7 +628,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={onAddForestAnimal}
                 disabled={isEnvironmentFull}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   isEnvironmentFull
                     ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -641,7 +641,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <button
                 type="button"
                 onClick={onResetEnvironment}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
                 Opnieuw
@@ -651,7 +651,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={() => setShowSettings((prev) => !prev)}
                 aria-expanded={showSettings}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   showSettings
                     ? 'border-slate-900 bg-slate-900 text-white'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -662,11 +662,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               </button>
             </div>
           ) : isCatCafe ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={onDropCatToy}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                 Bol wol
@@ -676,7 +676,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={onAddCat}
                 disabled={isEnvironmentFull}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   isEnvironmentFull
                     ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -689,7 +689,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <button
                 type="button"
                 onClick={onResetEnvironment}
-                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
                 Opnieuw
@@ -699,7 +699,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={() => setShowSettings((prev) => !prev)}
                 aria-expanded={showSettings}
-                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   showSettings
                     ? 'border-slate-900 bg-slate-900 text-white'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -710,11 +710,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={onFeed}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Utensils className="w-3.5 h-3.5 text-amber-600" />
                 Voeren
@@ -724,7 +724,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={onSpawnCreature}
                 disabled={isEnvironmentFull}
-                className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   isEnvironmentFull
                     ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -737,7 +737,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ambientSound: !settings.ambientSound })}
-                className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   settings.ambientSound
                     ? 'border-sky-200 bg-sky-50 text-sky-800'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -755,7 +755,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 type="button"
                 onClick={() => setShowSettings((prev) => !prev)}
                 aria-expanded={showSettings}
-                className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   showSettings
                     ? 'border-slate-900 bg-slate-900 text-white'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
