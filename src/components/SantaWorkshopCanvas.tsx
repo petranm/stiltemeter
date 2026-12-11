@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
 
-import santaBgUrl from '../assets/images/bg_santa_workshop_1796980938742.jpg';
+import santaBgUrl from '../assets/images/bg_santa_workshop_1796989170848.jpg';
 const SANTA_BG_URL = santaBgUrl;
 
 interface SantaWorkshopCanvasProps {

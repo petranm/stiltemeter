@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
 
-import forestBgUrl from '../assets/images/bg_enchanted_forest_1796980940422.jpg';
+import forestBgUrl from '../assets/images/bg_enchanted_forest_1796989173882.jpg';
 const FOREST_BG_URL = forestBgUrl;
 const INK = '#24150B';
 
@@ -48,7 +48,7 @@ export const WOODLAND_SLOTS: WoodlandSlot[] = [
   { species: 'eekhoorn', label: 'Eekhoorn', homeX: 0.36, homeY: 0.78, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
   { species: 'roodborstje', label: 'Roodborstje', homeX: 0.44, homeY: 0.31, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
   { species: 'konijn', label: 'Konijntje', homeX: 0.48, homeY: 0.84, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
-  { species: 'bosuil', label: 'Bosuil', homeX: 0.265, homeY: 0.46, fleeX: 0.265, fleeY: 0.46, scale: 0.96, facing: 1, canRoam: false },
+  { species: 'bosuil', label: 'Bosuil', homeX: 0.23, homeY: 0.39, fleeX: 0.23, fleeY: 0.39, scale: 0.96, facing: 1, canRoam: false },
   { species: 'hertje', label: 'Hertje', homeX: 0.56, homeY: 0.67, fleeX: 1.12, fleeY: 0.64, scale: 1.05, facing: -1, canRoam: true },
   { species: 'vlinder-blauw', label: 'Blauwe Vlinder', homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.9, facing: 1, canRoam: true, isAerial: true },
   { species: 'egel', label: 'Egeltje', homeX: 0.27, homeY: 0.87, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },

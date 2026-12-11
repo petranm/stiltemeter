@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import aquariumBgUrl from '../assets/images/bg_coral_aquarium_1796980947322.jpg';
+import aquariumBgUrl from '../assets/images/bg_coral_aquarium_1796989590277.jpg';
 import {
   AquariumSettings,
   BuiltInSpecies,
