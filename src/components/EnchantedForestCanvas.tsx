@@ -1,6 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
-import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
+import {
+  getStageRect,
+  loadCartoonSprite,
+  loadSpriteSheetCell,
+  ProcessedSprite,
+  StageRect,
+} from '../utils/spriteLoader';
 
 import forestBgUrl from '../assets/images/bg_enchanted_forest_1796989173882.jpg';
 import forestStagUrl from '../assets/images/sprite_forest_stag_1796994503172.jpg';
@@ -13,6 +19,7 @@ import forestRobinUrl from '../assets/images/sprite_forest_robin_1796994451267.j
 import forestDuckUrl from '../assets/images/sprite_forest_duck_1796994488768.jpg';
 import forestBadgerUrl from '../assets/images/sprite_forest_badger_1796994488101.jpg';
 import forestBearUrl from '../assets/images/sprite_forest_bear_1796994386415.jpg';
+import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
 
 const FOREST_BG_URL = forestBgUrl;
 const INK = '#24150B';
@@ -27,7 +34,8 @@ type ForestSpriteKey =
   | 'robin'
   | 'duck'
   | 'badger'
-  | 'bear';
+  | 'bear'
+  | 'butterfly';
 
 const FOREST_SPRITE_NATIVE_FACING: Record<ForestSpriteKey, 1 | -1> = {
   stag: -1,
@@ -40,6 +48,7 @@ const FOREST_SPRITE_NATIVE_FACING: Record<ForestSpriteKey, 1 | -1> = {
   duck: -1,
   badger: 1,
   bear: 1,
+  butterfly: 1,
 };
 
 interface EnchantedForestCanvasProps {
@@ -86,18 +95,18 @@ interface WoodlandSlot {
  * mossy meadow, red toadstools, forest brook, and sunlit canopy with real-world woodland proportions.
  */
 export const WOODLAND_SLOTS: WoodlandSlot[] = [
-  { species: 'eekhoorn', label: 'Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.125, homeX: 0.35, homeY: 0.82, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
-  { species: 'roodborstje', label: 'Roodborstje', spriteKey: 'robin', heightFrac: 0.088, homeX: 0.41, homeY: 0.34, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'konijn', label: 'Konijntje', spriteKey: 'bunny', heightFrac: 0.135, homeX: 0.47, homeY: 0.87, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
-  { species: 'bosuil', label: 'Bosuil', spriteKey: 'owl', heightFrac: 0.115, homeX: 0.23, homeY: 0.44, fleeX: 0.23, fleeY: 0.44, scale: 0.96, facing: 1, canRoam: false },
-  { species: 'hertje', label: 'Hertje', spriteKey: 'stag', heightFrac: 0.275, homeX: 0.56, homeY: 0.72, fleeX: 1.12, fleeY: 0.68, scale: 1.05, facing: -1, canRoam: true },
-  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', heightFrac: 0.06, homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.82, facing: 1, canRoam: true, isAerial: true },
-  { species: 'egel', label: 'Egeltje', spriteKey: 'hedgehog', heightFrac: 0.105, homeX: 0.27, homeY: 0.89, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
-  { species: 'vos', label: 'Vosje', spriteKey: 'fox', heightFrac: 0.185, homeX: 0.76, homeY: 0.77, fleeX: 1.14, fleeY: 0.77, scale: 0.96, facing: -1, canRoam: false },
-  { species: 'eendje', label: 'Eendje', spriteKey: 'duck', heightFrac: 0.105, homeX: 0.74, homeY: 0.87, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
-  { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.088, homeX: 0.86, homeY: 0.39, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.145, homeX: 0.15, homeY: 0.77, fleeX: -0.12, fleeY: 0.77, scale: 0.94, facing: 1, canRoam: false },
-  { species: 'vlinder-goud', label: 'Gouden Vlinder', heightFrac: 0.06, homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.82, facing: -1, canRoam: true, isAerial: true },
+  { species: 'eekhoorn', label: 'Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.118, homeX: 0.35, homeY: 0.825, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
+  { species: 'roodborstje', label: 'Roodborstje', spriteKey: 'robin', heightFrac: 0.085, homeX: 0.41, homeY: 0.34, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'konijn', label: 'Konijntje', spriteKey: 'bunny', heightFrac: 0.125, homeX: 0.46, homeY: 0.865, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
+  { species: 'bosuil', label: 'Bosuil', spriteKey: 'owl', heightFrac: 0.112, homeX: 0.233, homeY: 0.435, fleeX: 0.233, fleeY: 0.435, scale: 0.96, facing: 1, canRoam: false },
+  { species: 'hertje', label: 'Hertje', spriteKey: 'stag', heightFrac: 0.265, homeX: 0.56, homeY: 0.74, fleeX: 1.12, fleeY: 0.7, scale: 1.05, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', spriteKey: 'butterfly', heightFrac: 0.072, homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.82, facing: 1, canRoam: true, isAerial: true },
+  { species: 'egel', label: 'Egeltje', spriteKey: 'hedgehog', heightFrac: 0.098, homeX: 0.27, homeY: 0.89, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
+  { species: 'vos', label: 'Vosje', spriteKey: 'fox', heightFrac: 0.175, homeX: 0.75, homeY: 0.79, fleeX: 1.14, fleeY: 0.79, scale: 0.96, facing: -1, canRoam: false },
+  { species: 'eendje', label: 'Eendje', spriteKey: 'duck', heightFrac: 0.102, homeX: 0.77, homeY: 0.875, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
+  { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.085, homeX: 0.87, homeY: 0.38, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.14, homeX: 0.15, homeY: 0.78, fleeX: -0.12, fleeY: 0.78, scale: 0.94, facing: 1, canRoam: false },
+  { species: 'vlinder-goud', label: 'Gouden Vlinder', spriteKey: 'butterfly', heightFrac: 0.068, homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.82, facing: -1, canRoam: true, isAerial: true },
 ];
 
 interface ForestAnimalSim {
@@ -206,28 +215,27 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
     bgImgRef.current = img;
 
     let cancelled = false;
-    const entries: [ForestSpriteKey, string][] = [
-      ['stag', forestStagUrl],
-      ['fox', forestFoxUrl],
-      ['squirrel', forestSquirrelUrl],
-      ['bunny', forestBunnyUrl],
-      ['owl', forestOwlUrl],
-      ['hedgehog', forestHedgehogUrl],
-      ['robin', forestRobinUrl],
-      ['duck', forestDuckUrl],
-      ['badger', forestBadgerUrl],
-      ['bear', forestBearUrl],
+    const tasks: Promise<readonly [ForestSpriteKey, ProcessedSprite | null]>[] = [
+      loadCartoonSprite(forestStagUrl).then((sp) => ['stag', sp] as const),
+      loadCartoonSprite(forestFoxUrl).then((sp) => ['fox', sp] as const),
+      loadCartoonSprite(forestSquirrelUrl).then((sp) => ['squirrel', sp] as const),
+      loadCartoonSprite(forestBunnyUrl).then((sp) => ['bunny', sp] as const),
+      loadCartoonSprite(forestOwlUrl).then((sp) => ['owl', sp] as const),
+      loadCartoonSprite(forestHedgehogUrl).then((sp) => ['hedgehog', sp] as const),
+      loadCartoonSprite(forestRobinUrl).then((sp) => ['robin', sp] as const),
+      loadCartoonSprite(forestDuckUrl).then((sp) => ['duck', sp] as const),
+      loadCartoonSprite(forestBadgerUrl).then((sp) => ['badger', sp] as const),
+      loadCartoonSprite(forestBearUrl).then((sp) => ['bear', sp] as const),
+      loadSpriteSheetCell(walkPropsUrl, 1, 1, 2, 2, false).then((sp) => ['butterfly', sp] as const),
     ];
-    Promise.all(entries.map(([key, url]) => loadCartoonSprite(url).then((sp) => [key, sp] as const))).then(
-      (results) => {
-        if (cancelled) return;
-        const map: Partial<Record<ForestSpriteKey, ProcessedSprite>> = {};
-        results.forEach(([k, sp]) => {
-          if (sp) map[k] = sp;
-        });
-        spritesRef.current = map;
-      }
-    );
+    Promise.all(tasks).then((results) => {
+      if (cancelled) return;
+      const map: Partial<Record<ForestSpriteKey, ProcessedSprite>> = {};
+      results.forEach(([k, sp]) => {
+        if (sp) map[k] = sp;
+      });
+      spritesRef.current = map;
+    });
 
     return () => {
       cancelled = true;
@@ -348,10 +356,12 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       bearPeekProgress +=
         (targetBear - bearPeekProgress) * Math.min(1, dt * (targetBear > bearPeekProgress ? 4.5 : 3.2));
 
-      // 1. Hand-Painted Gouache Forest Clearing (zoomed 1.07x to crop paper margin cleanly)
+      // 1. Hand-Painted Gouache Forest Clearing locked to stage coordinates (keeps owl in hollow, duck on brook!)
       const bgImg = bgImgRef.current;
+      let stageRect: StageRect = { dx: 0, dy: 0, drawW: w, drawH: h };
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        drawCoverImage(ctx, bgImg, w, h, 1.07);
+        stageRect = getStageRect(bgImg, w, h, { zoom: 1.04, maxAspectStretch: 1.24, anchorY: 0.54 });
+        ctx.drawImage(bgImg, stageRect.dx, stageRect.dy, stageRect.drawW, stageRect.drawH);
       } else {
         const fb = ctx.createLinearGradient(0, 0, 0, h);
         fb.addColorStop(0, '#FEF3C7');
@@ -360,15 +370,27 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         ctx.fillStyle = fb;
         ctx.fillRect(0, 0, w, h);
       }
+      const sx = (u: number) => stageRect.dx + u * stageRect.drawW;
+      const sy = (v: number) => stageRect.dy + v * stageRect.drawH;
 
       // 2. Live Golden Sunbeams & Sparkling Brook Glints
-      drawForestAtmosphere(ctx, w, h, t * motionScale, motesRef.current, dt * motionScale, stormBlend, done);
+      drawForestAtmosphere(
+        ctx,
+        w,
+        h,
+        stageRect,
+        t * motionScale,
+        motesRef.current,
+        dt * motionScale,
+        stormBlend,
+        done
+      );
 
       // 3. Sleepy Grumpy Bear peeking from behind the giant oak trunk on Te luid!
       if (bearPeekProgress > 0.02) {
         const bearSprite = spritesRef.current.bear;
         if (bearSprite) {
-          drawGrumpyOakBearCel(ctx, bearSprite, w, h, bearPeekProgress, t);
+          drawGrumpyOakBearCel(ctx, bearSprite, stageRect, bearPeekProgress, t);
         } else {
           drawGrumpyOakBear(ctx, w, h, bearPeekProgress, t);
         }
@@ -388,10 +410,10 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         }
       }
 
-      // 5. Update & Draw All Active Woodland Creatures (sorted by y for natural depth!)
+      // 5. Update & Draw All Active Woodland Creatures (sorted by stage y for natural depth!)
       const animals = animalsRef.current;
       const sorted = [...animals].sort((a, b) => a.y - b.y);
-      const baseScale = Math.min(1.12, Math.max(0.72, h / 540));
+      const baseScale = Math.min(1.12, Math.max(0.72, stageRect.drawH / 540));
 
       for (let idx = 0; idx < sorted.length; idx++) {
         const a = sorted[idx];
@@ -420,7 +442,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             let bestDist = 260;
             for (const tr of activeTreats) {
               if (tr.y < tr.targetY - 12) continue;
-              const d = Math.hypot(tr.x - a.x * w, tr.y - a.y * h);
+              const d = Math.hypot(tr.x - sx(a.x), tr.y - sy(a.y));
               if (d < bestDist) {
                 bestDist = d;
                 chasedTreat = tr;
@@ -429,10 +451,10 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           }
 
           if (chasedTreat) {
-            destX = chasedTreat.x / w;
-            destY = chasedTreat.y / h;
+            destX = (chasedTreat.x - stageRect.dx) / stageRect.drawW;
+            destY = (chasedTreat.y - stageRect.dy) / stageRect.drawH;
             moveRate = 2.8;
-            if (Math.hypot(chasedTreat.x - a.x * w, chasedTreat.y - a.y * h) < 28) {
+            if (Math.hypot(chasedTreat.x - sx(a.x), chasedTreat.y - sy(a.y)) < 28) {
               chasedTreat.eaten = true;
             }
           } else if (slot.isAerial) {
@@ -442,8 +464,10 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             moveRate = 2.4;
           } else if (slot.canRoam) {
             // Gentle unhurried grazing wander near their own home territory
-            destX = slot.homeX + Math.sin(a.phase * 0.22 + a.slotIndex) * 0.055;
-            destY = slot.homeY + Math.cos(a.phase * 0.18 + a.slotIndex) * 0.018;
+            const roamRangeX = slot.species === 'eendje' ? 0.032 : 0.055;
+            const roamRangeY = slot.species === 'eendje' ? 0.01 : 0.018;
+            destX = slot.homeX + Math.sin(a.phase * 0.22 + a.slotIndex) * roamRangeX;
+            destY = slot.homeY + Math.cos(a.phase * 0.18 + a.slotIndex) * roamRangeY;
             moveRate = 1.6;
           }
         } else {
@@ -473,41 +497,58 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
 
         ctx.save();
         ctx.globalAlpha = a.enterProgress * owlHideAlpha * edgeFade;
-        const px = a.x * w;
-        const py = a.y * h;
+        const px = sx(a.x);
+        const py = sy(a.y);
         const hopOffset =
           !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
-            ? Math.abs(Math.sin(a.phase * 2.2)) * (h * 0.014)
+            ? Math.abs(Math.sin(a.phase * 2.2)) * (stageRect.drawH * 0.013)
             : 0;
 
         const celSprite = slot.spriteKey ? spritesRef.current[slot.spriteKey] : undefined;
         let badgeY = py - 42 * baseScale;
 
         if (celSprite && slot.spriteKey) {
-          const drawH = h * slot.heightFrac;
+          const drawH = stageRect.drawH * slot.heightFrac;
           const drawW = drawH * celSprite.aspect;
+          const isButterfly = slot.spriteKey === 'butterfly';
           const happyBounce = done ? Math.abs(Math.sin(t * 5 + a.phase)) * (drawH * 0.08) : 0;
-          const waterBob = slot.species === 'eendje' ? Math.sin(a.phase * 1.4) * (drawH * 0.045) : 0;
-          const breatheY = 1 + Math.sin(a.phase * 0.85) * 0.02;
-          const breatheX = 1 / breatheY;
-          const moveTilt =
-            !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
-              ? Math.sin(a.phase * 2.2) * 0.06
+          const waterBob = slot.species === 'eendje' ? Math.sin(a.phase * 1.4) * (drawH * 0.04) : 0;
+          const flutterY = isButterfly ? Math.sin(a.phase * 3.4) * (drawH * 0.16) : 0;
+          const breatheY = isButterfly ? 1 : 1 + Math.sin(a.phase * 0.85) * 0.02;
+          const breatheX = isButterfly
+            ? 0.56 + Math.abs(Math.sin(a.phase * 3.8)) * 0.5
+            : 1 / breatheY;
+          const moveTilt = isButterfly
+            ? Math.sin(a.phase * 1.6) * 0.14
+            : !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
+              ? Math.sin(a.phase * 2.2) * 0.055
               : slot.species === 'specht'
                 ? Math.sin(a.phase * 3.5) * 0.08
                 : 0;
           const shakeX = status === 'te-luid' ? Math.sin(t * 32 + idx) * 2.5 : 0;
 
-          // Grounded contact shadow on mossy clearing (skip hollow owl, brook duck, perched birds)
+          // Grounded contact shadow on mossy clearing (skip hollow owl, brook duck, perched birds, butterflies)
           if (!slot.isAerial && slot.species !== 'bosuil' && slot.species !== 'eendje') {
-            ctx.fillStyle = 'rgba(20, 28, 12, 0.25)';
+            ctx.fillStyle = 'rgba(20, 28, 12, 0.26)';
             ctx.beginPath();
             ctx.ellipse(px, py - 1, drawW * 0.34, Math.max(3.5, drawH * 0.045), 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
           ctx.save();
-          ctx.translate(px + shakeX, py - hopOffset - happyBounce + waterBob);
+          ctx.translate(px + shakeX, py - hopOffset - happyBounce + waterBob + flutterY);
+
+          // Soft sunlit shimmer aura behind the golden woodland butterfly
+          if (slot.species === 'vlinder-goud') {
+            const aura = ctx.createRadialGradient(0, -drawH * 0.5, 2, 0, -drawH * 0.5, drawH * 0.85);
+            aura.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+            aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, -drawH * 0.5, drawH * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           const flipX =
             slot.species === 'bosuil' ? 1 : a.facing * FOREST_SPRITE_NATIVE_FACING[slot.spriteKey];
           ctx.scale(flipX * breatheX, breatheY);
@@ -554,7 +595,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           { x: 0.62, y: 0.83 },
           { x: 0.30, y: 0.87 },
           { x: 0.54, y: 0.89 },
-          { x: 0.70, y: 0.86 },
+          { x: 0.66, y: 0.86 },
           { x: 0.22, y: 0.83 },
         ];
         const airSpots = [
@@ -570,8 +611,8 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
 
           const isAir = item.placement === 'air';
           const speedMul = item.speed === 'vlot' ? 1.55 : item.speed === 'rustig' ? 0.65 : 1;
-          const sizeMul = item.size === 'klein' ? 0.11 : item.size === 'groot' ? 0.19 : 0.148;
-          const maxDim = h * sizeMul;
+          const sizeMul = item.size === 'klein' ? 0.105 : item.size === 'groot' ? 0.18 : 0.14;
+          const maxDim = stageRect.drawH * sizeMul;
           const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
           const drawW = aspect >= 1 ? maxDim : maxDim * aspect;
           const drawH = aspect >= 1 ? maxDim / aspect : maxDim;
@@ -586,8 +627,8 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             const driftX = Math.sin(t * 0.7 * speedMul * motionScale + idx * 1.9) * 0.09;
             const driftY = Math.sin(t * 1.4 * speedMul * motionScale + idx * 1.3) * 0.04;
             const fleeLift = stormBlend * -0.26;
-            px = (sp.x + driftX) * w;
-            py = (sp.y + driftY + fleeLift) * h;
+            px = sx(sp.x + driftX);
+            py = sy(sp.y + driftY + fleeLift);
             if (Math.cos(t * 0.7 * speedMul * motionScale + idx * 1.9) < 0) flip *= -1;
           } else {
             const sp = floorSpots[idx % floorSpots.length];
@@ -596,11 +637,11 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
                 ? Math.sin(t * 0.5 * speedMul * motionScale + idx * 2.1) * 0.045
                 : 0;
             const fleeOffset = stormBlend * (sp.x < 0.5 ? -0.18 : 0.18);
-            px = (sp.x + wander + fleeOffset) * w;
-            py = sp.y * h;
+            px = sx(sp.x + wander + fleeOffset);
+            py = sy(sp.y);
             hop =
               status === 'stil'
-                ? Math.abs(Math.sin(t * 3.1 * speedMul * motionScale + idx)) * (h * 0.012)
+                ? Math.abs(Math.sin(t * 3.1 * speedMul * motionScale + idx)) * (stageRect.drawH * 0.012)
                 : 0;
           }
 
@@ -641,6 +682,12 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           }
           ctx.restore();
         });
+      }
+
+      // 5c. Warm dappled forest clearing glaze uniting all painted animals with the golden sunlight
+      if (stormBlend < 0.5) {
+        ctx.fillStyle = `rgba(254, 243, 199, ${0.045 * (1 - stormBlend)})`;
+        ctx.fillRect(0, 0, w, h);
       }
 
       // 6. Rustling Wind-Blown Leaves (gentle occasional leaf when Stil, sudden gust when Te luid!)
@@ -767,31 +814,11 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
  * Enchanted Forest Atmosphere & Classic Cel-Animated Woodland Creatures
  * ============================================================================ */
 
-function drawCoverImage(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  w: number,
-  h: number,
-  zoom = 1
-) {
-  const imgRatio = img.naturalWidth / img.naturalHeight;
-  const boxRatio = w / h;
-  let drawW = w;
-  let drawH = h;
-  if (imgRatio > boxRatio) {
-    drawH = h * zoom;
-    drawW = drawH * imgRatio;
-  } else {
-    drawW = w * zoom;
-    drawH = drawW / imgRatio;
-  }
-  ctx.drawImage(img, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
-}
-
 function drawForestAtmosphere(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
+  stageRect: StageRect,
   t: number,
   motes: DustMote[],
   dt: number,
@@ -824,17 +851,19 @@ function drawForestAtmosphere(
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   const brookPoints = [
-    [0.62, 0.72],
-    [0.67, 0.78],
-    [0.72, 0.84],
-    [0.64, 0.89],
-    [0.76, 0.92],
+    [0.64, 0.74],
+    [0.69, 0.8],
+    [0.74, 0.85],
+    [0.68, 0.9],
+    [0.78, 0.92],
   ];
   brookPoints.forEach(([bx, by], i) => {
     const shimmer = Math.sin(t * 3 + i * 1.6) * 8;
+    const gx = stageRect.dx + stageRect.drawW * bx;
+    const gy = stageRect.dy + stageRect.drawH * by;
     ctx.beginPath();
-    ctx.moveTo(w * bx - 10 + shimmer, h * by);
-    ctx.lineTo(w * bx + 12 + shimmer, h * by);
+    ctx.moveTo(gx - 10 + shimmer, gy);
+    ctx.lineTo(gx + 12 + shimmer, gy);
     ctx.stroke();
   });
   ctx.restore();
@@ -894,16 +923,15 @@ function drawForestTreat(ctx: CanvasRenderingContext2D, tr: ForestTreat) {
 function drawGrumpyOakBearCel(
   ctx: CanvasRenderingContext2D,
   sprite: ProcessedSprite,
-  w: number,
-  h: number,
+  stageRect: StageRect,
   progress: number,
   t: number
 ) {
-  const drawH = h * 0.44;
+  const drawH = stageRect.drawH * 0.42;
   const drawW = drawH * sprite.aspect;
   const shake = Math.sin(t * 14) * 2.2 * progress;
-  const bx = w * 0.16 + progress * (w * 0.15) + shake;
-  const by = h * 0.77;
+  const bx = stageRect.dx + stageRect.drawW * (0.16 + progress * 0.145) + shake;
+  const by = stageRect.dy + stageRect.drawH * 0.78;
 
   ctx.save();
   ctx.translate(bx, by);
@@ -911,7 +939,7 @@ function drawGrumpyOakBearCel(
 
   // Classic Hanna-Barbera speech bubble "Ssst!"
   if (progress > 0.45) {
-    const uiScale = Math.min(1.05, Math.max(0.7, h / 540));
+    const uiScale = Math.min(1.05, Math.max(0.7, stageRect.drawH / 540));
     ctx.save();
     ctx.translate(drawW * 0.44, -drawH * 0.84);
     ctx.scale(uiScale, uiScale);

@@ -14,53 +14,179 @@ export interface ProcessedSprite {
   aspect: number; // width / height
 }
 
-const spriteCache = new Map<string, ProcessedSprite>();
-const inflightCache = new Map<string, Promise<ProcessedSprite | null>>();
-
-export function getCachedSprite(url: string): ProcessedSprite | null {
-  return spriteCache.get(url) ?? null;
+export interface StageRect {
+  dx: number;
+  dy: number;
+  drawW: number;
+  drawH: number;
 }
 
-export function loadCartoonSprite(url: string): Promise<ProcessedSprite | null> {
-  const existing = spriteCache.get(url);
-  if (existing) return Promise.resolve(existing);
+export interface StageRectOptions {
+  zoom?: number;
+  maxAspectStretch?: number;
+  anchorY?: number;
+}
 
-  const pending = inflightCache.get(url);
-  if (pending) return pending;
+export interface SpriteLoadOptions {
+  region?: { x: number; y: number; w: number; h: number }; // normalized 0..1 sub-rect
+  removeEnclosedPureWhite?: boolean;
+}
 
-  const promise = new Promise<ProcessedSprite | null>((resolve) => {
+/**
+ * Computes a cover-fill rectangle for a painted 16:9 backdrop inside any classroom
+ * canvas aspect ratio. On wide digibord banners (e.g. 2.5:1), gently relaxes horizontal
+ * aspect up to `maxAspectStretch` (default 1.24x) before vertically cropping so the
+ * floor, rugs, cushions, and tree tops stay in frame while every sprite placed via
+ * `(dx + u * drawW, dy + v * drawH)` stays locked 1:1 to painted furniture & landmarks.
+ */
+export function getStageRect(
+  img: HTMLImageElement,
+  canvasW: number,
+  canvasH: number,
+  opts: StageRectOptions = {}
+): StageRect {
+  const zoom = opts.zoom ?? 1;
+  const maxStretch = opts.maxAspectStretch ?? 1.24;
+  const anchorY = opts.anchorY ?? 0.5;
+
+  const imgAspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const canvasAspect = canvasW / Math.max(1, canvasH);
+
+  let drawW = canvasW;
+  let drawH = canvasH;
+
+  if (canvasAspect > imgAspect) {
+    // Canvas is wider than image: gently allow bounded horizontal stretch before cropping top/bottom
+    const effectiveAspect = Math.min(canvasAspect, imgAspect * maxStretch);
+    drawW = canvasW * zoom;
+    drawH = drawW / effectiveAspect;
+    if (drawH < canvasH * zoom) {
+      drawH = canvasH * zoom;
+      drawW = drawH * effectiveAspect;
+    }
+  } else {
+    drawH = canvasH * zoom;
+    drawW = drawH * imgAspect;
+  }
+
+  return {
+    dx: (canvasW - drawW) / 2,
+    dy: (canvasH - drawH) * anchorY,
+    drawW,
+    drawH,
+  };
+}
+
+const spriteCache = new Map<string, ProcessedSprite>();
+const inflightCache = new Map<string, Promise<ProcessedSprite | null>>();
+const sourceImageCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+function loadSourceImage(url: string): Promise<HTMLImageElement | null> {
+  const existing = sourceImageCache.get(url);
+  if (existing) return existing;
+
+  const p = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const processed = processWhiteBgSprite(img);
-        if (processed) {
-          spriteCache.set(url, processed);
-        }
-        resolve(processed);
-      } catch {
-        resolve(null);
-      } finally {
-        inflightCache.delete(url);
-      }
-    };
+    img.onload = () => resolve(img);
     img.onerror = () => {
-      inflightCache.delete(url);
+      sourceImageCache.delete(url);
       resolve(null);
     };
     img.src = url;
   });
 
-  inflightCache.set(url, promise);
+  sourceImageCache.set(url, p);
+  return p;
+}
+
+function buildCacheKey(url: string, options?: SpriteLoadOptions): string {
+  if (!options?.region && !options?.removeEnclosedPureWhite) return url;
+  const r = options.region;
+  const regKey = r ? `${r.x.toFixed(4)},${r.y.toFixed(4)},${r.w.toFixed(4)},${r.h.toFixed(4)}` : 'full';
+  return `${url}|${regKey}|${options.removeEnclosedPureWhite ? '1' : '0'}`;
+}
+
+export function getCachedSprite(url: string): ProcessedSprite | null {
+  return spriteCache.get(url) ?? null;
+}
+
+export function loadCartoonSprite(
+  url: string,
+  options?: SpriteLoadOptions
+): Promise<ProcessedSprite | null> {
+  const key = buildCacheKey(url, options);
+  const existing = spriteCache.get(key);
+  if (existing) return Promise.resolve(existing);
+
+  const pending = inflightCache.get(key);
+  if (pending) return pending;
+
+  const promise = loadSourceImage(url)
+    .then((img) => {
+      if (!img) return null;
+      const processed = processWhiteBgSprite(img, options);
+      if (processed) {
+        spriteCache.set(key, processed);
+      }
+      return processed;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inflightCache.delete(key);
+    });
+
+  inflightCache.set(key, promise);
   return promise;
 }
 
-function processWhiteBgSprite(img: HTMLImageElement): ProcessedSprite | null {
+/**
+ * Extracts and cleans a single painted cel sprite from an evenly spaced grid sprite sheet.
+ * Applies a tiny inner cell margin so neighboring grid items never touch the extracted region.
+ */
+export function loadSpriteSheetCell(
+  url: string,
+  col: number,
+  row: number,
+  cols: number,
+  rows: number,
+  removeEnclosedPureWhite = false
+): Promise<ProcessedSprite | null> {
+  const cellW = 1 / cols;
+  const cellH = 1 / rows;
+  const insetX = cellW * 0.02;
+  const insetY = cellH * 0.02;
+
+  return loadCartoonSprite(url, {
+    region: {
+      x: col * cellW + insetX,
+      y: row * cellH + insetY,
+      w: cellW - insetX * 2,
+      h: cellH - insetY * 2,
+    },
+    removeEnclosedPureWhite,
+  });
+}
+
+function processWhiteBgSprite(
+  img: HTMLImageElement,
+  options?: SpriteLoadOptions
+): ProcessedSprite | null {
+  const region = options?.region;
+  const sx = region ? Math.floor(img.naturalWidth * region.x) : 0;
+  const sy = region ? Math.floor(img.naturalHeight * region.y) : 0;
+  const sw = region
+    ? Math.max(16, Math.floor(img.naturalWidth * region.w))
+    : img.naturalWidth;
+  const sh = region
+    ? Math.max(16, Math.floor(img.naturalHeight * region.h))
+    : img.naturalHeight;
+
   // Downscale gently if massive so BFS processing is instant (< 8ms per sprite)
-  const maxDim = 560;
-  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = Math.max(16, Math.round(img.naturalWidth * scale));
-  const h = Math.max(16, Math.round(img.naturalHeight * scale));
+  const maxDim = 520;
+  const scale = Math.min(1, maxDim / Math.max(sw, sh));
+  const w = Math.max(16, Math.round(sw * scale));
+  const h = Math.max(16, Math.round(sh * scale));
 
   const work = document.createElement('canvas');
   work.width = w;
@@ -68,7 +194,7 @@ function processWhiteBgSprite(img: HTMLImageElement): ProcessedSprite | null {
   const ctx = work.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
-  ctx.drawImage(img, 0, 0, w, h);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
   const imgData = ctx.getImageData(0, 0, w, h);
   const data = imgData.data;
 
@@ -146,10 +272,25 @@ function processWhiteBgSprite(img: HTMLImageElement): ProcessedSprite | null {
     if (y < h - 1) enqueue(x, y + 1);
   }
 
-  // Also strip isolated interior trapped white holes ONLY if completely pure paper-white
-  // (e.g. gap between Santa's arm & body, or between cat legs and tail).
-  // Wait: to keep Santa's beard and clownfish stripes 100% safe, we DO NOT flood interior white!
-  // Instead, apply clean transparency to all exterior removed pixels + 2-pass fringe feathering.
+  // For open-frame props (wooden stable interior, rocking-horse rockers, lantern handle ring,
+  // tray handles), also clear enclosed neutral pure-white studio paper holes while keeping
+  // warm cream/ivory highlights intact.
+  if (options?.removeEnclosedPureWhite) {
+    for (let p = 0; p < w * h; p++) {
+      if (removed[p]) continue;
+      const o = p * 4;
+      const r = data[o];
+      const g = data[o + 1];
+      const b = data[o + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC - minC;
+      if (minC > 236 && sat < 14) {
+        removed[p] = 1;
+      }
+    }
+  }
+
   for (let p = 0; p < w * h; p++) {
     if (removed[p]) {
       data[p * 4 + 3] = 0;

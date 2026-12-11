@@ -9,6 +9,7 @@ import fishJellyfishUrl from '../assets/images/sprite_fish_jellyfish_17969944875
 import fishPufferUrl from '../assets/images/sprite_fish_puffer_1796994454066.jpg';
 import fishRayUrl from '../assets/images/sprite_fish_ray_1796994453273.jpg';
 import fishSharkUrl from '../assets/images/sprite_fish_shark_1796994388047.jpg';
+import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
 import {
   AquariumSettings,
   BuiltInSpecies,
@@ -16,7 +17,7 @@ import {
   ENVIRONMENT_LIMITS,
   NoiseStatus,
 } from '../types/aquarium';
-import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
+import { loadCartoonSprite, loadSpriteSheetCell, ProcessedSprite } from '../utils/spriteLoader';
 
 const SPECIES_HEIGHT_FRAC: Record<BuiltInSpecies, number> = {
   clownvis: 0.095,
@@ -346,7 +347,9 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
   const sharkRef = useRef<SharkState>({ active: false, x: -200, y: 120, dir: 1, phase: 0 });
   const customImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const bgImgRef = useRef<HTMLImageElement | null>(null);
-  const celSpritesRef = useRef<Partial<Record<BuiltInSpecies | 'shark', ProcessedSprite>>>({});
+  const celSpritesRef = useRef<
+    Partial<Record<BuiltInSpecies | 'shark' | 'treasureChest', ProcessedSprite>>
+  >({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
 
   useEffect(() => {
@@ -355,27 +358,30 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
     bgImgRef.current = img;
 
     let cancelled = false;
-    const entries: [BuiltInSpecies | 'shark', string][] = [
-      ['clownvis', fishClownUrl],
-      ['doktersvis', fishTangUrl],
-      ['maanvis', fishAngelUrl],
-      ['zeeschildpad', fishTurtleUrl],
-      ['zeepaardje', fishSeahorseUrl],
-      ['kwal', fishJellyfishUrl],
-      ['kogelvis', fishPufferUrl],
-      ['rog', fishRayUrl],
-      ['shark', fishSharkUrl],
+    const tasks: Promise<
+      readonly [BuiltInSpecies | 'shark' | 'treasureChest', ProcessedSprite | null]
+    >[] = [
+      loadCartoonSprite(fishClownUrl).then((sp) => ['clownvis', sp] as const),
+      loadCartoonSprite(fishTangUrl).then((sp) => ['doktersvis', sp] as const),
+      loadCartoonSprite(fishAngelUrl).then((sp) => ['maanvis', sp] as const),
+      loadCartoonSprite(fishTurtleUrl).then((sp) => ['zeeschildpad', sp] as const),
+      loadCartoonSprite(fishSeahorseUrl).then((sp) => ['zeepaardje', sp] as const),
+      loadCartoonSprite(fishJellyfishUrl).then((sp) => ['kwal', sp] as const),
+      loadCartoonSprite(fishPufferUrl).then((sp) => ['kogelvis', sp] as const),
+      loadCartoonSprite(fishRayUrl).then((sp) => ['rog', sp] as const),
+      loadCartoonSprite(fishSharkUrl).then((sp) => ['shark', sp] as const),
+      loadSpriteSheetCell(walkPropsUrl, 0, 1, 2, 2, false).then(
+        (sp) => ['treasureChest', sp] as const
+      ),
     ];
-    Promise.all(entries.map(([key, url]) => loadCartoonSprite(url).then((sp) => [key, sp] as const))).then(
-      (results) => {
-        if (cancelled) return;
-        const map: Partial<Record<BuiltInSpecies | 'shark', ProcessedSprite>> = {};
-        results.forEach(([k, sp]) => {
-          if (sp) map[k] = sp;
-        });
-        celSpritesRef.current = map;
-      }
-    );
+    Promise.all(tasks).then((results) => {
+      if (cancelled) return;
+      const map: Partial<Record<BuiltInSpecies | 'shark' | 'treasureChest', ProcessedSprite>> = {};
+      results.forEach(([k, sp]) => {
+        if (sp) map[k] = sp;
+      });
+      celSpritesRef.current = map;
+    });
 
     return () => {
       cancelled = true;
@@ -757,21 +763,73 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         ctx.restore();
       }
 
-      // 7. Animated Treasure Chest (Schatkist) on seabed, scaled proportionally to reef
+      // 7. Hand-painted Hanna-Barbera Treasure Chest (Schatkist) grounded on the sandy ocean floor
       const chestX = w * 0.52;
-      const chestY = sandTop + 22;
-      const chestScale = Math.min(1.12, Math.max(0.74, h / 540));
-      ctx.save();
-      ctx.translate(chestX, chestY);
-      ctx.scale(chestScale, chestScale);
-      drawTreasureChest(ctx, 0, 0, status === 'te-luid' ? 0 : pearls, done && status !== 'te-luid', t);
-      ctx.restore();
+      const chestY = sandTop + Math.min(34, h * 0.068);
+      const chestSprite = celSpritesRef.current.treasureChest;
+      const chestOpen = done && status !== 'te-luid';
+      const activePearls = status === 'te-luid' ? 0 : pearls;
+
+      if (chestSprite) {
+        const chestH = Math.max(58, Math.min(118, h * 0.17));
+        const chestW = chestH * chestSprite.aspect;
+
+        ctx.save();
+        ctx.translate(chestX, chestY);
+
+        // Soft sandy seabed contact shadow
+        ctx.fillStyle = 'rgba(7, 36, 56, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(0, -chestH * 0.05, chestW * 0.42, Math.max(5, chestH * 0.09), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Warm pulsing golden pearl radiance rising from the painted chest when calm / complete
+        if (chestOpen || activePearls > 0) {
+          const glowR = chestOpen ? chestW * 0.92 + Math.sin(t * 3) * 7 : chestW * 0.62;
+          const glow = ctx.createRadialGradient(0, -chestH * 0.52, 4, 0, -chestH * 0.52, glowR);
+          glow.addColorStop(
+            0,
+            chestOpen ? 'rgba(254, 240, 138, 0.56)' : 'rgba(253, 224, 71, 0.28)'
+          );
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, -chestH * 0.52, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle underwater wobble when loud
+        const chestShake = status === 'te-luid' ? Math.sin(t * 28) * 1.8 : 0;
+        ctx.drawImage(chestSprite.canvas, -chestW / 2 + chestShake, -chestH, chestW, chestH);
+
+        // Twinkling pearl glints above the painted chest lid
+        if (chestOpen || activePearls > 0) {
+          const glintCount = chestOpen ? 5 : Math.min(3, activePearls);
+          for (let g = 0; g < glintCount; g++) {
+            const gx = (-0.24 + g * 0.12) * chestW;
+            const gy = -chestH * (0.58 + (g % 2) * 0.14) - Math.sin(t * 2.5 + g * 1.3) * 3;
+            const alpha = 0.45 + 0.5 * Math.abs(Math.sin(t * 3.2 + g * 1.7));
+            ctx.fillStyle = `rgba(255, 251, 225, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      } else {
+        const chestScale = Math.min(1.12, Math.max(0.74, h / 540));
+        ctx.save();
+        ctx.translate(chestX, chestY - 12);
+        ctx.scale(chestScale, chestScale);
+        drawTreasureChest(ctx, 0, 0, activePearls, chestOpen, t);
+        ctx.restore();
+      }
 
       // Emit bubbles from treasure chest periodically (or turbulent bubbles everywhere when loud)
       if (Math.random() < (done ? 0.18 : 0.045) * motionScale) {
         bubblesRef.current.push({
           x: chestX + (Math.random() - 0.5) * 28,
-          y: chestY - 22,
+          y: chestY - Math.max(28, h * 0.08),
           r: 2 + Math.random() * 3.5,
           vy: 0.65 + Math.random() * 0.55,
           wobblePhase: Math.random() * Math.PI * 2,
@@ -998,6 +1056,12 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
           ctx.restore();
         }
         ctx.restore();
+      }
+
+      // 10b. Subtle translucent underwater caustic wash unifying fish, chest & coral reef light
+      if (stormBlend < 0.45) {
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.048 * (1 - stormBlend)})`;
+        ctx.fillRect(0, 0, w, h);
       }
 
       // 11. Rising Bubbles Foreground Layer (more chaotic bubbling when Te luid)
