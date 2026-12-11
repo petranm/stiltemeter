@@ -199,10 +199,18 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
   const StatusIcon = statusMeta.Icon;
 
+  const hasSessionStarted =
+    remainingSeconds < durationMinutes * 60 || nextRewardProgress > 0;
+  const isManuallyPaused = !isTimerRunning && hasSessionStarted && remainingSeconds > 0;
+
   const progressCaption = isEnvironmentFull
     ? `Vol! Alle ${maxEnvironmentItems} ${envMeta.itemPlural} zijn er`
     : !isSoundMonitoringActive
     ? 'Zet microfoon aan om te meten'
+    : !isTimerRunning
+    ? isManuallyPaused
+      ? 'Gepauzeerd'
+      : 'Start stil werken om te beginnen'
     : noiseStatus === 'te-luid'
     ? 'Gestopt — te luid'
     : noiseStatus === 'rumoerig'
@@ -227,7 +235,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
   const progressBarColor = isEnvironmentFull
     ? 'bg-emerald-600'
-    : !isSoundMonitoringActive
+    : !isSoundMonitoringActive || !isTimerRunning
     ? 'bg-slate-300'
     : noiseStatus === 'te-luid'
     ? 'bg-red-400'
@@ -258,6 +266,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   ? 'Gepauzeerd — te veel geluid'
                   : isTimerRunning
                   ? 'Stil werken loopt'
+                  : isManuallyPaused
+                  ? 'Gepauzeerd'
                   : 'Klaar om te starten'}
               </p>
             </div>
@@ -299,7 +309,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               }`}
             >
               {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              {isTimerRunning ? 'Pauzeren' : 'Start stil werken'}
+              {isTimerRunning
+                ? 'Pauzeren'
+                : isManuallyPaused
+                ? 'Hervatten'
+                : 'Start stil werken'}
             </button>
 
             <button
@@ -516,7 +530,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   className={
                     isEnvironmentFull
                       ? 'text-emerald-700 font-semibold truncate'
-                      : !isSoundMonitoringActive
+                      : !isSoundMonitoringActive || !isTimerRunning
                       ? 'text-slate-500 font-medium truncate'
                       : noiseStatus === 'te-luid'
                       ? 'text-red-700 font-medium truncate'

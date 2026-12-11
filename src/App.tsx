@@ -281,10 +281,11 @@ export default function App() {
   }, [noiseStatus, isTimerRunning, isSoundMonitoringActive]);
 
   // Continuous quiet-streak loop:
-  // ONLY runs when sound monitoring is turned ON and the environment is NOT full yet!
+  // ONLY runs when stil werken is started (not paused), sound monitoring is ON, and the environment is NOT full yet!
   useEffect(() => {
     if (
       activeTab !== 'omgeving' ||
+      !isTimerRunning ||
       isSessionComplete ||
       !isSoundMonitoringActive ||
       isEnvironmentFull
@@ -366,6 +367,7 @@ export default function App() {
   }, [
     activeTab,
     activeEnvironment,
+    isTimerRunning,
     isSessionComplete,
     isSoundMonitoringActive,
     isEnvironmentFull,
@@ -491,6 +493,7 @@ export default function App() {
     setRemainingSeconds(minutes * 60);
     setIsTimerRunning(false);
     setIsSessionComplete(false);
+    setQuietStreakSeconds(0);
   };
 
   const handleResetTimer = () => {
