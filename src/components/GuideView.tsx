@@ -17,7 +17,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
           Zo gebruik je het Stil Werken Aquarium in de klas
         </h1>
         <p className="text-base text-slate-600 mt-2 leading-relaxed">
-          Het Stil Werken Aquarium helpt leerlingen tijdens zelfstandig werk om samen rust in de klas te bewaren. Hoe stiller de klas werkt, hoe levendiger het aquarium wordt.
+          Kies uit het Aquarium, het Kerstman Pakjeshuis, het Betoverde Bos of het Kattencafé. Hoe stiller de klas werkt, hoe levendiger en voller de omgeving op het digibord wordt.
         </p>
       </div>
 
@@ -27,25 +27,25 @@ export const GuideView: React.FC<GuideViewProps> = ({
             01. Geluidsmeter afstellen
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Klik onder het aquarium op <strong>Microfoon starten</strong> en geef de browser toestemming. Met de schuifregelaar <strong>Stilte-drempel</strong> stel je in hoe streng de meter is. Bij zacht geroezemoes wordt het water wat onrustiger; boven de drempel schrikken de vissen en verstoppen ze zich tussen het koraal.
+            Klik onder het scherm op <strong>Microfoon starten</strong> en geef de browser toestemming. Met de schuifregelaar <strong>Stilte-drempel</strong> stel je in hoe streng de meter is. Boven de drempel schrikken de dieren of stopt de kerstman met versieren tot het weer rustig is.
           </p>
         </div>
 
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-slate-900">
-            02. Belonen bij stil werken
+            02. Stap voor stap belonen
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Kies een werktijd (bijvoorbeeld 15 minuten) en druk op <strong>Start stil werken</strong>. Zolang het rustig blijft, vult de balk zich en zwemt er vanzelf een nieuw zeedier het aquarium binnen terwijl de schatkist zich vult met parels. Aan het einde van de werktijd gaat de schatkist open met een zachte bel.
+            Kies een werktijd en druk op <strong>Start stil werken</strong>. Zolang het stil blijft, komen er steeds nieuwe vissen, bosdieren of katten bij — en in het Pakjeshuis verschijnen er kerstballen, lampjes, cadeautjes, een kerststalletje en uiteindelijk de gouden piek.
           </p>
         </div>
 
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-slate-900">
-            03. Eigen zeedieren van leerlingen
+            03. Kleurplaten & eigen tekeningen voor elke omgeving
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Print de kleurplaten uit of laat leerlingen op het digibord zelf een zeedier inkleuren onder <strong>Eigen vis</strong>. Upload je een foto van papier, dan haalt de tool de witte achtergrond automatisch weg. Alle eigen zeedieren blijven op dit apparaat bewaard.
+            Print onder <strong>Kleurplaten</strong> passende kleurplaten uit voor het Aquarium, Pakjeshuis, Betoverde Bos of Kattencafé. Via <strong>Eigen tekening</strong> (bovenin of rechtsonder op het paneel) kleur je digitaal in of upload je een foto van papier; de witte achtergrond verdwijnt automatisch en de tekening verschijnt direct in de gekozen omgeving.
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
             04. Handig op het digibord
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Gebruik <strong>Volledig scherm</strong> rechtsboven (of druk op <kbd className="font-mono text-xs bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">F</kbd>) voor een rustig beeld zonder afleiding. Met de <kbd className="font-mono text-xs bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">Spatiebalk</kbd> start of pauzeer je de timer. Tik ergens in het water om de vissen tussendoor te voeren.
+            Gebruik <strong>Volledig scherm</strong> rechtsboven (of druk op <kbd className="font-mono text-xs bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">F</kbd>) voor een rustig beeld zonder afleiding. Met de <kbd className="font-mono text-xs bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">Spatiebalk</kbd> start of pauzeer je de timer. Tik in het scherm om vissen te voeren, nootjes te strooien of een bol wol te gooien.
           </p>
         </div>
       </div>
@@ -65,7 +65,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
           onClick={onOpenAquarium}
           className="min-h-[42px] px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 inline-flex items-center gap-2 transition-colors whitespace-nowrap"
         >
-          Naar het aquarium
+          Terug naar de omgeving
           <ArrowRight className="w-4 h-4" />
         </button>
 
@@ -74,7 +74,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
           onClick={onOpenCustomStudio}
           className="min-h-[42px] px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
         >
-          Eigen zeedier maken
+          Eigen tekening maken
         </button>
       </div>
     </div>

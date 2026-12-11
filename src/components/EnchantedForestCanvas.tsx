@@ -1,15 +1,54 @@
 import React, { useEffect, useRef } from 'react';
-import { ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
 
 import forestBgUrl from '../assets/images/bg_enchanted_forest_1796989173882.jpg';
+import forestStagUrl from '../assets/images/sprite_forest_stag_1796994503172.jpg';
+import forestFoxUrl from '../assets/images/sprite_forest_fox_1796994359400.jpg';
+import forestSquirrelUrl from '../assets/images/sprite_forest_squirrel_1796994357487.jpg';
+import forestBunnyUrl from '../assets/images/sprite_forest_bunny_1796994362031.jpg';
+import forestOwlUrl from '../assets/images/sprite_forest_owl_1796994364937.jpg';
+import forestHedgehogUrl from '../assets/images/sprite_forest_hedgehog_1796994452078.jpg';
+import forestRobinUrl from '../assets/images/sprite_forest_robin_1796994451267.jpg';
+import forestDuckUrl from '../assets/images/sprite_forest_duck_1796994488768.jpg';
+import forestBadgerUrl from '../assets/images/sprite_forest_badger_1796994488101.jpg';
+import forestBearUrl from '../assets/images/sprite_forest_bear_1796994386415.jpg';
+
 const FOREST_BG_URL = forestBgUrl;
 const INK = '#24150B';
+
+type ForestSpriteKey =
+  | 'stag'
+  | 'fox'
+  | 'squirrel'
+  | 'bunny'
+  | 'owl'
+  | 'hedgehog'
+  | 'robin'
+  | 'duck'
+  | 'badger'
+  | 'bear';
+
+const FOREST_SPRITE_NATIVE_FACING: Record<ForestSpriteKey, 1 | -1> = {
+  stag: -1,
+  fox: -1,
+  squirrel: 1,
+  bunny: -1,
+  owl: 1,
+  hedgehog: 1,
+  robin: -1,
+  duck: -1,
+  badger: 1,
+  bear: 1,
+};
 
 interface EnchantedForestCanvasProps {
   noiseStatus: NoiseStatus;
   animalsCount: number;
   isSessionComplete: boolean;
   feedSignal: number;
+  customCreatures?: CustomCreature[];
+  showStudentNames?: boolean;
   onAnimalFed?: () => void;
 }
 
@@ -30,8 +69,10 @@ type WoodlandSpecies =
 interface WoodlandSlot {
   species: WoodlandSpecies;
   label: string;
+  spriteKey?: ForestSpriteKey;
+  heightFrac: number; // true-to-life height relative to forest clearing canvas height
   homeX: number; // 0..1
-  homeY: number; // 0..1
+  homeY: number; // 0..1 (grounded foot/perch baseline)
   fleeX: number; // 0..1 offscreen / bush hideout
   fleeY: number;
   scale: number;
@@ -42,21 +83,21 @@ interface WoodlandSlot {
 
 /**
  * 12 hand-placed natural spots tailored directly to the painted oak tree hollow,
- * mossy meadow, red toadstools, forest brook, and sunlit canopy so animals never clump!
+ * mossy meadow, red toadstools, forest brook, and sunlit canopy with real-world woodland proportions.
  */
 export const WOODLAND_SLOTS: WoodlandSlot[] = [
-  { species: 'eekhoorn', label: 'Eekhoorn', homeX: 0.36, homeY: 0.78, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
-  { species: 'roodborstje', label: 'Roodborstje', homeX: 0.44, homeY: 0.31, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'konijn', label: 'Konijntje', homeX: 0.48, homeY: 0.84, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
-  { species: 'bosuil', label: 'Bosuil', homeX: 0.23, homeY: 0.39, fleeX: 0.23, fleeY: 0.39, scale: 0.96, facing: 1, canRoam: false },
-  { species: 'hertje', label: 'Hertje', homeX: 0.56, homeY: 0.67, fleeX: 1.12, fleeY: 0.64, scale: 1.05, facing: -1, canRoam: true },
-  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.9, facing: 1, canRoam: true, isAerial: true },
-  { species: 'egel', label: 'Egeltje', homeX: 0.27, homeY: 0.87, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
-  { species: 'vos', label: 'Vosje', homeX: 0.77, homeY: 0.73, fleeX: 1.14, fleeY: 0.74, scale: 0.96, facing: -1, canRoam: false },
-  { species: 'eendje', label: 'Eendje', homeX: 0.68, homeY: 0.85, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
-  { species: 'specht', label: 'Specht', homeX: 0.86, homeY: 0.36, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'das', label: 'Dasje', homeX: 0.14, homeY: 0.72, fleeX: -0.12, fleeY: 0.74, scale: 0.94, facing: 1, canRoam: false },
-  { species: 'vlinder-goud', label: 'Gouden Vlinder', homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.9, facing: -1, canRoam: true, isAerial: true },
+  { species: 'eekhoorn', label: 'Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.125, homeX: 0.35, homeY: 0.82, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
+  { species: 'roodborstje', label: 'Roodborstje', spriteKey: 'robin', heightFrac: 0.088, homeX: 0.41, homeY: 0.34, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'konijn', label: 'Konijntje', spriteKey: 'bunny', heightFrac: 0.135, homeX: 0.47, homeY: 0.87, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
+  { species: 'bosuil', label: 'Bosuil', spriteKey: 'owl', heightFrac: 0.115, homeX: 0.23, homeY: 0.44, fleeX: 0.23, fleeY: 0.44, scale: 0.96, facing: 1, canRoam: false },
+  { species: 'hertje', label: 'Hertje', spriteKey: 'stag', heightFrac: 0.275, homeX: 0.56, homeY: 0.72, fleeX: 1.12, fleeY: 0.68, scale: 1.05, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', heightFrac: 0.06, homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.82, facing: 1, canRoam: true, isAerial: true },
+  { species: 'egel', label: 'Egeltje', spriteKey: 'hedgehog', heightFrac: 0.105, homeX: 0.27, homeY: 0.89, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
+  { species: 'vos', label: 'Vosje', spriteKey: 'fox', heightFrac: 0.185, homeX: 0.76, homeY: 0.77, fleeX: 1.14, fleeY: 0.77, scale: 0.96, facing: -1, canRoam: false },
+  { species: 'eendje', label: 'Eendje', spriteKey: 'duck', heightFrac: 0.105, homeX: 0.74, homeY: 0.87, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
+  { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.088, homeX: 0.86, homeY: 0.39, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.145, homeX: 0.15, homeY: 0.77, fleeX: -0.12, fleeY: 0.77, scale: 0.94, facing: 1, canRoam: false },
+  { species: 'vlinder-goud', label: 'Gouden Vlinder', heightFrac: 0.06, homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.82, facing: -1, canRoam: true, isAerial: true },
 ];
 
 interface ForestAnimalSim {
@@ -109,23 +150,31 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   animalsCount,
   isSessionComplete,
   feedSignal,
+  customCreatures = [],
+  showStudentNames = true,
   onAnimalFed,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
+  const customImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const spritesRef = useRef<Partial<Record<ForestSpriteKey, ProcessedSprite>>>({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
 
   const propsRef = useRef({
     noiseStatus,
     animalsCount,
     isSessionComplete,
+    customCreatures,
+    showStudentNames,
     onAnimalFed,
   });
   propsRef.current = {
     noiseStatus,
     animalsCount,
     isSessionComplete,
+    customCreatures,
+    showStudentNames,
     onAnimalFed,
   };
 
@@ -134,11 +183,55 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   const leavesRef = useRef<FallingLeaf[]>([]);
   const treatsRef = useRef<ForestTreat[]>([]);
 
-  // Preload hand-painted Hanna-Barbera enchanted forest background
+  // Preload custom student drawings for Betoverd Bos
+  useEffect(() => {
+    const map = customImgsRef.current;
+    const validIds = new Set(customCreatures.map((c) => c.id));
+    map.forEach((_, key) => {
+      if (!validIds.has(key)) map.delete(key);
+    });
+    customCreatures.forEach((c) => {
+      if (!map.has(c.id)) {
+        const img = new Image();
+        img.src = c.imageDataUrl;
+        map.set(c.id, img);
+      }
+    });
+  }, [customCreatures]);
+
+  // Preload hand-painted Hanna-Barbera enchanted forest background & cel-art woodland sprites
   useEffect(() => {
     const img = new Image();
     img.src = FOREST_BG_URL;
     bgImgRef.current = img;
+
+    let cancelled = false;
+    const entries: [ForestSpriteKey, string][] = [
+      ['stag', forestStagUrl],
+      ['fox', forestFoxUrl],
+      ['squirrel', forestSquirrelUrl],
+      ['bunny', forestBunnyUrl],
+      ['owl', forestOwlUrl],
+      ['hedgehog', forestHedgehogUrl],
+      ['robin', forestRobinUrl],
+      ['duck', forestDuckUrl],
+      ['badger', forestBadgerUrl],
+      ['bear', forestBearUrl],
+    ];
+    Promise.all(entries.map(([key, url]) => loadCartoonSprite(url).then((sp) => [key, sp] as const))).then(
+      (results) => {
+        if (cancelled) return;
+        const map: Partial<Record<ForestSpriteKey, ProcessedSprite>> = {};
+        results.forEach(([k, sp]) => {
+          if (sp) map[k] = sp;
+        });
+        spritesRef.current = map;
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Synchronize visible woodland animal count (capped at ENVIRONMENT_LIMITS['betoverd-bos'] = 12)
@@ -273,7 +366,12 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
 
       // 3. Sleepy Grumpy Bear peeking from behind the giant oak trunk on Te luid!
       if (bearPeekProgress > 0.02) {
-        drawGrumpyOakBear(ctx, w, h, bearPeekProgress, t);
+        const bearSprite = spritesRef.current.bear;
+        if (bearSprite) {
+          drawGrumpyOakBearCel(ctx, bearSprite, w, h, bearPeekProgress, t);
+        } else {
+          drawGrumpyOakBear(ctx, w, h, bearPeekProgress, t);
+        }
       }
 
       // 4. Update & Draw Scattered Acorns & Berries
@@ -379,20 +477,58 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         const py = a.y * h;
         const hopOffset =
           !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
-            ? Math.abs(Math.sin(a.phase * 2.2)) * 8
+            ? Math.abs(Math.sin(a.phase * 2.2)) * (h * 0.014)
             : 0;
 
-        drawWoodlandAnimal(ctx, {
-          species: slot.species,
-          x: px,
-          y: py - hopOffset,
-          scale: slot.scale * baseScale,
-          facing: a.facing,
-          phase: a.phase,
-          status,
-          t,
-          done,
-        });
+        const celSprite = slot.spriteKey ? spritesRef.current[slot.spriteKey] : undefined;
+        let badgeY = py - 42 * baseScale;
+
+        if (celSprite && slot.spriteKey) {
+          const drawH = h * slot.heightFrac;
+          const drawW = drawH * celSprite.aspect;
+          const happyBounce = done ? Math.abs(Math.sin(t * 5 + a.phase)) * (drawH * 0.08) : 0;
+          const waterBob = slot.species === 'eendje' ? Math.sin(a.phase * 1.4) * (drawH * 0.045) : 0;
+          const breatheY = 1 + Math.sin(a.phase * 0.85) * 0.02;
+          const breatheX = 1 / breatheY;
+          const moveTilt =
+            !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
+              ? Math.sin(a.phase * 2.2) * 0.06
+              : slot.species === 'specht'
+                ? Math.sin(a.phase * 3.5) * 0.08
+                : 0;
+          const shakeX = status === 'te-luid' ? Math.sin(t * 32 + idx) * 2.5 : 0;
+
+          // Grounded contact shadow on mossy clearing (skip hollow owl, brook duck, perched birds)
+          if (!slot.isAerial && slot.species !== 'bosuil' && slot.species !== 'eendje') {
+            ctx.fillStyle = 'rgba(20, 28, 12, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(px, py - 1, drawW * 0.34, Math.max(3.5, drawH * 0.045), 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.save();
+          ctx.translate(px + shakeX, py - hopOffset - happyBounce + waterBob);
+          const flipX =
+            slot.species === 'bosuil' ? 1 : a.facing * FOREST_SPRITE_NATIVE_FACING[slot.spriteKey];
+          ctx.scale(flipX * breatheX, breatheY);
+          ctx.rotate(moveTilt);
+          ctx.drawImage(celSprite.canvas, -drawW / 2, -drawH, drawW, drawH);
+          ctx.restore();
+
+          badgeY = py - drawH - 8 - hopOffset;
+        } else {
+          drawWoodlandAnimal(ctx, {
+            species: slot.species,
+            x: px,
+            y: py - hopOffset,
+            scale: slot.scale * baseScale,
+            facing: a.facing,
+            phase: a.phase,
+            status,
+            t,
+            done,
+          });
+        }
 
         // Alert icon (? or !) above startled woodland creatures
         if ((status === 'rumoerig' || status === 'te-luid') && px > 24 && px < w - 24 && py > 30) {
@@ -403,11 +539,108 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           ctx.strokeStyle = INK;
           ctx.lineWidth = 3.5;
           const sym = status === 'te-luid' ? '!' : '?';
-          ctx.strokeText(sym, px, py - 42 * baseScale);
-          ctx.fillText(sym, px, py - 42 * baseScale);
+          ctx.strokeText(sym, px, Math.max(26, badgeY));
+          ctx.fillText(sym, px, Math.max(26, badgeY));
           ctx.restore();
         }
         ctx.restore();
+      }
+
+      // 5b. Render Custom Student Drawings in Betoverd Bos (hopping on meadow or fluttering in canopy!)
+      const { customCreatures: forestCustom, showStudentNames: showNames } = propsRef.current;
+      if (forestCustom.length > 0) {
+        const floorSpots = [
+          { x: 0.42, y: 0.85 },
+          { x: 0.62, y: 0.83 },
+          { x: 0.30, y: 0.87 },
+          { x: 0.54, y: 0.89 },
+          { x: 0.70, y: 0.86 },
+          { x: 0.22, y: 0.83 },
+        ];
+        const airSpots = [
+          { x: 0.50, y: 0.28 },
+          { x: 0.66, y: 0.34 },
+          { x: 0.34, y: 0.26 },
+          { x: 0.78, y: 0.30 },
+          { x: 0.44, y: 0.40 },
+        ];
+        forestCustom.forEach((item, idx) => {
+          const img = customImgsRef.current.get(item.id);
+          if (!img || !img.complete || img.naturalWidth === 0) return;
+
+          const isAir = item.placement === 'air';
+          const speedMul = item.speed === 'vlot' ? 1.55 : item.speed === 'rustig' ? 0.65 : 1;
+          const sizeMul = item.size === 'klein' ? 0.11 : item.size === 'groot' ? 0.19 : 0.148;
+          const maxDim = h * sizeMul;
+          const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+          const drawW = aspect >= 1 ? maxDim : maxDim * aspect;
+          const drawH = aspect >= 1 ? maxDim / aspect : maxDim;
+
+          let px = 0;
+          let py = 0;
+          let flip = item.facingLeft ? -1 : 1;
+          let hop = 0;
+
+          if (isAir) {
+            const sp = airSpots[idx % airSpots.length];
+            const driftX = Math.sin(t * 0.7 * speedMul * motionScale + idx * 1.9) * 0.09;
+            const driftY = Math.sin(t * 1.4 * speedMul * motionScale + idx * 1.3) * 0.04;
+            const fleeLift = stormBlend * -0.26;
+            px = (sp.x + driftX) * w;
+            py = (sp.y + driftY + fleeLift) * h;
+            if (Math.cos(t * 0.7 * speedMul * motionScale + idx * 1.9) < 0) flip *= -1;
+          } else {
+            const sp = floorSpots[idx % floorSpots.length];
+            const wander =
+              status === 'stil'
+                ? Math.sin(t * 0.5 * speedMul * motionScale + idx * 2.1) * 0.045
+                : 0;
+            const fleeOffset = stormBlend * (sp.x < 0.5 ? -0.18 : 0.18);
+            px = (sp.x + wander + fleeOffset) * w;
+            py = sp.y * h;
+            hop =
+              status === 'stil'
+                ? Math.abs(Math.sin(t * 3.1 * speedMul * motionScale + idx)) * (h * 0.012)
+                : 0;
+          }
+
+          const happyBounce = done ? Math.abs(Math.sin(t * 5 + idx)) * 8 : 0;
+          const shakeX = status === 'te-luid' ? Math.sin(t * 30 + idx) * 2.5 : 0;
+          const alpha = Math.max(0.15, 1 - stormBlend * 0.7);
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (!isAir) {
+            ctx.fillStyle = 'rgba(20, 28, 12, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(px, py - 1, drawW * 0.34, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.translate(px + shakeX, py - hop - happyBounce);
+          ctx.save();
+          ctx.scale(flip, 1);
+          if (isAir) {
+            ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+          } else {
+            ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+          }
+          ctx.restore();
+
+          if (showNames && item.name) {
+            const labelY = isAir ? drawH / 2 + 12 : 13;
+            ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            const pw = ctx.measureText(item.name).width + 12;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(-pw / 2, labelY - 10, pw, 16, 6);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(item.name, 0, labelY + 2);
+          }
+          ctx.restore();
+        });
       }
 
       // 6. Rustling Wind-Blown Leaves (gentle occasional leaf when Stil, sudden gust when Te luid!)
@@ -654,6 +887,58 @@ function drawForestTreat(ctx: CanvasRenderingContext2D, tr: ForestTreat) {
     ctx.beginPath();
     ctx.arc(-1.5, -1.5, 1.3, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGrumpyOakBearCel(
+  ctx: CanvasRenderingContext2D,
+  sprite: ProcessedSprite,
+  w: number,
+  h: number,
+  progress: number,
+  t: number
+) {
+  const drawH = h * 0.44;
+  const drawW = drawH * sprite.aspect;
+  const shake = Math.sin(t * 14) * 2.2 * progress;
+  const bx = w * 0.16 + progress * (w * 0.15) + shake;
+  const by = h * 0.77;
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.drawImage(sprite.canvas, -drawW / 2, -drawH, drawW, drawH);
+
+  // Classic Hanna-Barbera speech bubble "Ssst!"
+  if (progress > 0.45) {
+    const uiScale = Math.min(1.05, Math.max(0.7, h / 540));
+    ctx.save();
+    ctx.translate(drawW * 0.44, -drawH * 0.84);
+    ctx.scale(uiScale, uiScale);
+    ctx.fillStyle = '#FFFDF7';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(-34, -22, 74, 34, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-22, 10);
+    ctx.lineTo(-36, 22);
+    ctx.lineTo(-8, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fillRect(-24, 4, 20, 9);
+
+    ctx.fillStyle = '#991B1B';
+    ctx.font = '800 17px "Outfit", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Ssst!', 3, 1);
+    ctx.restore();
   }
   ctx.restore();
 }

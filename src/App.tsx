@@ -31,7 +31,7 @@ import { ControlDeck, formatTime } from './components/ControlDeck';
 import { CustomFishStudio } from './components/CustomFishStudio';
 import { EnchantedForestCanvas, WOODLAND_SLOTS } from './components/EnchantedForestCanvas';
 import { GuideView } from './components/GuideView';
-import { SantaWorkshopCanvas } from './components/SantaWorkshopCanvas';
+import { SANTA_MILESTONES, SantaWorkshopCanvas } from './components/SantaWorkshopCanvas';
 import {
   AppTab,
   AquariumSettings,
@@ -86,7 +86,7 @@ const ENVIRONMENT_OPTIONS: {
   {
     id: 'pakjeshuis',
     label: 'Kerstman Pakjeshuis',
-    subtitle: 'Kerstman, pakjes & grapjes (max 15)',
+    subtitle: 'Kerstboom, lampjes, stalletje & cadeaus (18 stappen)',
     accentClass: 'text-red-600',
     Icon: Gift,
   },
@@ -133,9 +133,10 @@ export default function App() {
   const [spawnSignal, setSpawnSignal] = useState<number>(0);
   const [resetSignal, setResetSignal] = useState<number>(0);
 
-  const [giftsCount, setGiftsCount] = useState<number>(1);
+  const [giftsCount, setGiftsCount] = useState<number>(0);
   const [santaApproachSignal, setSantaApproachSignal] = useState<number>(0);
   const [santaPeekSignal, setSantaPeekSignal] = useState<number>(0);
+  const [studioTemplateId, setStudioTemplateId] = useState<string | null>(null);
 
   const [forestAnimalsCount, setForestAnimalsCount] = useState<number>(1);
   const [forestFeedSignal, setForestFeedSignal] = useState<number>(0);
@@ -300,10 +301,10 @@ export default function App() {
               setGiftsCount((g) => {
                 if (g >= ENVIRONMENT_LIMITS.pakjeshuis) return g;
                 const updated = g + 1;
+                const milestone = SANTA_MILESTONES[updated - 1];
                 showNotice(
-                  updated >= ENVIRONMENT_LIMITS.pakjeshuis
-                    ? `Alle ${ENVIRONMENT_LIMITS.pakjeshuis} pakjes liggen onder de kerstboom!`
-                    : 'De kerstman heeft weer een nieuw pakje ingepakt!'
+                  milestone?.notice ??
+                    'De kerstman versiert de kerstboom weer een stapje mooier!'
                 );
                 return updated;
               });
@@ -534,15 +535,16 @@ export default function App() {
 
   const handleAddGift = () => {
     if (giftsCount >= ENVIRONMENT_LIMITS.pakjeshuis) {
-      showNotice(`De kerstboom ligt al vol met ${ENVIRONMENT_LIMITS.pakjeshuis} pakjes!`);
+      showNotice(
+        'De kerstboom, lampjes, cadeautjes, piek én het kerststalletje zijn helemaal compleet!'
+      );
       return;
     }
     const next = giftsCount + 1;
     setGiftsCount(next);
+    const milestone = SANTA_MILESTONES[next - 1];
     showNotice(
-      next >= ENVIRONMENT_LIMITS.pakjeshuis
-        ? `Alle ${ENVIRONMENT_LIMITS.pakjeshuis} pakjes liggen onder de kerstboom!`
-        : 'Extra pakje onder de kerstboom gelegd!'
+      milestone?.notice ?? 'De kerstman hangt weer een nieuwe versiering in de boom!'
     );
     if (settings.soundEffects) {
       audioEngine.playGiftWrappedChime();
@@ -604,8 +606,8 @@ export default function App() {
     setStats((prev) => ({ ...prev, creaturesEarned: 0, pearlsCollected: 0 }));
 
     if (activeEnvironment === 'pakjeshuis') {
-      setGiftsCount(1);
-      showNotice('Het pakjeshuis begint weer met 1 pakje.');
+      setGiftsCount(0);
+      showNotice('De kerstboom is weer helemaal kaal — tijd om opnieuw te versieren!');
     } else if (activeEnvironment === 'betoverd-bos') {
       setForestAnimalsCount(1);
       showNotice('Het betoverde bos begint weer met 1 bosdier.');
@@ -640,10 +642,26 @@ export default function App() {
       : 100;
 
   const secondaryTabs: { id: Exclude<AppTab, 'omgeving'>; label: string }[] = [
-    { id: 'eigen-vis', label: 'Eigen vis' },
+    { id: 'eigen-vis', label: 'Eigen tekening' },
     { id: 'kleurplaten', label: 'Kleurplaten' },
     { id: 'uitleg', label: 'Uitleg' },
   ];
+
+  const aquariumCustomCreatures = customCreatures.filter(
+    (c) => (c.environment || 'aquarium') === 'aquarium'
+  );
+  const santaCustomCreatures = customCreatures.filter((c) => c.environment === 'pakjeshuis');
+  const forestCustomCreatures = customCreatures.filter((c) => c.environment === 'betoverd-bos');
+  const catCafeCustomCreatures = customCreatures.filter((c) => c.environment === 'kattencafe');
+
+  const activeCustomCount =
+    activeEnvironment === 'aquarium'
+      ? aquariumCustomCreatures.length
+      : activeEnvironment === 'pakjeshuis'
+      ? santaCustomCreatures.length
+      : activeEnvironment === 'betoverd-bos'
+      ? forestCustomCreatures.length
+      : catCafeCustomCreatures.length;
 
   const activeEnvOption =
     ENVIRONMENT_OPTIONS.find((opt) => opt.id === activeEnvironment) || ENVIRONMENT_OPTIONS[0];
@@ -759,10 +777,13 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => {
+                    if (item.id === 'eigen-vis') setStudioTemplateId(null);
                     setActiveTab(item.id);
                     setEnvMenuOpen(false);
                   }}
-                  className={`relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 hidden md:inline-block ${
+                  className={`relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                    item.id === 'uitleg' ? 'hidden sm:inline-block' : 'inline-block'
+                  } ${
                     isActive
                       ? 'text-sky-700 font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -825,6 +846,8 @@ export default function App() {
                   isSessionComplete={isSessionComplete}
                   approachSignal={santaApproachSignal}
                   peekSignal={santaPeekSignal}
+                  customCreatures={santaCustomCreatures}
+                  showStudentNames={settings.showStudentNames}
                   onNoseBump={() => {
                     if (settings.soundEffects) audioEngine.playNoseBumpBoink();
                   }}
@@ -838,6 +861,8 @@ export default function App() {
                   animalsCount={forestAnimalsCount}
                   isSessionComplete={isSessionComplete}
                   feedSignal={forestFeedSignal}
+                  customCreatures={forestCustomCreatures}
+                  showStudentNames={settings.showStudentNames}
                   onAnimalFed={() => {
                     if (settings.soundEffects) audioEngine.playFeedPop();
                   }}
@@ -850,6 +875,8 @@ export default function App() {
                   catsCount={catsCount}
                   isSessionComplete={isSessionComplete}
                   toySignal={catToySignal}
+                  customCreatures={catCafeCustomCreatures}
+                  showStudentNames={settings.showStudentNames}
                   onToyDropped={() => {
                     if (settings.soundEffects) audioEngine.playFeedPop();
                   }}
@@ -861,7 +888,7 @@ export default function App() {
                   noiseLevel={effectiveNoiseLevel}
                   noiseStatus={noiseStatus}
                   settings={settings}
-                  customCreatures={customCreatures}
+                  customCreatures={aquariumCustomCreatures}
                   builtInCount={builtInCount}
                   pearlsCollected={stats.pearlsCollected}
                   isSessionComplete={isSessionComplete}
@@ -894,7 +921,7 @@ export default function App() {
                       </div>
                       <div className="text-xs sm:text-sm text-red-100 font-medium">
                         {activeEnvironment === 'pakjeshuis'
-                          ? 'De kerstman schrikt en kan niet doorwerken — maak het weer stil'
+                          ? 'De kerstman schrikt en stopt met versieren — maak het weer stil'
                           : activeEnvironment === 'betoverd-bos'
                           ? 'De bosdieren vluchten weg en de beer wordt wakker — maak het weer stil'
                           : activeEnvironment === 'kattencafe'
@@ -957,7 +984,7 @@ export default function App() {
               {!isFullscreen && (
                 <div className="pointer-events-none absolute bottom-3 left-4 text-xs font-medium text-white/90 drop-shadow-xs">
                   {activeEnvironment === 'pakjeshuis'
-                    ? 'De kerstman pakt pakjes in, loopt naar het scherm en kijkt om het hoekje'
+                    ? 'Als het stil is komen er steeds kerstballen, lampjes, cadeautjes, een kerststalletje en een piek bij'
                     : activeEnvironment === 'betoverd-bos'
                     ? 'Tik op de open plek om eikels en besjes te strooien voor de bosdieren'
                     : activeEnvironment === 'kattencafe'
@@ -1009,6 +1036,16 @@ export default function App() {
                       >
                         <Eye className="w-4 h-4 text-emerald-300" />
                         Om hoekje
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddGift}
+                        disabled={isEnvironmentFull}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <Sparkles className="w-4 h-4 text-amber-300" />
+                        {isEnvironmentFull ? 'Vol' : '+ Versiering'}
                       </button>
                     </>
                   )}
@@ -1110,7 +1147,7 @@ export default function App() {
                           </h2>
                           <p className="text-xs text-slate-500 mt-0.5">
                             {activeEnvironment === 'pakjeshuis'
-                              ? 'De werktijd is voorbij en alle pakjes liggen klaar.'
+                              ? 'De werktijd is voorbij en de kerstboom straalt prachtig.'
                               : activeEnvironment === 'betoverd-bos'
                               ? 'De werktijd is voorbij en het betoverde bos straalt.'
                               : activeEnvironment === 'kattencafe'
@@ -1195,7 +1232,7 @@ export default function App() {
               onToggleMic={() => void handleToggleMic()}
               onSimulatedNoiseChange={setSimulatedNoise}
               builtInCreaturesCount={builtInCount}
-              customCount={customCreatures.length}
+              customCount={activeCustomCount}
               pearlsCollected={stats.pearlsCollected}
               giftsCount={giftsCount}
               forestAnimalsCount={forestAnimalsCount}
@@ -1210,7 +1247,10 @@ export default function App() {
               onFeed={handleFeed}
               onSpawnCreature={handleManualSpawn}
               onResetEnvironment={handleResetEnvironment}
-              onOpenCustomStudio={() => setActiveTab('eigen-vis')}
+              onOpenCustomStudio={() => {
+                setStudioTemplateId(null);
+                setActiveTab('eigen-vis');
+              }}
               onSantaApproach={() => setSantaApproachSignal((s) => s + 1)}
               onSantaPeek={() => setSantaPeekSignal((s) => s + 1)}
               onAddGift={handleAddGift}
@@ -1226,25 +1266,38 @@ export default function App() {
 
         {activeTab === 'eigen-vis' && (
           <CustomFishStudio
+            activeEnvironment={activeEnvironment}
+            initialTemplateId={studioTemplateId}
             customCreatures={customCreatures}
+            onEnvironmentChange={setActiveEnvironment}
             onAddCreature={handleAddCustomCreature}
             onDeleteCreature={handleDeleteCustomCreature}
-            onGoToAquarium={() => {
-              setActiveEnvironment('aquarium');
+            onGoToEnvironment={(env) => {
+              setActiveEnvironment(env);
               setActiveTab('omgeving');
             }}
           />
         )}
 
-        {activeTab === 'kleurplaten' && <ColoringSheetsView />}
+        {activeTab === 'kleurplaten' && (
+          <ColoringSheetsView
+            activeEnvironment={activeEnvironment}
+            onEnvironmentChange={setActiveEnvironment}
+            onOpenStudioWithTemplate={(env, templateId) => {
+              setActiveEnvironment(env);
+              setStudioTemplateId(templateId);
+              setActiveTab('eigen-vis');
+            }}
+          />
+        )}
 
         {activeTab === 'uitleg' && (
           <GuideView
-            onOpenAquarium={() => {
-              setActiveEnvironment('aquarium');
-              setActiveTab('omgeving');
+            onOpenAquarium={() => setActiveTab('omgeving')}
+            onOpenCustomStudio={() => {
+              setStudioTemplateId(null);
+              setActiveTab('eigen-vis');
             }}
-            onOpenCustomStudio={() => setActiveTab('eigen-vis')}
           />
         )}
       </main>

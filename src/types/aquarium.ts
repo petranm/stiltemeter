@@ -6,7 +6,7 @@ export type NoiseStatus = 'stil' | 'rumoerig' | 'te-luid';
 
 export const ENVIRONMENT_LIMITS: Record<EnvironmentId, number> = {
   aquarium: 14,
-  pakjeshuis: 15,
+  pakjeshuis: 18,
   'betoverd-bos': 12,
   kattencafe: 12,
 };
@@ -29,8 +29,8 @@ export const ENVIRONMENT_META: Record<
   pakjeshuis: {
     label: 'Kerstman Pakjeshuis',
     shortLabel: 'Pakjeshuis',
-    itemSingular: 'pakje',
-    itemPlural: 'pakjes',
+    itemSingular: 'versiering',
+    itemPlural: 'versieringen',
   },
   'betoverd-bos': {
     label: 'Betoverd Bos',
@@ -56,6 +56,8 @@ export type BuiltInSpecies =
   | 'kogelvis'
   | 'rog';
 
+export type CustomPlacement = 'swim' | 'tree' | 'floor' | 'air' | 'perch';
+
 export interface CustomCreature {
   id: string;
   name: string;
@@ -64,6 +66,10 @@ export interface CustomCreature {
   speed: 'rustig' | 'normaal' | 'vlot';
   facingLeft: boolean;
   createdAt: number;
+  /** Target environment (defaults to 'aquarium' for backwards compatibility) */
+  environment?: EnvironmentId;
+  /** Placement behavior inside the target environment */
+  placement?: CustomPlacement;
 }
 
 export interface AquariumSettings {

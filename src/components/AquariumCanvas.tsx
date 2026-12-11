@@ -1,5 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import aquariumBgUrl from '../assets/images/bg_coral_aquarium_1796989590277.jpg';
+import fishClownUrl from '../assets/images/sprite_fish_clown_1796994387507.jpg';
+import fishTangUrl from '../assets/images/sprite_fish_tang_1796994387320.jpg';
+import fishAngelUrl from '../assets/images/sprite_fish_angel_1796994389047.jpg';
+import fishTurtleUrl from '../assets/images/sprite_fish_turtle_1796994388578.jpg';
+import fishSeahorseUrl from '../assets/images/sprite_fish_seahorse_1796994454203.jpg';
+import fishJellyfishUrl from '../assets/images/sprite_fish_jellyfish_1796994487579.jpg';
+import fishPufferUrl from '../assets/images/sprite_fish_puffer_1796994454066.jpg';
+import fishRayUrl from '../assets/images/sprite_fish_ray_1796994453273.jpg';
+import fishSharkUrl from '../assets/images/sprite_fish_shark_1796994388047.jpg';
 import {
   AquariumSettings,
   BuiltInSpecies,
@@ -7,6 +16,18 @@ import {
   ENVIRONMENT_LIMITS,
   NoiseStatus,
 } from '../types/aquarium';
+import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
+
+const SPECIES_HEIGHT_FRAC: Record<BuiltInSpecies, number> = {
+  clownvis: 0.095,
+  doktersvis: 0.105,
+  maanvis: 0.145,
+  zeeschildpad: 0.135,
+  zeepaardje: 0.12,
+  kwal: 0.145,
+  kogelvis: 0.1,
+  rog: 0.125,
+};
 
 export interface AquariumCanvasHandle {
   feedAt: (normX?: number, normY?: number) => void;
@@ -325,12 +346,40 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
   const sharkRef = useRef<SharkState>({ active: false, x: -200, y: 120, dir: 1, phase: 0 });
   const customImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const bgImgRef = useRef<HTMLImageElement | null>(null);
+  const celSpritesRef = useRef<Partial<Record<BuiltInSpecies | 'shark', ProcessedSprite>>>({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
 
   useEffect(() => {
     const img = new Image();
     img.src = aquariumBgUrl;
     bgImgRef.current = img;
+
+    let cancelled = false;
+    const entries: [BuiltInSpecies | 'shark', string][] = [
+      ['clownvis', fishClownUrl],
+      ['doktersvis', fishTangUrl],
+      ['maanvis', fishAngelUrl],
+      ['zeeschildpad', fishTurtleUrl],
+      ['zeepaardje', fishSeahorseUrl],
+      ['kwal', fishJellyfishUrl],
+      ['kogelvis', fishPufferUrl],
+      ['rog', fishRayUrl],
+      ['shark', fishSharkUrl],
+    ];
+    Promise.all(entries.map(([key, url]) => loadCartoonSprite(url).then((sp) => [key, sp] as const))).then(
+      (results) => {
+        if (cancelled) return;
+        const map: Partial<Record<BuiltInSpecies | 'shark', ProcessedSprite>> = {};
+        results.forEach(([k, sp]) => {
+          if (sp) map[k] = sp;
+        });
+        celSpritesRef.current = map;
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Latest props stored in refs so RAF loop always reads fresh state
@@ -708,11 +757,15 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         ctx.restore();
       }
 
-      // 7. Animated Treasure Chest (Schatkist) on seabed
+      // 7. Animated Treasure Chest (Schatkist) on seabed, scaled proportionally to reef
       const chestX = w * 0.52;
       const chestY = sandTop + 22;
-      // Chest closes up tightly when Te luid!
-      drawTreasureChest(ctx, chestX, chestY, status === 'te-luid' ? 0 : pearls, done && status !== 'te-luid', t);
+      const chestScale = Math.min(1.12, Math.max(0.74, h / 540));
+      ctx.save();
+      ctx.translate(chestX, chestY);
+      ctx.scale(chestScale, chestScale);
+      drawTreasureChest(ctx, 0, 0, status === 'te-luid' ? 0 : pearls, done && status !== 'te-luid', t);
+      ctx.restore();
 
       // Emit bubbles from treasure chest periodically (or turbulent bubbles everywhere when loud)
       if (Math.random() < (done ? 0.18 : 0.045) * motionScale) {
@@ -739,7 +792,12 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         const sharkSpeed = status === 'te-luid' ? 235 : 380; // Bolts away quickly once quiet!
         shark.x += shark.dir * sharkSpeed * dt * motionScale;
         shark.phase += dt * 8.5 * motionScale;
-        drawShark(ctx, shark.x, shark.y, shark.dir, shark.phase);
+        const sharkSprite = celSpritesRef.current.shark;
+        if (sharkSprite) {
+          drawSharkCelSprite(ctx, sharkSprite, shark.x, shark.y, shark.dir, shark.phase, h * 0.24);
+        } else {
+          drawShark(ctx, shark.x, shark.y, shark.dir, shark.phase);
+        }
         if ((shark.dir === 1 && shark.x > w + 180) || (shark.dir === -1 && shark.x < -180)) {
           if (status === 'te-luid' && cfg.enableSharkWarning) {
             // Turn around and keep patrolling until the class gets quiet!
@@ -912,11 +970,18 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
 
         // Subtle upward/downward pitch matching vertical swim direction
         const pitch = Math.max(-0.26, Math.min(0.26, fish.vy / 150));
+        let bangY = -fish.size * 0.72 - 6;
         if (fish.kind === 'custom' && fish.customId) {
           const img = customImgCacheRef.current.get(fish.customId);
           drawCustomCreature(ctx, img, fish, pitch, cfg.showStudentNames);
         } else if (fish.species) {
-          drawBuiltInSpecies(ctx, fish.species, fish, pitch);
+          const celSprite = celSpritesRef.current[fish.species];
+          if (celSprite) {
+            const drawH = drawBuiltInCelSprite(ctx, celSprite, fish.species, fish, pitch, h);
+            bangY = -drawH * 0.56 - 6;
+          } else {
+            drawBuiltInSpecies(ctx, fish.species, fish, pitch);
+          }
         }
 
         // Startled exclamation indicator above fleeing/nervous fish!
@@ -927,7 +992,6 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
           ctx.fillStyle = status === 'te-luid' ? '#FEF08A' : '#FDE68A';
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
           ctx.lineWidth = 3;
-          const bangY = -fish.size * 0.72 - 6;
           const label = status === 'te-luid' ? '!' : '?';
           ctx.strokeText(label, 0, bangY);
           ctx.fillText(label, 0, bangY);
@@ -1262,6 +1326,79 @@ function drawTreasureChest(
   ctx.stroke();
 
   ctx.restore();
+}
+
+function drawSharkCelSprite(
+  ctx: CanvasRenderingContext2D,
+  sprite: ProcessedSprite,
+  x: number,
+  y: number,
+  dir: 1 | -1,
+  phase: number,
+  targetH: number
+) {
+  const drawH = targetH;
+  const drawW = drawH * sprite.aspect;
+  const swimStretch = 1 + Math.sin(phase) * 0.04;
+  const sway = Math.sin(phase * 0.5) * 0.04;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * swimStretch, 1 / swimStretch);
+  ctx.rotate(sway);
+  ctx.drawImage(sprite.canvas, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+}
+
+function drawBuiltInCelSprite(
+  ctx: CanvasRenderingContext2D,
+  sprite: ProcessedSprite,
+  species: BuiltInSpecies,
+  fish: SimFish,
+  pitch: number,
+  canvasH: number
+): number {
+  // Subtle organic size variation per individual fish (0.92..1.08) around reef-proportional height
+  const individualMult = 0.94 + ((fish.hueShift + 7) / 14) * 0.14;
+  const drawH = canvasH * SPECIES_HEIGHT_FRAC[species] * individualMult;
+  const drawW = drawH * sprite.aspect;
+  const startled = fish.scaredFactor > 0.45;
+  const shiver = startled ? Math.sin(fish.phase * 2.4) * 0.06 : 0;
+
+  ctx.save();
+  if (species === 'kwal') {
+    const pulse = Math.sin(fish.phase * 0.85);
+    const sx = 1 - pulse * 0.08;
+    const sy = 1 + pulse * 0.09;
+    ctx.rotate(fish.vx * 0.002 + shiver);
+    ctx.scale(sx, sy);
+    ctx.drawImage(sprite.canvas, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+    return drawH;
+  }
+
+  if (species === 'zeepaardje') {
+    const bobAngle = Math.sin(fish.phase * 0.65) * 0.08 + shiver;
+    const stretch = 1 + Math.sin(fish.phase) * 0.03;
+    ctx.scale(fish.facing * stretch, 1 / stretch);
+    ctx.rotate(bobAngle);
+    ctx.drawImage(sprite.canvas, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+    return drawH;
+  }
+
+  // Natural swimming undulation: gentle squash-and-stretch + sinusoidal sway + vertical swim pitch
+  const undulate = Math.sin(fish.phase * 1.15);
+  const swimSquashX = 1 + undulate * (startled ? 0.065 : 0.038);
+  const swimSquashY = 1 / swimSquashX;
+  const swimRock = Math.cos(fish.phase * 0.85) * 0.045 + shiver;
+
+  ctx.scale(fish.facing, 1);
+  ctx.rotate(pitch * fish.facing + swimRock);
+  ctx.scale(swimSquashX, swimSquashY);
+  ctx.drawImage(sprite.canvas, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+  return drawH;
 }
 
 function drawShark(

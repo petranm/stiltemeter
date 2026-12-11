@@ -1,14 +1,33 @@
 import React, { useEffect, useRef } from 'react';
 import catCafeBgUrl from '../assets/images/bg_cat_cafe_1796993026277.jpg';
-import { ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import catOrangeUrl from '../assets/images/sprite_cat_orange_1796994316383.jpg';
+import catLoungeUrl from '../assets/images/sprite_cat_lounge_1796994317061.jpg';
+import catCalicoUrl from '../assets/images/sprite_cat_calico_1796994317256.jpg';
+import catBlackUrl from '../assets/images/sprite_cat_black_1796994356736.jpg';
+import catGreyUrl from '../assets/images/sprite_cat_grey_1796994357729.jpg';
+import catBossUrl from '../assets/images/sprite_cat_boss_1796994319338.jpg';
+import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
 
 const INK = '#26140C';
+
+type CatSpriteKey = 'orange' | 'lounge' | 'calico' | 'black' | 'grey';
+
+const CAT_SPRITE_NATIVE_FACING: Record<CatSpriteKey, 1 | -1> = {
+  orange: 1,
+  lounge: -1,
+  calico: 1,
+  black: 1,
+  grey: 1,
+};
 
 interface CatCafeCanvasProps {
   noiseStatus: NoiseStatus;
   catsCount: number;
   isSessionComplete: boolean;
   toySignal: number;
+  customCreatures?: CustomCreature[];
+  showStudentNames?: boolean;
   onToyDropped?: () => void;
 }
 
@@ -32,6 +51,8 @@ interface CatSlot {
   name: string;
   coat: CatCoat;
   pose: CatPose;
+  spriteKey: CatSpriteKey;
+  heightFrac: number; // true-to-life height relative to canvas height (matches furniture perspective)
   homeX: number; // 0..1
   homeY: number; // 0..1
   fleeX: number; // hideout / offscreen when Te luid
@@ -45,21 +66,21 @@ interface CatSlot {
 /**
  * 12 hand-mapped cozy perches aligned directly to the painted cat tree,
  * sunlit windowsill, terracotta sofa, wooden café table, wall shelves,
- * wicker basket, and woven rug so the cats never clump together.
+ * wicker basket, and woven rug with depth-calibrated real-world proportions.
  */
 export const CAT_SLOTS: CatSlot[] = [
-  { name: 'Milo', coat: 'orange-tabby', pose: 'sitting', homeX: 0.46, homeY: 0.86, fleeX: -0.1, fleeY: 0.88, scale: 1.02, facing: 1, canRoam: true, collarColor: '#0EA5E9' },
-  { name: 'Pip', coat: 'calico', pose: 'lounging', homeX: 0.77, homeY: 0.69, fleeX: 1.12, fleeY: 0.72, scale: 0.96, facing: -1, canRoam: false },
-  { name: 'Dropje', coat: 'black', pose: 'sitting', homeX: 0.145, homeY: 0.69, fleeX: -0.12, fleeY: 0.7, scale: 0.95, facing: 1, canRoam: false, collarColor: '#EF4444' },
-  { name: 'Luna', coat: 'siamese', pose: 'lounging', homeX: 0.47, homeY: 0.595, fleeX: 0.32, fleeY: 0.57, scale: 0.94, facing: -1, canRoam: false, collarColor: '#8B5CF6' },
-  { name: 'Bram', coat: 'british-grey', pose: 'basket', homeX: 0.9, homeY: 0.84, fleeX: 0.9, fleeY: 0.91, scale: 0.96, facing: -1, canRoam: false },
-  { name: 'Bowie', coat: 'ginger-white', pose: 'lounging', homeX: 0.095, homeY: 0.085, fleeX: -0.12, fleeY: 0.1, scale: 0.86, facing: 1, canRoam: false },
-  { name: 'Sneeuw', coat: 'white-persian', pose: 'sitting', homeX: 0.195, homeY: 0.255, fleeX: -0.1, fleeY: 0.28, scale: 0.88, facing: 1, canRoam: false, collarColor: '#EC4899' },
-  { name: 'Kiki', coat: 'tortie', pose: 'sitting', homeX: 0.585, homeY: 0.625, fleeX: 0.58, fleeY: 0.86, scale: 0.9, facing: 1, canRoam: false },
-  { name: 'Simba', coat: 'caramel-tabby', pose: 'lounging', homeX: 0.9, homeY: 0.085, fleeX: 1.12, fleeY: 0.1, scale: 0.86, facing: -1, canRoam: false },
-  { name: 'Misty', coat: 'russian-blue', pose: 'lounging', homeX: 0.835, homeY: 0.245, fleeX: 1.12, fleeY: 0.26, scale: 0.86, facing: -1, canRoam: false },
-  { name: 'Tijger', coat: 'brown-tabby', pose: 'sitting', homeX: 0.31, homeY: 0.87, fleeX: -0.1, fleeY: 0.9, scale: 0.88, facing: 1, canRoam: true, collarColor: '#22C55E' },
-  { name: 'Nora', coat: 'tuxedo', pose: 'cubby', homeX: 0.77, homeY: 0.19, fleeX: 0.77, fleeY: 0.19, scale: 0.86, facing: -1, canRoam: false },
+  { name: 'Milo', coat: 'orange-tabby', pose: 'sitting', spriteKey: 'orange', heightFrac: 0.175, homeX: 0.46, homeY: 0.87, fleeX: -0.1, fleeY: 0.88, scale: 1.02, facing: 1, canRoam: true, collarColor: '#0EA5E9' },
+  { name: 'Pip', coat: 'calico', pose: 'lounging', spriteKey: 'calico', heightFrac: 0.155, homeX: 0.77, homeY: 0.72, fleeX: 1.12, fleeY: 0.72, scale: 0.96, facing: -1, canRoam: false },
+  { name: 'Dropje', coat: 'black', pose: 'sitting', spriteKey: 'black', heightFrac: 0.155, homeX: 0.145, homeY: 0.7, fleeX: -0.12, fleeY: 0.7, scale: 0.95, facing: 1, canRoam: false, collarColor: '#EF4444' },
+  { name: 'Luna', coat: 'siamese', pose: 'lounging', spriteKey: 'lounge', heightFrac: 0.115, homeX: 0.47, homeY: 0.6, fleeX: 0.32, fleeY: 0.57, scale: 0.94, facing: -1, canRoam: false, collarColor: '#8B5CF6' },
+  { name: 'Bram', coat: 'british-grey', pose: 'basket', spriteKey: 'grey', heightFrac: 0.135, homeX: 0.895, homeY: 0.86, fleeX: 0.9, fleeY: 0.94, scale: 0.96, facing: -1, canRoam: false },
+  { name: 'Bowie', coat: 'ginger-white', pose: 'lounging', spriteKey: 'lounge', heightFrac: 0.105, homeX: 0.095, homeY: 0.135, fleeX: -0.12, fleeY: 0.12, scale: 0.86, facing: 1, canRoam: false },
+  { name: 'Sneeuw', coat: 'white-persian', pose: 'sitting', spriteKey: 'calico', heightFrac: 0.12, homeX: 0.195, homeY: 0.28, fleeX: -0.1, fleeY: 0.28, scale: 0.88, facing: 1, canRoam: false, collarColor: '#EC4899' },
+  { name: 'Kiki', coat: 'tortie', pose: 'sitting', spriteKey: 'orange', heightFrac: 0.135, homeX: 0.585, homeY: 0.64, fleeX: 0.58, fleeY: 0.86, scale: 0.9, facing: 1, canRoam: false },
+  { name: 'Simba', coat: 'caramel-tabby', pose: 'lounging', spriteKey: 'grey', heightFrac: 0.105, homeX: 0.9, homeY: 0.13, fleeX: 1.12, fleeY: 0.12, scale: 0.86, facing: -1, canRoam: false },
+  { name: 'Misty', coat: 'russian-blue', pose: 'lounging', spriteKey: 'lounge', heightFrac: 0.105, homeX: 0.835, homeY: 0.27, fleeX: 1.12, fleeY: 0.26, scale: 0.86, facing: -1, canRoam: false },
+  { name: 'Tijger', coat: 'brown-tabby', pose: 'sitting', spriteKey: 'calico', heightFrac: 0.155, homeX: 0.31, homeY: 0.88, fleeX: -0.1, fleeY: 0.9, scale: 0.88, facing: 1, canRoam: true, collarColor: '#22C55E' },
+  { name: 'Nora', coat: 'tuxedo', pose: 'cubby', spriteKey: 'black', heightFrac: 0.11, homeX: 0.765, homeY: 0.215, fleeX: 0.77, fleeY: 0.21, scale: 0.86, facing: -1, canRoam: false },
 ];
 
 interface CatSim {
@@ -126,23 +147,31 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   catsCount,
   isSessionComplete,
   toySignal,
+  customCreatures = [],
+  showStudentNames = true,
   onToyDropped,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
+  const customImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const spritesRef = useRef<Partial<Record<CatSpriteKey | 'boss', ProcessedSprite>>>({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
 
   const propsRef = useRef({
     noiseStatus,
     catsCount,
     isSessionComplete,
+    customCreatures,
+    showStudentNames,
     onToyDropped,
   });
   propsRef.current = {
     noiseStatus,
     catsCount,
     isSessionComplete,
+    customCreatures,
+    showStudentNames,
     onToyDropped,
   };
 
@@ -151,11 +180,51 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   const particlesRef = useRef<FloatingParticle[]>([]);
   const motesRef = useRef<DustMote[]>([]);
 
-  // Preload hand-painted Cat Café background
+  // Preload custom student drawings for Kattencafé
+  useEffect(() => {
+    const map = customImgsRef.current;
+    const validIds = new Set(customCreatures.map((c) => c.id));
+    map.forEach((_, key) => {
+      if (!validIds.has(key)) map.delete(key);
+    });
+    customCreatures.forEach((c) => {
+      if (!map.has(c.id)) {
+        const img = new Image();
+        img.src = c.imageDataUrl;
+        map.set(c.id, img);
+      }
+    });
+  }, [customCreatures]);
+
+  // Preload hand-painted Cat Café background & all 6 Hanna-Barbera cat cel sprites
   useEffect(() => {
     const img = new Image();
     img.src = catCafeBgUrl;
     bgImgRef.current = img;
+
+    let cancelled = false;
+    const entries: [CatSpriteKey | 'boss', string][] = [
+      ['orange', catOrangeUrl],
+      ['lounge', catLoungeUrl],
+      ['calico', catCalicoUrl],
+      ['black', catBlackUrl],
+      ['grey', catGreyUrl],
+      ['boss', catBossUrl],
+    ];
+    Promise.all(entries.map(([key, url]) => loadCartoonSprite(url).then((sp) => [key, sp] as const))).then(
+      (results) => {
+        if (cancelled) return;
+        const map: Partial<Record<CatSpriteKey | 'boss', ProcessedSprite>> = {};
+        results.forEach(([k, sp]) => {
+          if (sp) map[k] = sp;
+        });
+        spritesRef.current = map;
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Sync visible cats count (capped at ENVIRONMENT_LIMITS.kattencafe = 12)
@@ -504,6 +573,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             : 1;
 
         if (edgeFade > 0.02) {
+          const celSprite = spritesRef.current[slot.spriteKey];
           ctx.save();
           ctx.globalAlpha = Math.min(1, cat.enterProgress * 1.4) * edgeFade;
           ctx.translate(px, py);
@@ -511,38 +581,155 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
           // Tiny startled hop when Te luid
           const scareJump =
             status === 'te-luid' ? -Math.abs(Math.sin(cat.phase * 1.1)) * 22 * scaleUnit : 0;
-          ctx.translate(0, scareJump);
 
-          const finalScale = slot.scale * scaleUnit * popScale;
-          ctx.scale(finalScale, finalScale);
+          if (celSprite) {
+            const drawH = h * slot.heightFrac * popScale;
+            const drawW = drawH * celSprite.aspect;
+            const walkHop = isWalking ? Math.abs(Math.sin(cat.phase * 2.4)) * (drawH * 0.08) : 0;
+            const happyHop = done || cat.happyTimer > 0 ? Math.abs(Math.sin(t * 6 + cat.phase)) * (drawH * 0.05) : 0;
+            const breatheY = 1 + Math.sin(cat.phase) * 0.022;
+            const breatheX = 1 / breatheY;
+            const tilt = isWalking
+              ? Math.sin(cat.phase * 2.4) * 0.06
+              : status === 'te-luid'
+                ? Math.sin(cat.phase * 3) * 0.08
+                : 0;
+            const shakeX = status === 'te-luid' ? Math.sin(t * 34 + idx) * 2.5 : 0;
 
-          drawCartoonCat(
-            ctx,
-            slot,
-            cat.facing,
-            cat.phase,
-            cat.blinkTimer < 0,
-            status,
-            isWalking,
-            cat.happyTimer > 0 || done
-          );
+            // Grounded soft shadow on rug / sofa / shelf / perch
+            if (slot.pose !== 'basket' && slot.pose !== 'cubby') {
+              ctx.fillStyle = 'rgba(38, 20, 12, 0.26)';
+              ctx.beginPath();
+              ctx.ellipse(0, -1, drawW * 0.36, Math.max(3.5, drawH * 0.055), 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
 
-          // Startled '?' or '!' comic marker
-          if (cat.scaredFactor > 0.4 && px > 24 && px < w - 24) {
             ctx.save();
-            ctx.font = '800 22px "Outfit", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 4;
-            ctx.fillStyle = status === 'te-luid' ? '#FEF08A' : '#FDE68A';
-            const badge = status === 'te-luid' ? '!' : '?';
-            ctx.strokeText(badge, 0, -64);
-            ctx.fillText(badge, 0, -64);
+            ctx.translate(shakeX, scareJump - walkHop - happyHop);
+            const flipX = cat.facing * CAT_SPRITE_NATIVE_FACING[slot.spriteKey];
+            ctx.scale(flipX * breatheX, breatheY);
+            ctx.rotate(tilt);
+            ctx.drawImage(celSprite.canvas, -drawW / 2, -drawH, drawW, drawH);
             ctx.restore();
+
+            // Startled '?' or '!' comic marker above cat's head
+            if (cat.scaredFactor > 0.4 && px > 24 && px < w - 24) {
+              ctx.save();
+              ctx.font = `800 ${Math.max(18, Math.round(drawH * 0.24))}px "Outfit", sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.strokeStyle = INK;
+              ctx.lineWidth = 4;
+              ctx.fillStyle = status === 'te-luid' ? '#FEF08A' : '#FDE68A';
+              const badge = status === 'te-luid' ? '!' : '?';
+              ctx.strokeText(badge, 0, -drawH - 8 + scareJump);
+              ctx.fillText(badge, 0, -drawH - 8 + scareJump);
+              ctx.restore();
+            }
+          } else {
+            ctx.translate(0, scareJump);
+            const finalScale = slot.scale * scaleUnit * popScale;
+            ctx.scale(finalScale, finalScale);
+
+            drawCartoonCat(
+              ctx,
+              slot,
+              cat.facing,
+              cat.phase,
+              cat.blinkTimer < 0,
+              status,
+              isWalking,
+              cat.happyTimer > 0 || done
+            );
+
+            // Startled '?' or '!' comic marker
+            if (cat.scaredFactor > 0.4 && px > 24 && px < w - 24) {
+              ctx.save();
+              ctx.font = '800 22px "Outfit", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.strokeStyle = INK;
+              ctx.lineWidth = 4;
+              ctx.fillStyle = status === 'te-luid' ? '#FEF08A' : '#FDE68A';
+              const badge = status === 'te-luid' ? '!' : '?';
+              ctx.strokeText(badge, 0, -64);
+              ctx.fillText(badge, 0, -64);
+              ctx.restore();
+            }
           }
 
           ctx.restore();
         }
+      }
+
+      // 6b. Render Custom Student Drawings in Kattencafé (cozy rug stroll or sofa/table/shelf perch!)
+      const { customCreatures: cafeCustom, showStudentNames: showNames } = propsRef.current;
+      if (cafeCustom.length > 0) {
+        const floorSpots = [
+          { x: 0.39, y: 0.89 },
+          { x: 0.56, y: 0.88 },
+          { x: 0.25, y: 0.89 },
+          { x: 0.67, y: 0.88 },
+          { x: 0.48, y: 0.91 },
+        ];
+        const perchSpots = [
+          { x: 0.62, y: 0.62 }, // Wooden café table
+          { x: 0.82, y: 0.71 }, // Terracotta sofa
+          { x: 0.41, y: 0.60 }, // Sunlit windowsill
+          { x: 0.27, y: 0.36 }, // Wall shelf left
+          { x: 0.72, y: 0.34 }, // Wall shelf right
+        ];
+        cafeCustom.forEach((item, idx) => {
+          const img = customImgsRef.current.get(item.id);
+          if (!img || !img.complete || img.naturalWidth === 0) return;
+
+          const isPerch = item.placement === 'perch';
+          const speedMul = item.speed === 'vlot' ? 1.5 : item.speed === 'rustig' ? 0.65 : 1;
+          const sizeMul = item.size === 'klein' ? 0.115 : item.size === 'groot' ? 0.195 : 0.155;
+          const maxDim = h * sizeMul;
+          const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+          const drawW = aspect >= 1 ? maxDim : maxDim * aspect;
+          const drawH = aspect >= 1 ? maxDim / aspect : maxDim;
+
+          const sp = isPerch
+            ? perchSpots[idx % perchSpots.length]
+            : floorSpots[idx % floorSpots.length];
+          const wander =
+            !isPerch && status === 'stil'
+              ? Math.sin(t * 0.45 * speedMul * motionScale + idx * 1.7) * 0.05
+              : 0;
+          const fleeOffset = !isPerch ? stormBlend * (sp.x < 0.5 ? -0.16 : 0.16) : 0;
+          const px = (sp.x + wander + fleeOffset) * w;
+          const py = sp.y * h;
+          const breatheY = 1 + Math.sin(t * 2.4 + idx) * 0.022;
+          const breatheX = 1 / breatheY;
+          const happyBounce = done ? Math.abs(Math.sin(t * 5.2 + idx)) * 7 : 0;
+          const scareJump = status === 'te-luid' ? Math.abs(Math.sin(t * 14 + idx)) * 10 : 0;
+          const shakeX = status === 'te-luid' ? Math.sin(t * 32 + idx) * 2.4 : 0;
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(38, 20, 12, 0.25)';
+          ctx.beginPath();
+          ctx.ellipse(px, py - 1, drawW * 0.36, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(px + shakeX, py - happyBounce - scareJump);
+          ctx.save();
+          ctx.scale((item.facingLeft ? -1 : 1) * breatheX, breatheY);
+          ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+          ctx.restore();
+
+          if (showNames && item.name) {
+            ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            const pw = ctx.measureText(item.name).width + 12;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(-pw / 2, 3, pw, 16, 6);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(item.name, 0, 15);
+          }
+          ctx.restore();
+        });
       }
 
       // 7. Floating Zzz, Purring Hearts & Teacup Steam
@@ -603,7 +790,12 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
 
       // 9. Grumpy Tuxedo Café Boss Cat ("Chef Snor") popping up at the bottom when Te luid!
       if (bossCatPeek > 0.02) {
-        drawGrumpyBossCat(ctx, w, h, bossCatPeek, t, scaleUnit);
+        const bossSprite = spritesRef.current.boss;
+        if (bossSprite) {
+          drawGrumpyBossCatCel(ctx, bossSprite, w, h, bossCatPeek, t);
+        } else {
+          drawGrumpyBossCat(ctx, w, h, bossCatPeek, t, scaleUnit);
+        }
       }
 
       rafId = requestAnimationFrame(frame);
@@ -1173,9 +1365,61 @@ function drawMiniHeart(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.restore();
 }
 
+function drawGrumpyBossCatCel(
+  ctx: CanvasRenderingContext2D,
+  sprite: ProcessedSprite,
+  w: number,
+  h: number,
+  peek: number,
+  t: number
+) {
+  const drawH = h * 0.46;
+  const drawW = drawH * sprite.aspect;
+  const shake = Math.sin(t * 28) * 3 * peek;
+  const cx = w * 0.5 + shake;
+  const bottomY = h + drawH * (1 - peek * 0.94);
+
+  ctx.save();
+  ctx.translate(cx, bottomY);
+  ctx.drawImage(sprite.canvas, -drawW / 2, -drawH, drawW, drawH);
+
+  // Classic Hanna-Barbera comic speech bubble: "Miauw! Ssst!"
+  if (peek > 0.45) {
+    const uiScale = Math.min(1.05, Math.max(0.7, h / 540));
+    ctx.save();
+    ctx.translate(drawW * 0.5 + 78 * uiScale, -drawH * 0.72);
+    ctx.scale(uiScale, uiScale);
+    ctx.fillStyle = '#FFFBEB';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-72, -26, 144, 48, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-58, 14);
+    ctx.lineTo(-78, 28);
+    ctx.lineTo(-38, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFBEB';
+    ctx.fillRect(-60, 8, 28, 12);
+
+    ctx.font = '800 20px "Outfit", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#B91C1C';
+    ctx.fillText('Miauw! Ssst!', 0, 5);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 /**
  * Grumpy tuxedo Café Boss Cat ("Chef Snor") popping up at the front bottom edge
- * whenever the classroom gets too loud — classic Hanna-Barbera slapstick warning!
+ * whenever the classroom gets too loud — fallback renderer while cel sprite loads.
  */
 function drawGrumpyBossCat(
   ctx: CanvasRenderingContext2D,

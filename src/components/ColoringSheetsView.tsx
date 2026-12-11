@@ -1,9 +1,83 @@
-import React, { useState } from 'react';
-import { Printer } from 'lucide-react';
-import { COLORING_TEMPLATES, ColoringTemplate } from '../utils/fishTemplates';
+import React, { useEffect, useState } from 'react';
+import { Cat, Fish, Gift, Paintbrush, Printer, Trees } from 'lucide-react';
+import { ENVIRONMENT_META, EnvironmentId } from '../types/aquarium';
+import { ColoringTemplate, getTemplatesForEnvironment } from '../utils/fishTemplates';
 
-export const ColoringSheetsView: React.FC = () => {
+interface ColoringSheetsViewProps {
+  activeEnvironment: EnvironmentId;
+  onEnvironmentChange: (env: EnvironmentId) => void;
+  onOpenStudioWithTemplate: (env: EnvironmentId, templateId: string) => void;
+}
+
+const ENV_TABS: {
+  id: EnvironmentId;
+  label: string;
+  description: string;
+  printPrompt: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  accentClass: string;
+}[] = [
+  {
+    id: 'aquarium',
+    label: 'Aquarium',
+    description:
+      'Print onderstaande zeedieren uit voor je leerlingen. Na het inkleuren upload je een foto onder ‘Eigen tekening’ zodat het zeedier echt meezwemt.',
+    printPrompt:
+      'Kleur het zeedier mooi in met felle kleuren. Zo zwemt jouw tekening straks op het digibord!',
+    Icon: Fish,
+    accentClass: 'text-sky-600',
+  },
+  {
+    id: 'pakjeshuis',
+    label: 'Pakjeshuis',
+    description:
+      'Print kerstballen, sterren, klokjes, cadeautjes of een sneeuwpop uit. Upload een foto om ze in de kerstboom te hangen of op de vloer te zetten.',
+    printPrompt:
+      'Kleur jouw kerstversiering mooi in. Straks hangt of staat jouw tekening in het pakjeshuis van de kerstman!',
+    Icon: Gift,
+    accentClass: 'text-red-600',
+  },
+  {
+    id: 'betoverd-bos',
+    label: 'Betoverd Bos',
+    description:
+      'Print bosdieren, vlinders of een sprookjes-paddenstoel uit. Na het uploaden huppelen of fladderen de tekeningen van de klas door het bos.',
+    printPrompt:
+      'Kleur jouw bosdier of paddenstoel mooi in. Straks komt jouw tekening tot leven in het Betoverde Bos!',
+    Icon: Trees,
+    accentClass: 'text-emerald-600',
+  },
+  {
+    id: 'kattencafe',
+    label: 'Kattencafé',
+    description:
+      'Print katten, slapende kittens, wolbollen of kattencupcakes uit. Upload een foto om ze gezellig in het kattencafé te plaatsen.',
+    printPrompt:
+      'Kleur jouw kat of lekkernij mooi in. Straks krijgt jouw tekening een gezellig plekje in het Kattencafé!',
+    Icon: Cat,
+    accentClass: 'text-amber-600',
+  },
+];
+
+export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
+  activeEnvironment,
+  onEnvironmentChange,
+  onOpenStudioWithTemplate,
+}) => {
+  const [selectedEnv, setSelectedEnv] = useState<EnvironmentId>(activeEnvironment);
   const [printTarget, setPrintTarget] = useState<ColoringTemplate | 'all'>('all');
+
+  useEffect(() => {
+    setSelectedEnv(activeEnvironment);
+  }, [activeEnvironment]);
+
+  const templates = getTemplatesForEnvironment(selectedEnv);
+  const envInfo = ENV_TABS.find((t) => t.id === selectedEnv) || ENV_TABS[0];
+
+  const handleSelectEnv = (env: EnvironmentId) => {
+    setSelectedEnv(env);
+    onEnvironmentChange(env);
+  };
 
   const triggerPrint = (target: ColoringTemplate | 'all') => {
     setPrintTarget(target);
@@ -12,35 +86,61 @@ export const ColoringSheetsView: React.FC = () => {
     }, 60);
   };
 
-  const sheetsToPrint =
-    printTarget === 'all' ? COLORING_TEMPLATES : [printTarget];
+  const sheetsToPrint = printTarget === 'all' ? templates : [printTarget];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Screen UI */}
-      <div className="no-print space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="no-print space-y-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Kleurplaten voor de klas
             </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-              Print onderstaande zeedieren uit voor je leerlingen. Na het inkleuren maak je een foto en upload je de tekening onder ‘Eigen vis’ zodat deze tot leven komt in het aquarium.
-            </p>
+            <p className="text-sm text-slate-600 mt-1 max-w-2xl">{envInfo.description}</p>
           </div>
 
           <button
             type="button"
             onClick={() => triggerPrint('all')}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
           >
             <Printer className="w-4 h-4" />
-            Print alle kleurplaten
+            Print alle {envInfo.label.toLowerCase()}-platen
           </button>
         </div>
 
+        {/* Clean 4-Environment Filter Tabs */}
+        <div
+          role="tablist"
+          aria-label="Kies omgeving voor kleurplaten"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl"
+        >
+          {ENV_TABS.map((tab) => {
+            const TabIcon = tab.Icon;
+            const active = selectedEnv === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleSelectEnv(tab.id)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <TabIcon className={`w-4 h-4 ${tab.accentClass}`} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {COLORING_TEMPLATES.map((tpl) => (
+          {templates.map((tpl) => (
             <article
               key={tpl.id}
               className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between"
@@ -65,24 +165,31 @@ export const ColoringSheetsView: React.FC = () => {
                 </svg>
               </div>
 
-              <div className="p-4 flex items-center justify-between gap-3">
+              <div className="p-4 space-y-3">
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold text-slate-900 truncate">
-                    {tpl.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
-                    {tpl.subtitle}
-                  </p>
+                  <h2 className="text-base font-semibold text-slate-900 truncate">{tpl.title}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">{tpl.subtitle}</p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => triggerPrint(tpl)}
-                  className="min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Printen
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => triggerPrint(tpl)}
+                    className="flex-1 min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Printen
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenStudioWithTemplate(selectedEnv, tpl.id)}
+                    className="flex-1 min-h-[38px] px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Paintbrush className="w-3.5 h-3.5" />
+                    Digitaal kleuren
+                  </button>
+                </div>
               </div>
             </article>
           ))}
@@ -91,46 +198,48 @@ export const ColoringSheetsView: React.FC = () => {
 
       {/* Dedicated clean A4 print layout (hidden on screen, shown only when printing) */}
       <div className="hidden print:block">
-        {sheetsToPrint.map((tpl) => (
-          <div
-            key={tpl.id}
-            className="print-only-sheet p-10 flex flex-col justify-between min-h-[92vh]"
-          >
-            <div className="flex items-baseline justify-between border-b border-slate-300 pb-4">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  Stil Werken Aquarium — {tpl.title}
-                </h2>
-                <p className="text-sm text-slate-600 mt-1">
-                  Kleur het zeedier mooi in met felle kleuren. Zo zwemt jouw tekening straks op het digibord!
-                </p>
+        {sheetsToPrint.map((tpl) => {
+          const tplEnvInfo = ENV_TABS.find((t) => t.id === tpl.environment) || envInfo;
+          const tplEnvMeta = ENVIRONMENT_META[tpl.environment];
+          return (
+            <div
+              key={tpl.id}
+              className="print-only-sheet p-10 flex flex-col justify-between min-h-[92vh]"
+            >
+              <div className="flex items-baseline justify-between border-b border-slate-300 pb-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900">
+                    {tplEnvMeta.label} — {tpl.title}
+                  </h2>
+                  <p className="text-sm text-slate-600 mt-1">{tplEnvInfo.printPrompt}</p>
+                </div>
+                <div className="text-sm text-slate-700 whitespace-nowrap">
+                  Naam: ________________________
+                </div>
               </div>
-              <div className="text-sm text-slate-700 whitespace-nowrap">
-                Naam: ________________________
+
+              <div className="my-10 flex-1 flex items-center justify-center">
+                <svg viewBox={tpl.viewBox} className="w-full max-w-2xl">
+                  {tpl.svgPaths.map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      fill="none"
+                      stroke="#000000"
+                      strokeWidth={3.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                </svg>
               </div>
-            </div>
 
-            <div className="my-10 flex-1 flex items-center justify-center">
-              <svg viewBox={tpl.viewBox} className="w-full max-w-2xl">
-                {tpl.svgPaths.map((d, idx) => (
-                  <path
-                    key={idx}
-                    d={d}
-                    fill="none"
-                    stroke="#000000"
-                    strokeWidth={3.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ))}
-              </svg>
+              <p className="text-xs text-slate-500 text-center border-t border-slate-200 pt-3">
+                Tip voor de leerkracht: maak een duidelijke foto recht van boven bij goed licht en upload onder ‘Eigen tekening’ ({tplEnvMeta.label}).
+              </p>
             </div>
-
-            <p className="text-xs text-slate-500 text-center border-t border-slate-200 pt-3">
-              Tip voor de leerkracht: maak een duidelijke foto recht van boven bij goed licht en upload onder ‘Eigen vis’.
-            </p>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

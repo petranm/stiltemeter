@@ -4,12 +4,11 @@ import {
   Cat,
   CheckCircle2,
   Eye,
-  Fish,
   Footprints,
-  Gift,
   Leaf,
   Mic,
   MicOff,
+  Paintbrush,
   Pause,
   Play,
   Plus,
@@ -157,7 +156,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     ? {
         label: 'Te luid!',
         hint: isSanta
-          ? 'De kerstman schrikt en stopt met inpakken'
+          ? 'De kerstman schrikt en stopt met versieren'
           : isForest
           ? 'De bosdieren schrikken weg — de beer zegt ssst!'
           : isCatCafe
@@ -186,7 +185,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     : {
         label: 'Stil',
         hint: isSanta
-          ? 'Rustig in de klas — kerstman pakt pakjes in'
+          ? 'Rustig in de klas — kerstman versiert de boom'
           : isForest
           ? 'Rustig in het bos — dieren komen tevoorschijn'
           : isCatCafe
@@ -208,6 +207,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     ? 'Gestopt — te luid'
     : noiseStatus === 'rumoerig'
     ? 'Gepauzeerd — rumoerig'
+    : isSanta
+    ? 'Volgende versiering over'
     : isCatCafe
     ? 'Nieuwe kat over'
     : `Nieuw ${envMeta.itemSingular} over`;
@@ -504,7 +505,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <h2 className="text-sm font-semibold text-slate-900">{envMeta.shortLabel}</h2>
               <div className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
                 {currentCount} / {maxEnvironmentItems} {envMeta.itemPlural}
-                {sceneMode === 'aquarium' && customCount > 0 ? ` (+${customCount})` : ''}
+                {customCount > 0 ? ` (+${customCount})` : ''}
               </div>
             </div>
 
@@ -564,54 +565,70 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
           </div>
 
-          {/* Environment-specific action buttons */}
+          {/* Environment-specific action buttons (2 compact rows for single-window fit) */}
           {isSanta ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={onSantaApproach}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
-              >
-                <Footprints className="w-3.5 h-3.5 text-red-600" />
-                Naar scherm
-              </button>
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={onSantaApproach}
+                  title="Kerstman loopt naar het scherm"
+                  className="min-h-[36px] px-2 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                >
+                  <Footprints className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                  Scherm
+                </button>
 
-              <button
-                type="button"
-                onClick={onSantaPeek}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
-              >
-                <Eye className="w-3.5 h-3.5 text-emerald-700" />
-                Om hoekje
-              </button>
+                <button
+                  type="button"
+                  onClick={onSantaPeek}
+                  title="Kerstman gluurt om het hoekje"
+                  className="min-h-[36px] px-2 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                >
+                  <Eye className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  Hoekje
+                </button>
 
-              <button
-                type="button"
-                onClick={onAddGift}
-                disabled={isEnvironmentFull}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  isEnvironmentFull
-                    ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Gift className="w-3.5 h-3.5 text-amber-600" />
-                {isEnvironmentFull ? 'Vol' : '+ Pakje'}
-              </button>
+                <button
+                  type="button"
+                  onClick={onAddGift}
+                  disabled={isEnvironmentFull}
+                  title="Volgende versiering, lampje, stalletje of cadeau"
+                  className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                    isEnvironmentFull
+                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  {isEnvironmentFull ? 'Vol' : '+ Boom'}
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setShowSettings((prev) => !prev)}
-                aria-expanded={showSettings}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  showSettings
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Instellingen
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={onOpenCustomStudio}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                >
+                  <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  Eigen tekening
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSettings((prev) => !prev)}
+                  aria-expanded={showSettings}
+                  className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                    showSettings
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  Instellingen
+                </button>
+              </div>
             </div>
           ) : isForest ? (
             <div className="grid grid-cols-2 gap-1.5">
@@ -640,11 +657,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
               <button
                 type="button"
-                onClick={onResetEnvironment}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                onClick={onOpenCustomStudio}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                Opnieuw
+                <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                Eigen tekening
               </button>
 
               <button
@@ -688,11 +705,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
               <button
                 type="button"
-                onClick={onResetEnvironment}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+                onClick={onOpenCustomStudio}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                Opnieuw
+                <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                Eigen tekening
               </button>
 
               <button
@@ -736,19 +753,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
               <button
                 type="button"
-                onClick={() => onUpdateSettings({ ambientSound: !settings.ambientSound })}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  settings.ambientSound
-                    ? 'border-sky-200 bg-sky-50 text-sky-800'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
+                onClick={onOpenCustomStudio}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                {settings.ambientSound ? (
-                  <Volume2 className="w-3.5 h-3.5" />
-                ) : (
-                  <VolumeX className="w-3.5 h-3.5" />
-                )}
-                Zeegeluid
+                <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                Eigen tekening
               </button>
 
               <button
@@ -813,7 +822,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 htmlFor="reward-interval"
                 className="block text-xs font-semibold text-slate-700 mb-2"
               >
-                {isCatCafe ? 'Nieuwe kat na:' : `Nieuw ${envMeta.itemSingular} na:`}{' '}
+                {isSanta
+                  ? 'Boom versieren na:'
+                  : isCatCafe
+                  ? 'Nieuwe kat na:'
+                  : `Nieuw ${envMeta.itemSingular} na:`}{' '}
                 <span className="font-mono tabular-nums text-slate-900">
                   {settings.rewardIntervalSeconds} sec
                 </span>
@@ -886,7 +899,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   onChange={(e) => onUpdateSettings({ showStudentNames: e.target.checked })}
                   className="w-4 h-4 rounded accent-sky-600"
                 />
-                <span>Toon namen van leerlingen bij eigen vissen</span>
+                <span>Toon namen van leerlingen bij eigen tekeningen</span>
               </label>
 
               <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -900,21 +913,29 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               </label>
             </div>
 
-            {/* Quick links & reset */}
+            {/* Audio toggle & environment reset */}
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                onClick={onOpenCustomStudio}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-100 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                onClick={() => onUpdateSettings({ ambientSound: !settings.ambientSound })}
+                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  settings.ambientSound
+                    ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100/70'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
               >
-                <Fish className="w-4 h-4 text-sky-600" />
-                Eigen vis toevoegen ({customCount})
+                {settings.ambientSound ? (
+                  <Volume2 className="w-4 h-4 text-sky-600" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-slate-500" />
+                )}
+                Zeegeluid: {settings.ambientSound ? 'Aan' : 'Uit'}
               </button>
 
               <button
                 type="button"
                 onClick={onResetEnvironment}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50/50 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50/50 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {envMeta.shortLabel} opnieuw starten
