@@ -1,4 +1,4 @@
-export type EnvironmentId = 'aquarium' | 'pakjeshuis' | 'betoverd-bos';
+export type EnvironmentId = 'aquarium' | 'pakjeshuis' | 'betoverd-bos' | 'kattencafe';
 
 export type AppTab = 'omgeving' | 'eigen-vis' | 'kleurplaten' | 'uitleg';
 
@@ -8,6 +8,7 @@ export const ENVIRONMENT_LIMITS: Record<EnvironmentId, number> = {
   aquarium: 14,
   pakjeshuis: 15,
   'betoverd-bos': 12,
+  kattencafe: 12,
 };
 
 export const ENVIRONMENT_META: Record<
@@ -36,6 +37,12 @@ export const ENVIRONMENT_META: Record<
     shortLabel: 'Betoverd Bos',
     itemSingular: 'bosdier',
     itemPlural: 'bosdieren',
+  },
+  kattencafe: {
+    label: 'Kattencafé',
+    shortLabel: 'Kattencafé',
+    itemSingular: 'kat',
+    itemPlural: 'katten',
   },
 };
 

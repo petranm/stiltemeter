@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Cat,
   CheckCircle2,
   Eye,
   Fish,
@@ -55,6 +56,7 @@ interface ControlDeckProps {
   pearlsCollected: number;
   giftsCount: number;
   forestAnimalsCount: number;
+  catsCount: number;
   maxEnvironmentItems: number;
   isEnvironmentFull: boolean;
   nextRewardProgress: number; // 0..1
@@ -68,6 +70,8 @@ interface ControlDeckProps {
   onAddGift: () => void;
   onFeedForest: () => void;
   onAddForestAnimal: () => void;
+  onDropCatToy: () => void;
+  onAddCat: () => void;
 
   // Settings
   settings: AquariumSettings;
@@ -105,6 +109,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
   pearlsCollected,
   giftsCount,
   forestAnimalsCount,
+  catsCount,
   maxEnvironmentItems,
   isEnvironmentFull,
   nextRewardProgress,
@@ -118,6 +123,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
   onAddGift,
   onFeedForest,
   onAddForestAnimal,
+  onDropCatToy,
+  onAddCat,
   settings,
   onUpdateSettings,
 }) => {
@@ -126,12 +133,15 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
   const envMeta = ENVIRONMENT_META[sceneMode];
   const isSanta = sceneMode === 'pakjeshuis';
   const isForest = sceneMode === 'betoverd-bos';
+  const isCatCafe = sceneMode === 'kattencafe';
   const warnStart = Math.max(12, settings.threshold - 16);
 
   const currentCount = isSanta
     ? giftsCount
     : isForest
     ? forestAnimalsCount
+    : isCatCafe
+    ? catsCount
     : builtInCreaturesCount;
 
   const statusMeta = !isSoundMonitoringActive
@@ -150,6 +160,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           ? 'De kerstman schrikt en stopt met inpakken'
           : isForest
           ? 'De bosdieren schrikken weg — de beer zegt ssst!'
+          : isCatCafe
+          ? 'De katten schrikken weg — Chef Snor zegt ssst!'
           : 'De vissen schrikken en verstoppen zich',
         textClass: 'text-red-700',
         boxClass: 'bg-red-50 border-red-200',
@@ -163,6 +175,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           ? 'De kerstman luistert — iets zachter werken'
           : isForest
           ? 'De bosdieren spitsen hun oren — iets zachter'
+          : isCatCafe
+          ? 'De katten spitsen hun oren — iets zachter'
           : 'Bijna te luid — iets zachter werken',
         textClass: 'text-amber-800',
         boxClass: 'bg-amber-50 border-amber-200',
@@ -175,6 +189,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           ? 'Rustig in de klas — kerstman pakt pakjes in'
           : isForest
           ? 'Rustig in het bos — dieren komen tevoorschijn'
+          : isCatCafe
+          ? 'Rustig in het café — de katten spinnen tevreden'
           : 'Rustig in de klas — vissen zwemmen vrij rond',
         textClass: 'text-emerald-800',
         boxClass: 'bg-emerald-50/75 border-emerald-200',
@@ -192,6 +208,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     ? 'Gestopt — te luid'
     : noiseStatus === 'rumoerig'
     ? 'Gepauzeerd — rumoerig'
+    : isCatCafe
+    ? 'Nieuwe kat over'
     : `Nieuw ${envMeta.itemSingular} over`;
 
   const progressRightText = isEnvironmentFull
@@ -218,6 +236,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     ? 'bg-red-600'
     : isForest
     ? 'bg-emerald-600'
+    : isCatCafe
+    ? 'bg-amber-600'
     : 'bg-teal-600';
 
   return (
@@ -641,6 +661,54 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 Instellingen
               </button>
             </div>
+          ) : isCatCafe ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={onDropCatToy}
+                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                Bol wol
+              </button>
+
+              <button
+                type="button"
+                onClick={onAddCat}
+                disabled={isEnvironmentFull}
+                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                  isEnvironmentFull
+                    ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Cat className="w-3.5 h-3.5 text-amber-600" />
+                {isEnvironmentFull ? 'Vol' : '+ Kat'}
+              </button>
+
+              <button
+                type="button"
+                onClick={onResetEnvironment}
+                className="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                Opnieuw
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSettings((prev) => !prev)}
+                aria-expanded={showSettings}
+                className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                  showSettings
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                Instellingen
+              </button>
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -745,7 +813,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 htmlFor="reward-interval"
                 className="block text-xs font-semibold text-slate-700 mb-2"
               >
-                Nieuw {envMeta.itemSingular} na:{' '}
+                {isCatCafe ? 'Nieuwe kat na:' : `Nieuw ${envMeta.itemSingular} na:`}{' '}
                 <span className="font-mono tabular-nums text-slate-900">
                   {settings.rewardIntervalSeconds} sec
                 </span>

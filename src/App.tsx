@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
+  Cat,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -24,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { AquariumCanvas } from './components/AquariumCanvas';
+import { CatCafeCanvas, CAT_SLOTS } from './components/CatCafeCanvas';
 import { ColoringSheetsView } from './components/ColoringSheetsView';
 import { ControlDeck, formatTime } from './components/ControlDeck';
 import { CustomFishStudio } from './components/CustomFishStudio';
@@ -95,6 +97,13 @@ const ENVIRONMENT_OPTIONS: {
     accentClass: 'text-emerald-600',
     Icon: Trees,
   },
+  {
+    id: 'kattencafe',
+    label: 'Kattencafé',
+    subtitle: 'Spinnende katten & bolletjes wol (max 12)',
+    accentClass: 'text-amber-600',
+    Icon: Cat,
+  },
 ];
 
 export default function App() {
@@ -130,6 +139,9 @@ export default function App() {
 
   const [forestAnimalsCount, setForestAnimalsCount] = useState<number>(1);
   const [forestFeedSignal, setForestFeedSignal] = useState<number>(0);
+
+  const [catsCount, setCatsCount] = useState<number>(1);
+  const [catToySignal, setCatToySignal] = useState<number>(0);
 
   const [quietStreakSeconds, setQuietStreakSeconds] = useState<number>(0);
   const [stats, setStats] = useState<SessionStats>({
@@ -237,7 +249,9 @@ export default function App() {
       ? builtInCount
       : activeEnvironment === 'pakjeshuis'
       ? giftsCount
-      : forestAnimalsCount;
+      : activeEnvironment === 'betoverd-bos'
+      ? forestAnimalsCount
+      : catsCount;
 
   const maxEnvCount = ENVIRONMENT_LIMITS[activeEnvironment];
   const isEnvironmentFull = currentEnvCount >= maxEnvCount;
@@ -305,6 +319,21 @@ export default function App() {
                   updated >= ENVIRONMENT_LIMITS['betoverd-bos']
                     ? `Het betoverde bos is helemaal vol met ${ENVIRONMENT_LIMITS['betoverd-bos']} bosdieren!`
                     : `Een ${nextSlot?.label.toLowerCase() ?? 'bosdier'} komt nieuwsgierig het bos in!`
+                );
+                return updated;
+              });
+              if (settings.soundEffects) {
+                audioEngine.playNewCreatureChime();
+              }
+            } else if (activeEnvironment === 'kattencafe') {
+              setCatsCount((c) => {
+                if (c >= ENVIRONMENT_LIMITS.kattencafe) return c;
+                const updated = c + 1;
+                const nextCat = CAT_SLOTS[updated - 1];
+                showNotice(
+                  updated >= ENVIRONMENT_LIMITS.kattencafe
+                    ? `Het kattencafé is helemaal vol met ${ENVIRONMENT_LIMITS.kattencafe} spinnende katten!`
+                    : `${nextCat?.name ?? 'Een nieuwe kat'} komt gezellig in het kattencafé liggen!`
                 );
                 return updated;
               });
@@ -545,6 +574,31 @@ export default function App() {
     }
   };
 
+  const handleDropCatToy = () => {
+    setCatToySignal((s) => s + 1);
+    if (settings.soundEffects) {
+      audioEngine.playFeedPop();
+    }
+  };
+
+  const handleAddCat = () => {
+    if (catsCount >= ENVIRONMENT_LIMITS.kattencafe) {
+      showNotice(`Het kattencafé zit al vol (${ENVIRONMENT_LIMITS.kattencafe} katten).`);
+      return;
+    }
+    const next = catsCount + 1;
+    const slot = CAT_SLOTS[next - 1];
+    setCatsCount(next);
+    showNotice(
+      next >= ENVIRONMENT_LIMITS.kattencafe
+        ? `Alle ${ENVIRONMENT_LIMITS.kattencafe} katten liggen nu in het kattencafé!`
+        : `${slot?.name ?? 'Een nieuwe kat'} is binnengewandeld in het kattencafé!`
+    );
+    if (settings.soundEffects) {
+      audioEngine.playNewCreatureChime();
+    }
+  };
+
   const handleResetEnvironment = () => {
     setQuietStreakSeconds(0);
     setStats((prev) => ({ ...prev, creaturesEarned: 0, pearlsCollected: 0 }));
@@ -555,6 +609,9 @@ export default function App() {
     } else if (activeEnvironment === 'betoverd-bos') {
       setForestAnimalsCount(1);
       showNotice('Het betoverde bos begint weer met 1 bosdier.');
+    } else if (activeEnvironment === 'kattencafe') {
+      setCatsCount(1);
+      showNotice('Het kattencafé begint weer met 1 kat.');
     } else {
       setBuiltInCount(settings.startingFishCount);
       setResetSignal((s) => s + 1);
@@ -596,14 +653,14 @@ export default function App() {
   const nextRewardProgress = Math.min(1, quietStreakSeconds / settings.rewardIntervalSeconds);
 
   const stageBgClass =
-    activeEnvironment === 'pakjeshuis'
+    activeEnvironment === 'pakjeshuis' || activeEnvironment === 'kattencafe'
       ? 'bg-amber-950'
       : activeEnvironment === 'betoverd-bos'
       ? 'bg-emerald-950'
       : 'bg-sky-900';
 
   const stageFullscreenBgClass =
-    activeEnvironment === 'pakjeshuis'
+    activeEnvironment === 'pakjeshuis' || activeEnvironment === 'kattencafe'
       ? 'bg-amber-950'
       : activeEnvironment === 'betoverd-bos'
       ? 'bg-emerald-950'
@@ -787,6 +844,18 @@ export default function App() {
                 />
               )}
 
+              {activeEnvironment === 'kattencafe' && (
+                <CatCafeCanvas
+                  noiseStatus={noiseStatus}
+                  catsCount={catsCount}
+                  isSessionComplete={isSessionComplete}
+                  toySignal={catToySignal}
+                  onToyDropped={() => {
+                    if (settings.soundEffects) audioEngine.playFeedPop();
+                  }}
+                />
+              )}
+
               {activeEnvironment === 'aquarium' && (
                 <AquariumCanvas
                   noiseLevel={effectiveNoiseLevel}
@@ -828,6 +897,8 @@ export default function App() {
                           ? 'De kerstman schrikt en kan niet doorwerken — maak het weer stil'
                           : activeEnvironment === 'betoverd-bos'
                           ? 'De bosdieren vluchten weg en de beer wordt wakker — maak het weer stil'
+                          : activeEnvironment === 'kattencafe'
+                          ? 'De katten schrikken weg en Chef Snor wordt mopperig — maak het weer stil'
                           : 'De vissen schrikken en verstoppen zich — maak het weer stil'}
                       </div>
                     </div>
@@ -848,6 +919,8 @@ export default function App() {
                           ? '— werk iets zachter, de kerstman luistert mee'
                           : activeEnvironment === 'betoverd-bos'
                           ? '— werk iets zachter, de bosdieren luisteren gespannen'
+                          : activeEnvironment === 'kattencafe'
+                          ? '— werk iets zachter, de katten spitsen hun oren'
                           : '— werk iets zachter, anders schrikken de vissen'}
                       </span>
                     </div>
@@ -887,6 +960,8 @@ export default function App() {
                     ? 'De kerstman pakt pakjes in, loopt naar het scherm en kijkt om het hoekje'
                     : activeEnvironment === 'betoverd-bos'
                     ? 'Tik op de open plek om eikels en besjes te strooien voor de bosdieren'
+                    : activeEnvironment === 'kattencafe'
+                    ? 'Tik op de vloer om een bolletje wol te gooien voor de katten'
                     : 'Tik in het water om de vissen te voeren'}
                 </div>
               )}
@@ -961,6 +1036,29 @@ export default function App() {
                     </>
                   )}
 
+                  {activeEnvironment === 'kattencafe' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleDropCatToy}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <Sparkles className="w-4 h-4 text-amber-300" />
+                        Bol wol
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddCat}
+                        disabled={isEnvironmentFull}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <Cat className="w-4 h-4 text-amber-300" />
+                        {isEnvironmentFull ? 'Vol' : '+ Kat'}
+                      </button>
+                    </>
+                  )}
+
                   {activeEnvironment === 'aquarium' && (
                     <>
                       <button
@@ -1015,6 +1113,8 @@ export default function App() {
                               ? 'De werktijd is voorbij en alle pakjes liggen klaar.'
                               : activeEnvironment === 'betoverd-bos'
                               ? 'De werktijd is voorbij en het betoverde bos straalt.'
+                              : activeEnvironment === 'kattencafe'
+                              ? 'De werktijd is voorbij en alle katten spinnen tevreden.'
                               : 'De werktijd is voorbij en de schatkist is open.'}
                           </p>
                         </div>
@@ -1099,6 +1199,7 @@ export default function App() {
               pearlsCollected={stats.pearlsCollected}
               giftsCount={giftsCount}
               forestAnimalsCount={forestAnimalsCount}
+              catsCount={catsCount}
               maxEnvironmentItems={maxEnvCount}
               isEnvironmentFull={isEnvironmentFull}
               nextRewardProgress={nextRewardProgress}
@@ -1115,6 +1216,8 @@ export default function App() {
               onAddGift={handleAddGift}
               onFeedForest={handleFeedForest}
               onAddForestAnimal={handleAddForestAnimal}
+              onDropCatToy={handleDropCatToy}
+              onAddCat={handleAddCat}
               settings={settings}
               onUpdateSettings={handleUpdateSettings}
             />
