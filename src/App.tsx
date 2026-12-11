@@ -197,14 +197,23 @@ export default function App() {
     };
   }, [envMenuOpen]);
 
-  // Ambient underwater audio lifecycle (only active in Aquarium mode)
+  const activeTheme =
+    activeEnvironment === 'pakjeshuis'
+      ? settings.santaTheme
+      : activeEnvironment === 'betoverd-bos'
+      ? settings.forestTheme
+      : activeEnvironment === 'kattencafe'
+      ? settings.catCafeTheme
+      : settings.waterTheme;
+
+  // Ambient soundscape lifecycle adapted to every environment and its selected theme
   useEffect(() => {
-    if (settings.ambientSound && activeEnvironment === 'aquarium') {
-      audioEngine.startAmbient(settings.ambientVolume);
+    if (settings.ambientSound) {
+      audioEngine.startAmbient(settings.ambientVolume, activeEnvironment, activeTheme);
     } else {
       audioEngine.stopAmbient();
     }
-  }, [settings.ambientSound, settings.ambientVolume, activeEnvironment]);
+  }, [settings.ambientSound, settings.ambientVolume, activeEnvironment, activeTheme]);
 
   useEffect(() => {
     return () => {
@@ -325,7 +334,7 @@ export default function App() {
                 return updated;
               });
               if (settings.soundEffects) {
-                audioEngine.playNewCreatureChime();
+                audioEngine.playForestArriveChime();
               }
             } else if (activeEnvironment === 'kattencafe') {
               setCatsCount((c) => {
@@ -340,7 +349,7 @@ export default function App() {
                 return updated;
               });
               if (settings.soundEffects) {
-                audioEngine.playNewCreatureChime();
+                audioEngine.playCatArriveChime();
               }
             } else {
               setSpawnSignal((s) => s + 1);
@@ -557,7 +566,7 @@ export default function App() {
   const handleFeedForest = () => {
     setForestFeedSignal((s) => s + 1);
     if (settings.soundEffects) {
-      audioEngine.playFeedPop();
+      audioEngine.playForestTreatSound();
     }
   };
 
@@ -575,14 +584,14 @@ export default function App() {
         : `${slot?.label ?? 'Bosdier'} is aangekomen in het bos!`
     );
     if (settings.soundEffects) {
-      audioEngine.playNewCreatureChime();
+      audioEngine.playForestArriveChime();
     }
   };
 
   const handleDropCatToy = () => {
     setCatToySignal((s) => s + 1);
     if (settings.soundEffects) {
-      audioEngine.playFeedPop();
+      audioEngine.playCatToySound();
     }
   };
 
@@ -600,7 +609,7 @@ export default function App() {
         : `${slot?.name ?? 'Een nieuwe kat'} is binnengewandeld in het kattencafé!`
     );
     if (settings.soundEffects) {
-      audioEngine.playNewCreatureChime();
+      audioEngine.playCatArriveChime();
     }
   };
 
@@ -631,7 +640,16 @@ export default function App() {
   const handleAddCustomCreature = (creature: CustomCreature) => {
     setCustomCreatures((prev) => [creature, ...prev]);
     if (settings.soundEffects) {
-      audioEngine.playNewCreatureChime();
+      const targetEnv = creature.environment || activeEnvironment;
+      if (targetEnv === 'pakjeshuis') {
+        audioEngine.playGiftWrappedChime();
+      } else if (targetEnv === 'betoverd-bos') {
+        audioEngine.playForestArriveChime();
+      } else if (targetEnv === 'kattencafe') {
+        audioEngine.playCatArriveChime();
+      } else {
+        audioEngine.playNewCreatureChime();
+      }
     }
   };
 
@@ -849,6 +867,7 @@ export default function App() {
                   isSessionComplete={isSessionComplete}
                   approachSignal={santaApproachSignal}
                   peekSignal={santaPeekSignal}
+                  theme={settings.santaTheme}
                   customCreatures={santaCustomCreatures}
                   showStudentNames={settings.showStudentNames}
                   onNoseBump={() => {
@@ -864,10 +883,11 @@ export default function App() {
                   animalsCount={forestAnimalsCount}
                   isSessionComplete={isSessionComplete}
                   feedSignal={forestFeedSignal}
+                  theme={settings.forestTheme}
                   customCreatures={forestCustomCreatures}
                   showStudentNames={settings.showStudentNames}
                   onAnimalFed={() => {
-                    if (settings.soundEffects) audioEngine.playFeedPop();
+                    if (settings.soundEffects) audioEngine.playForestTreatSound();
                   }}
                 />
               )}
@@ -878,10 +898,11 @@ export default function App() {
                   catsCount={catsCount}
                   isSessionComplete={isSessionComplete}
                   toySignal={catToySignal}
+                  theme={settings.catCafeTheme}
                   customCreatures={catCafeCustomCreatures}
                   showStudentNames={settings.showStudentNames}
                   onToyDropped={() => {
-                    if (settings.soundEffects) audioEngine.playFeedPop();
+                    if (settings.soundEffects) audioEngine.playCatToySound();
                   }}
                 />
               )}

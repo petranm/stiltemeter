@@ -7,7 +7,7 @@ import catBlackUrl from '../assets/images/sprite_cat_black_1796994356736.jpg';
 import catGreyUrl from '../assets/images/sprite_cat_grey_1796994357729.jpg';
 import catBossUrl from '../assets/images/sprite_cat_boss_1796994319338.jpg';
 import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
-import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { CatCafeTheme, CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
 import {
   getStageRect,
   loadCartoonSprite,
@@ -35,6 +35,7 @@ interface CatCafeCanvasProps {
   catsCount: number;
   isSessionComplete: boolean;
   toySignal: number;
+  theme?: CatCafeTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
   onToyDropped?: () => void;
@@ -146,6 +147,14 @@ interface DustMote {
   phase: number;
 }
 
+interface WindowRaindrop {
+  u: number; // 0..1 within window bounds
+  v: number;
+  vy: number;
+  len: number;
+  alpha: number;
+}
+
 const YARN_COLORS = [
   { color: '#EF4444', shade: '#B91C1C' },
   { color: '#38BDF8', shade: '#0284C7' },
@@ -159,6 +168,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   catsCount,
   isSessionComplete,
   toySignal,
+  theme = 'ochtendlicht',
   customCreatures = [],
   showStudentNames = true,
   onToyDropped,
@@ -175,6 +185,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
     noiseStatus,
     catsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onToyDropped,
@@ -183,6 +194,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
     noiseStatus,
     catsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onToyDropped,
@@ -192,6 +204,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   const yarnsRef = useRef<YarnBall[]>([]);
   const particlesRef = useRef<FloatingParticle[]>([]);
   const motesRef = useRef<DustMote[]>([]);
+  const raindropsRef = useRef<WindowRaindrop[]>([]);
 
   // Preload custom student drawings for Kattencafé
   useEffect(() => {
@@ -339,6 +352,19 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       }
     }
 
+    // Seed subtle raindrops for the Regenmiddag arched window theme
+    if (raindropsRef.current.length === 0) {
+      for (let i = 0; i < 38; i++) {
+        raindropsRef.current.push({
+          u: Math.random(),
+          v: Math.random(),
+          vy: 0.48 + Math.random() * 0.42,
+          len: 9 + Math.random() * 11,
+          alpha: 0.35 + Math.random() * 0.38,
+        });
+      }
+    }
+
     let rafId = 0;
     let lastTime = performance.now();
     let stormBlend = 0;
@@ -353,7 +379,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       const t = now * 0.001;
 
       const { w, h } = sizeRef.current;
-      const { noiseStatus: status, isSessionComplete: done } = propsRef.current;
+      const { noiseStatus: status, isSessionComplete: done, theme: activeTheme } = propsRef.current;
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const motionScale = prefersReducedMotion ? 0.25 : 1;
 
@@ -380,30 +406,123 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       const sx = (u: number) => stageRect.dx + u * stageRect.drawW;
       const sy = (v: number) => stageRect.dy + v * stageRect.drawH;
 
-      // 2. Warm Morning Sunbeams streaming through the arched window
-      const sunAlpha = Math.max(0.08, 1 - stormBlend * 0.85 - warnBlend * 0.3);
-      ctx.save();
-      ctx.globalAlpha = sunAlpha;
-      const beams = [
-        { x0: 0.36, x1: 0.44, bx0: 0.28, bx1: 0.50 },
-        { x0: 0.47, x1: 0.56, bx0: 0.44, bx1: 0.67 },
-      ];
-      beams.forEach((b, idx) => {
-        const sway = Math.sin(t * 0.35 * motionScale + idx * 1.4) * 14;
-        const grad = ctx.createLinearGradient(sx(b.x0), sy(0.1), sx(b.bx1), sy(0.92));
-        grad.addColorStop(0, 'rgba(255, 248, 220, 0.22)');
-        grad.addColorStop(0.65, 'rgba(254, 240, 199, 0.09)');
-        grad.addColorStop(1, 'rgba(254, 240, 199, 0)');
-        ctx.fillStyle = grad;
+      // 2. Theme-Adaptive Window Lighting & Weather (Ochtendlicht / Regenmiddag / Avondgloed)
+      if (activeTheme === 'regenmiddag') {
+        // Cool cozy slate-blue rainy afternoon room wash
+        const rainWash = ctx.createLinearGradient(0, 0, 0, h);
+        rainWash.addColorStop(0, 'rgba(30, 58, 95, 0.30)');
+        rainWash.addColorStop(1, 'rgba(30, 41, 59, 0.22)');
+        ctx.fillStyle = rainWash;
+        ctx.fillRect(0, 0, w, h);
+
+        // Animated translucent raindrops sliding diagonally across the arched café window
+        const wx = sx(0.355);
+        const wy = sy(0.085);
+        const ww = stageRect.drawW * 0.245;
+        const wh = stageRect.drawH * 0.455;
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(sx(b.x0) + sway * 0.3, sy(0.12));
-        ctx.lineTo(sx(b.x1) + sway * 0.3, sy(0.12));
-        ctx.lineTo(sx(b.bx1) + sway, sy(0.94));
-        ctx.lineTo(sx(b.bx0) + sway, sy(0.94));
+        ctx.roundRect(wx, wy, ww, wh, [ww * 0.46, ww * 0.46, 6, 6]);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(51, 84, 122, 0.26)';
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        raindropsRef.current.forEach((rd) => {
+          rd.v += rd.vy * dt * motionScale;
+          rd.u -= rd.vy * 0.14 * dt * motionScale;
+          if (rd.v > 1.08) {
+            rd.v = -0.08;
+            rd.u = Math.random();
+          }
+          if (rd.u < -0.05) rd.u = 1.05;
+          const rx = wx + rd.u * ww;
+          const ry = wy + rd.v * wh;
+          ctx.globalAlpha = rd.alpha * (1 - stormBlend * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - rd.len * 0.18, ry + rd.len);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Soft cool overcast window glow
+        const overcastAlpha = Math.max(0.06, (1 - stormBlend * 0.8) * 0.7);
+        ctx.save();
+        ctx.globalAlpha = overcastAlpha;
+        const overcastGrad = ctx.createLinearGradient(sx(0.47), sy(0.12), sx(0.47), sy(0.88));
+        overcastGrad.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+        overcastGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = overcastGrad;
+        ctx.beginPath();
+        ctx.moveTo(sx(0.36), sy(0.14));
+        ctx.lineTo(sx(0.58), sy(0.14));
+        ctx.lineTo(sx(0.66), sy(0.92));
+        ctx.lineTo(sx(0.28), sy(0.92));
         ctx.closePath();
         ctx.fill();
-      });
-      ctx.restore();
+        ctx.restore();
+      } else if (activeTheme === 'avondgloed') {
+        // Cozy golden-amber twilight interior with dusk indigo visible outside the arched window
+        const wx = sx(0.355);
+        const wy = sy(0.085);
+        const ww = stageRect.drawW * 0.245;
+        const wh = stageRect.drawH * 0.455;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(wx, wy, ww, wh, [ww * 0.46, ww * 0.46, 6, 6]);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(23, 37, 84, 0.44)';
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.restore();
+
+        const duskGrad = ctx.createLinearGradient(0, 0, 0, h);
+        duskGrad.addColorStop(0, 'rgba(124, 45, 18, 0.26)');
+        duskGrad.addColorStop(1, 'rgba(69, 26, 3, 0.24)');
+        ctx.fillStyle = duskGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Warm glowing café lamp halo radiating through the evening room
+        const lampHalo = ctx.createRadialGradient(
+          sx(0.55),
+          sy(0.38),
+          stageRect.drawH * 0.05,
+          sx(0.52),
+          sy(0.52),
+          stageRect.drawW * 0.58
+        );
+        lampHalo.addColorStop(0, `rgba(253, 224, 130, ${0.24 * (1 - stormBlend * 0.7)})`);
+        lampHalo.addColorStop(0.55, `rgba(245, 158, 11, ${0.10 * (1 - stormBlend * 0.7)})`);
+        lampHalo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = lampHalo;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        // Default Ochtendlicht: Warm Morning Sunbeams streaming through the arched window
+        const sunAlpha = Math.max(0.08, 1 - stormBlend * 0.85 - warnBlend * 0.3);
+        ctx.save();
+        ctx.globalAlpha = sunAlpha;
+        const beams = [
+          { x0: 0.36, x1: 0.44, bx0: 0.28, bx1: 0.50 },
+          { x0: 0.47, x1: 0.56, bx0: 0.44, bx1: 0.67 },
+        ];
+        beams.forEach((b, idx) => {
+          const sway = Math.sin(t * 0.35 * motionScale + idx * 1.4) * 14;
+          const grad = ctx.createLinearGradient(sx(b.x0), sy(0.1), sx(b.bx1), sy(0.92));
+          grad.addColorStop(0, 'rgba(255, 248, 220, 0.22)');
+          grad.addColorStop(0.65, 'rgba(254, 240, 199, 0.09)');
+          grad.addColorStop(1, 'rgba(254, 240, 199, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(sx(b.x0) + sway * 0.3, sy(0.12));
+          ctx.lineTo(sx(b.x1) + sway * 0.3, sy(0.12));
+          ctx.lineTo(sx(b.bx1) + sway, sy(0.94));
+          ctx.lineTo(sx(b.bx0) + sway, sy(0.94));
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+      }
 
       // 3. Rising Cozy Teacup Steam from the Café Table Cup (u ~ 0.658, v ~ 0.595)
       steamTimer -= dt;
@@ -789,10 +908,18 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         });
       }
 
-      // 6c. Gentle warm sunlit café atmosphere glaze so all painted cats blend seamlessly with the room lighting
-      if (stormBlend < 0.5) {
-        ctx.fillStyle = `rgba(255, 232, 185, ${0.055 * (1 - stormBlend)})`;
-        ctx.fillRect(0, 0, w, h);
+      // 6c. Theme-unified café atmosphere glaze so all painted cats blend seamlessly with the room lighting
+      if (stormBlend < 0.7) {
+        if (activeTheme === 'regenmiddag') {
+          ctx.fillStyle = `rgba(30, 58, 95, ${0.14 * (1 - stormBlend * 0.7)})`;
+          ctx.fillRect(0, 0, w, h);
+        } else if (activeTheme === 'avondgloed') {
+          ctx.fillStyle = `rgba(180, 83, 9, ${0.14 * (1 - stormBlend * 0.7)})`;
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          ctx.fillStyle = `rgba(255, 232, 185, ${0.055 * (1 - stormBlend)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // 7. Floating Zzz, Purring Hearts & Teacup Steam

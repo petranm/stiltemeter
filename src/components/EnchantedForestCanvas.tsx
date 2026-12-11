@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { CustomCreature, ENVIRONMENT_LIMITS, ForestTheme, NoiseStatus } from '../types/aquarium';
 import {
   getStageRect,
   loadCartoonSprite,
@@ -56,6 +56,7 @@ interface EnchantedForestCanvasProps {
   animalsCount: number;
   isSessionComplete: boolean;
   feedSignal: number;
+  theme?: ForestTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
   onAnimalFed?: () => void;
@@ -159,6 +160,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   animalsCount,
   isSessionComplete,
   feedSignal,
+  theme = 'ochtendzon',
   customCreatures = [],
   showStudentNames = true,
   onAnimalFed,
@@ -174,6 +176,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
     noiseStatus,
     animalsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onAnimalFed,
@@ -182,6 +185,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
     noiseStatus,
     animalsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onAnimalFed,
@@ -342,7 +346,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       const t = now * 0.001;
 
       const { w, h } = sizeRef.current;
-      const { noiseStatus: status, isSessionComplete: done } = propsRef.current;
+      const { noiseStatus: status, isSessionComplete: done, theme: activeTheme } = propsRef.current;
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const motionScale = prefersReducedMotion ? 0.3 : 1;
 
@@ -373,7 +377,24 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       const sx = (u: number) => stageRect.dx + u * stageRect.drawW;
       const sy = (v: number) => stageRect.dy + v * stageRect.drawH;
 
-      // 2. Live Golden Sunbeams & Sparkling Brook Glints
+      // 1b. Forest Theme Backdrop Mood Wash (Herfstgoud / Maanlicht)
+      if (activeTheme === 'herfstgoud') {
+        const autumnGrad = ctx.createLinearGradient(0, 0, 0, h);
+        autumnGrad.addColorStop(0, 'rgba(217, 119, 6, 0.24)');
+        autumnGrad.addColorStop(0.6, 'rgba(194, 65, 12, 0.16)');
+        autumnGrad.addColorStop(1, 'rgba(146, 64, 14, 0.18)');
+        ctx.fillStyle = autumnGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (activeTheme === 'maanlicht') {
+        const nightGrad = ctx.createLinearGradient(0, 0, 0, h);
+        nightGrad.addColorStop(0, 'rgba(15, 23, 66, 0.48)');
+        nightGrad.addColorStop(0.55, 'rgba(23, 37, 84, 0.40)');
+        nightGrad.addColorStop(1, 'rgba(15, 23, 42, 0.46)');
+        ctx.fillStyle = nightGrad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Live Sunbeams / Moonbeams, Sparkling Brook Glints & Fireflies
       drawForestAtmosphere(
         ctx,
         w,
@@ -383,7 +404,8 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         motesRef.current,
         dt * motionScale,
         stormBlend,
-        done
+        done,
+        activeTheme
       );
 
       // 3. Sleepy Grumpy Bear peeking from behind the giant oak trunk on Te luid!
@@ -684,21 +706,35 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         });
       }
 
-      // 5c. Warm dappled forest clearing glaze uniting all painted animals with the golden sunlight
-      if (stormBlend < 0.5) {
-        ctx.fillStyle = `rgba(254, 243, 199, ${0.045 * (1 - stormBlend)})`;
-        ctx.fillRect(0, 0, w, h);
+      // 5c. Theme-aware forest clearing glaze uniting all painted animals seamlessly with the canopy lighting
+      if (stormBlend < 0.7) {
+        if (activeTheme === 'herfstgoud') {
+          ctx.fillStyle = `rgba(251, 146, 60, ${0.11 * (1 - stormBlend * 0.7)})`;
+          ctx.fillRect(0, 0, w, h);
+        } else if (activeTheme === 'maanlicht') {
+          ctx.fillStyle = `rgba(30, 58, 138, ${0.18 * (1 - stormBlend * 0.6)})`;
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          ctx.fillStyle = `rgba(254, 243, 199, ${0.045 * (1 - stormBlend)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
-      // 6. Rustling Wind-Blown Leaves (gentle occasional leaf when Stil, sudden gust when Te luid!)
-      const leafChance = status === 'te-luid' ? 0.35 : 0.015;
-      if (leavesRef.current.length < (status === 'te-luid' ? 32 : 8) && Math.random() < leafChance * motionScale) {
-        const leafColors = ['#65A30D', '#CA8A04', '#EA580C', '#16A34A', '#D97706'];
+      // 6. Rustling Wind-Blown Leaves (extra golden autumn leaves in Herfstgoud, sudden gust when Te luid!)
+      const isAutumn = activeTheme === 'herfstgoud';
+      const leafChance = status === 'te-luid' ? 0.35 : isAutumn ? 0.065 : 0.015;
+      const maxLeaves = status === 'te-luid' ? 32 : isAutumn ? 18 : 8;
+      if (leavesRef.current.length < maxLeaves && Math.random() < leafChance * motionScale) {
+        const leafColors = isAutumn
+          ? ['#EA580C', '#D97706', '#F59E0B', '#B91C1C', '#CA8A04']
+          : activeTheme === 'maanlicht'
+            ? ['#1E3A8A', '#0F766E', '#334155', '#166534']
+            : ['#65A30D', '#CA8A04', '#EA580C', '#16A34A', '#D97706'];
         leavesRef.current.push({
           x: status === 'te-luid' ? -20 : Math.random() * w,
-          y: Math.random() * h * 0.55,
-          vx: status === 'te-luid' ? 240 + Math.random() * 140 : 28 + Math.random() * 25,
-          vy: status === 'te-luid' ? 35 + Math.random() * 45 : 22 + Math.random() * 22,
+          y: status === 'te-luid' ? Math.random() * h * 0.55 : -12,
+          vx: status === 'te-luid' ? 240 + Math.random() * 140 : 18 + Math.random() * 24,
+          vy: status === 'te-luid' ? 35 + Math.random() * 45 : 22 + Math.random() * 24,
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 6,
           color: leafColors[Math.floor(Math.random() * leafColors.length)],
@@ -823,17 +859,31 @@ function drawForestAtmosphere(
   motes: DustMote[],
   dt: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  theme: ForestTheme
 ) {
-  // Warm golden sunbeams slanting from upper-right canopy
+  // Light shafts slanting from upper-right canopy (golden sun, rich autumn sun, or cool moonlight)
   const sunAlpha = Math.max(0.08, (done ? 1.25 : 1) * (1 - stormBlend * 0.85));
+  const beamColor =
+    theme === 'maanlicht'
+      ? 'rgba(186, 230, 253, 0.17)'
+      : theme === 'herfstgoud'
+        ? 'rgba(253, 186, 116, 0.25)'
+        : 'rgba(254, 243, 199, 0.22)';
+  const beamFade =
+    theme === 'maanlicht'
+      ? 'rgba(186, 230, 253, 0)'
+      : theme === 'herfstgoud'
+        ? 'rgba(253, 186, 116, 0)'
+        : 'rgba(254, 243, 199, 0)';
+
   ctx.save();
   ctx.globalAlpha = sunAlpha;
   for (let i = 0; i < 4; i++) {
     const startX = w * (0.52 + i * 0.1) + Math.sin(t * 0.4 + i) * 18;
     const beamGrad = ctx.createLinearGradient(startX, 0, startX - 180, h * 0.85);
-    beamGrad.addColorStop(0, 'rgba(254, 243, 199, 0.22)');
-    beamGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    beamGrad.addColorStop(0, beamColor);
+    beamGrad.addColorStop(1, beamFade);
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(startX - 24, 0);
@@ -847,7 +897,12 @@ function drawForestAtmosphere(
 
   // Gentle sparkling water glints along the painted forest brook on lower-right
   ctx.save();
-  ctx.strokeStyle = `rgba(255, 255, 255, ${0.5 * (1 - stormBlend * 0.6)})`;
+  ctx.strokeStyle =
+    theme === 'maanlicht'
+      ? `rgba(191, 219, 254, ${0.58 * (1 - stormBlend * 0.6)})`
+      : theme === 'herfstgoud'
+        ? `rgba(254, 215, 170, ${0.52 * (1 - stormBlend * 0.6)})`
+        : `rgba(255, 255, 255, ${0.5 * (1 - stormBlend * 0.6)})`;
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   const brookPoints = [
@@ -868,7 +923,7 @@ function drawForestAtmosphere(
   });
   ctx.restore();
 
-  // Floating golden forest pollen/firefly motes
+  // Floating sunlit pollen or glowing twilight fireflies in Maanlicht!
   ctx.save();
   for (let i = 0; i < motes.length; i++) {
     const m = motes[i];
@@ -880,11 +935,34 @@ function drawForestAtmosphere(
     }
     if (m.x < 0) m.x = 1;
     if (m.x > 1) m.x = 0;
-    const glow = m.alpha * (0.5 + 0.5 * Math.sin(t * 2.5 + m.phase)) * (1 - stormBlend * 0.8);
-    ctx.fillStyle = `rgba(254, 240, 138, ${glow})`;
-    ctx.beginPath();
-    ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
-    ctx.fill();
+    const pulse = 0.45 + 0.55 * Math.sin(t * (theme === 'maanlicht' ? 3.2 : 2.5) + m.phase);
+    const glow = m.alpha * pulse * (1 - stormBlend * 0.8);
+    const mx = m.x * w;
+    const my = m.y * h;
+
+    if (theme === 'maanlicht') {
+      const halo = ctx.createRadialGradient(mx, my, 0, mx, my, m.r * 4.5);
+      halo.addColorStop(0, `rgba(217, 249, 157, ${Math.min(0.95, glow * 1.45)})`);
+      halo.addColorStop(0.45, `rgba(163, 230, 53, ${glow * 0.55})`);
+      halo.addColorStop(1, 'rgba(163, 230, 53, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `rgba(254, 249, 195, ${Math.min(1, glow * 1.6)})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle =
+        theme === 'herfstgoud'
+          ? `rgba(253, 186, 116, ${glow})`
+          : `rgba(254, 240, 138, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }

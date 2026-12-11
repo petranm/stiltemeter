@@ -72,6 +72,12 @@ export interface CustomCreature {
   placement?: CustomPlacement;
 }
 
+export type WaterTheme = 'tropisch' | 'diepzee' | 'zonsondergang';
+export type SantaTheme = 'haardvuur' | 'winternacht' | 'kaarslicht';
+export type ForestTheme = 'ochtendzon' | 'herfstgoud' | 'maanlicht';
+export type CatCafeTheme = 'ochtendlicht' | 'regenmiddag' | 'avondgloed';
+export type EnvironmentTheme = WaterTheme | SantaTheme | ForestTheme | CatCafeTheme;
+
 export interface AquariumSettings {
   /** Noise threshold from 15 to 90 (lower = stricter classroom silence) */
   threshold: number;
@@ -83,7 +89,7 @@ export interface AquariumSettings {
   enableSharkWarning: boolean;
   /** Show pupil names beneath custom uploaded/drawn creatures */
   showStudentNames: boolean;
-  /** Ambient underwater sound enabled */
+  /** Ambient environment soundscape enabled */
   ambientSound: boolean;
   /** Ambient sound volume 0..1 */
   ambientVolume: number;
@@ -92,7 +98,13 @@ export interface AquariumSettings {
   /** Initial built-in fish count */
   startingFishCount: number;
   /** Ocean lighting theme */
-  waterTheme: 'tropisch' | 'diepzee' | 'zonsondergang';
+  waterTheme: WaterTheme;
+  /** Santa workshop lighting & winter mood theme */
+  santaTheme: SantaTheme;
+  /** Enchanted forest time-of-day / season theme */
+  forestTheme: ForestTheme;
+  /** Cat café lighting & weather theme */
+  catCafeTheme: CatCafeTheme;
 }
 
 export const DEFAULT_SETTINGS: AquariumSettings = {
@@ -106,6 +118,9 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   soundEffects: true,
   startingFishCount: 1,
   waterTheme: 'tropisch',
+  santaTheme: 'haardvuur',
+  forestTheme: 'ochtendzon',
+  catCafeTheme: 'ochtendlicht',
 };
 
 export interface SessionStats {

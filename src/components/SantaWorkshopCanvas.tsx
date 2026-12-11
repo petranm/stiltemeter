@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
+import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus, SantaTheme } from '../types/aquarium';
 import {
   getStageRect,
   loadCartoonSprite,
@@ -162,6 +162,7 @@ interface SantaWorkshopCanvasProps {
   isSessionComplete: boolean;
   approachSignal: number;
   peekSignal: number;
+  theme?: SantaTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
   onNoseBump?: () => void;
@@ -277,6 +278,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
   isSessionComplete,
   approachSignal,
   peekSignal,
+  theme = 'haardvuur',
   customCreatures = [],
   showStudentNames = true,
   onNoseBump,
@@ -293,6 +295,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     noiseStatus,
     giftsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onNoseBump,
@@ -302,6 +305,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     noiseStatus,
     giftsCount,
     isSessionComplete,
+    theme,
     customCreatures,
     showStudentNames,
     onNoseBump,
@@ -596,6 +600,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         noiseStatus: status,
         giftsCount: progressSteps,
         isSessionComplete: done,
+        theme: activeTheme,
         customCreatures: studentItems,
         showStudentNames: showNames,
         onNoseBump: fireNoseBump,
@@ -639,9 +644,24 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         ctx.fillRect(0, 0, w, h);
       }
 
+      // 1b. Subtle background theme mood wash (Winternacht / Kaarslicht)
+      if (activeTheme === 'winternacht') {
+        const nightGrad = ctx.createLinearGradient(0, 0, 0, h);
+        nightGrad.addColorStop(0, 'rgba(15, 29, 68, 0.34)');
+        nightGrad.addColorStop(1, 'rgba(12, 22, 52, 0.24)');
+        ctx.fillStyle = nightGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (activeTheme === 'kaarslicht') {
+        const candleBg = ctx.createLinearGradient(0, 0, 0, h);
+        candleBg.addColorStop(0, 'rgba(120, 48, 12, 0.22)');
+        candleBg.addColorStop(1, 'rgba(168, 72, 14, 0.16)');
+        ctx.fillStyle = candleBg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
       const sprites = spritesRef.current;
 
-      // 2. Live Falling Snow outside the Moonlit Window + Progressive Fireplace Flames & Warm Room Glow!
+      // 2. Live Falling Snow outside the Moonlit Window + Progressive Fireplace Flames & Theme Room Glow!
       drawWorkshopAtmosphereAndFire(
         ctx,
         w,
@@ -653,7 +673,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         fireAnim,
         coziness,
         stormBlend,
-        done
+        done,
+        activeTheme
       );
 
       // 3. Background & Wall-Mounted Painted Cozy Additions (Shelves, Mantelpiece, Workbench)
@@ -1039,22 +1060,46 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         ctx.restore();
       }
 
-      // 14. Warm Cozy Golden Atmosphere Wash (unifies every painted sprite seamlessly into the firelit room!)
-      if (coziness > 0.01 && stormBlend < 0.85) {
-        const warmAlpha = (0.04 + coziness * 0.075) * (1 - stormBlend * 0.8);
-        const warmGrad = ctx.createRadialGradient(
-          rect.dx + rect.drawW * 0.88,
-          rect.dy + rect.drawH * 0.72,
-          rect.drawH * 0.08,
-          rect.dx + rect.drawW * 0.5,
-          rect.dy + rect.drawH * 0.55,
-          rect.drawW * 0.85
-        );
-        warmGrad.addColorStop(0, `rgba(255, 196, 110, ${warmAlpha * 1.45})`);
-        warmGrad.addColorStop(0.55, `rgba(251, 176, 82, ${warmAlpha * 0.65})`);
-        warmGrad.addColorStop(1, `rgba(245, 158, 11, ${warmAlpha * 0.18})`);
-        ctx.fillStyle = warmGrad;
-        ctx.fillRect(0, 0, w, h);
+      // 14. Theme-Unified Cozy Atmosphere Wash (unifies every painted sprite seamlessly into the room lighting!)
+      if (stormBlend < 0.85) {
+        if (activeTheme === 'winternacht') {
+          const moonTint = ctx.createLinearGradient(0, 0, w, h);
+          moonTint.addColorStop(0, `rgba(30, 58, 138, ${0.18 * (1 - stormBlend * 0.7)})`);
+          moonTint.addColorStop(0.55, `rgba(191, 219, 254, ${0.07 * (1 - stormBlend * 0.7)})`);
+          moonTint.addColorStop(1, `rgba(15, 23, 42, ${0.18 * (1 - stormBlend * 0.7)})`);
+          ctx.fillStyle = moonTint;
+          ctx.fillRect(0, 0, w, h);
+        } else if (activeTheme === 'kaarslicht') {
+          const flickerGlow = 0.92 + Math.sin(t * 7.5) * 0.06 + Math.cos(t * 11.3) * 0.04;
+          const candleGrad = ctx.createRadialGradient(
+            rect.dx + rect.drawW * 0.56,
+            rect.dy + rect.drawH * 0.54,
+            rect.drawH * 0.06,
+            rect.dx + rect.drawW * 0.52,
+            rect.dy + rect.drawH * 0.56,
+            rect.drawW * 0.78
+          );
+          candleGrad.addColorStop(0, `rgba(255, 212, 120, ${0.20 * flickerGlow * (1 - stormBlend * 0.7)})`);
+          candleGrad.addColorStop(0.5, `rgba(217, 119, 6, ${0.12 * flickerGlow * (1 - stormBlend * 0.7)})`);
+          candleGrad.addColorStop(1, `rgba(69, 26, 3, ${0.24 * (1 - stormBlend * 0.7)})`);
+          ctx.fillStyle = candleGrad;
+          ctx.fillRect(0, 0, w, h);
+        } else if (coziness > 0.01) {
+          const warmAlpha = (0.04 + coziness * 0.075) * (1 - stormBlend * 0.8);
+          const warmGrad = ctx.createRadialGradient(
+            rect.dx + rect.drawW * 0.88,
+            rect.dy + rect.drawH * 0.72,
+            rect.drawH * 0.08,
+            rect.dx + rect.drawW * 0.5,
+            rect.dy + rect.drawH * 0.55,
+            rect.drawW * 0.85
+          );
+          warmGrad.addColorStop(0, `rgba(255, 196, 110, ${warmAlpha * 1.45})`);
+          warmGrad.addColorStop(0.55, `rgba(251, 176, 82, ${warmAlpha * 0.65})`);
+          warmGrad.addColorStop(1, `rgba(245, 158, 11, ${warmAlpha * 0.18})`);
+          ctx.fillStyle = warmGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // 15. Sparkle Particles
@@ -1174,35 +1219,64 @@ function drawWorkshopAtmosphereAndFire(
   fireAnim: number,
   coziness: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  theme: SantaTheme
 ) {
   // 1. Live falling snow clipped cleanly inside the painted window panes
   const winX = rect.dx + rect.drawW * 0.428;
   const winY = rect.dy + rect.drawH * 0.295;
   const winW = rect.drawW * 0.145;
   const winH = rect.drawH * 0.235;
+  const snowSpeed = theme === 'winternacht' ? 1.55 : theme === 'kaarslicht' ? 0.75 : 1;
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(winX, winY, winW, winH);
   ctx.clip();
-  ctx.fillStyle = '#FFFFFF';
+  if (theme === 'winternacht') {
+    ctx.fillStyle = 'rgba(15, 35, 85, 0.36)';
+    ctx.fillRect(winX, winY, winW, winH);
+  }
+  ctx.fillStyle = theme === 'winternacht' ? '#E0F2FE' : '#FFFFFF';
   for (let i = 0; i < snow.length; i++) {
     const fl = snow[i];
-    fl.y += fl.vy * dt;
-    fl.x += (fl.vx + Math.sin(t * 1.4 + i) * 0.025) * dt;
+    fl.y += fl.vy * snowSpeed * dt;
+    fl.x += (fl.vx * snowSpeed + Math.sin(t * 1.4 + i) * 0.025) * dt;
     if (fl.y > 1.05) {
       fl.y = -0.05;
       fl.x = Math.random();
     }
     if (fl.x < 0) fl.x = 1;
     if (fl.x > 1) fl.x = 0;
-    ctx.globalAlpha = fl.alpha * 0.85;
+    ctx.globalAlpha = fl.alpha * (theme === 'winternacht' ? 0.95 : 0.85);
     ctx.beginPath();
-    ctx.arc(winX + fl.x * winW, winY + fl.y * winH, fl.r, 0, Math.PI * 2);
+    ctx.arc(winX + fl.x * winW, winY + fl.y * winH, fl.r * (theme === 'winternacht' ? 1.15 : 1), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
+
+  // 1b. Silvery-blue moonlight shaft pouring through the snowy window in Winternacht theme
+  if (theme === 'winternacht' && stormBlend < 0.8) {
+    ctx.save();
+    const moonGrad = ctx.createLinearGradient(
+      winX + winW * 0.5,
+      winY,
+      rect.dx + rect.drawW * 0.34,
+      rect.dy + rect.drawH * 0.92
+    );
+    moonGrad.addColorStop(0, `rgba(186, 230, 253, ${0.26 * (1 - stormBlend * 0.8)})`);
+    moonGrad.addColorStop(0.55, `rgba(147, 197, 253, ${0.11 * (1 - stormBlend * 0.8)})`);
+    moonGrad.addColorStop(1, 'rgba(147, 197, 253, 0)');
+    ctx.fillStyle = moonGrad;
+    ctx.beginPath();
+    ctx.moveTo(winX, winY + winH * 0.15);
+    ctx.lineTo(winX + winW, winY + winH * 0.15);
+    ctx.lineTo(rect.dx + rect.drawW * 0.56, rect.dy + rect.drawH * 0.94);
+    ctx.lineTo(rect.dx + rect.drawW * 0.28, rect.dy + rect.drawH * 0.94);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   // 2. When Step 1 unlocks, ignite warm Hanna-Barbera painted cartoon flames right on the stacked hearth logs!
   if (fireAnim > 0.02) {

@@ -793,171 +793,240 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       </div>
 
       {/* Expandable Classroom Settings Row */}
-      {showSettings && (
-        <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
-            {/* Ocean Theme */}
-            <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-2">
-                Waterthema (Aquarium)
-              </span>
-              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
-                {(
-                  [
-                    { id: 'tropisch', label: 'Tropisch' },
-                    { id: 'diepzee', label: 'Diepzee' },
-                    { id: 'zonsondergang', label: 'Avond' },
-                  ] as const
-                ).map((theme) => (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    onClick={() => onUpdateSettings({ waterTheme: theme.id })}
-                    className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                      settings.waterTheme === theme.id
-                        ? 'bg-sky-600 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {theme.label}
-                  </button>
-                ))}
-              </div>
-              {sceneMode === 'aquarium' && (
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Verzamelde parels in de schatkist: <span className="font-mono font-semibold text-slate-700">{pearlsCollected}</span>
-                </p>
-              )}
-            </div>
+      {showSettings && (() => {
+        const themeConfig = isSanta
+          ? {
+              heading: 'Sfeerthema (Pakjeshuis)',
+              activeId: settings.santaTheme,
+              activeBtnClass: 'bg-red-600 text-white',
+              soundLabel: 'Haardvuur',
+              volumeLabel: 'Volume haardvuur',
+              soundBtnActiveClass: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100/70',
+              soundIconActiveClass: 'text-red-600',
+              options: [
+                { id: 'haardvuur', label: 'Haardvuur' },
+                { id: 'winternacht', label: 'Winternacht' },
+                { id: 'kaarslicht', label: 'Kaarslicht' },
+              ] as const,
+              onSelect: (id: string) =>
+                onUpdateSettings({ santaTheme: id as AquariumSettings['santaTheme'] }),
+            }
+          : isForest
+          ? {
+              heading: 'Bosthema (Betoverd Bos)',
+              activeId: settings.forestTheme,
+              activeBtnClass: 'bg-emerald-600 text-white',
+              soundLabel: 'Bosgeluiden',
+              volumeLabel: 'Volume bosgeluiden',
+              soundBtnActiveClass: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70',
+              soundIconActiveClass: 'text-emerald-600',
+              options: [
+                { id: 'ochtendzon', label: 'Ochtendzon' },
+                { id: 'herfstgoud', label: 'Herfstgoud' },
+                { id: 'maanlicht', label: 'Maanlicht' },
+              ] as const,
+              onSelect: (id: string) =>
+                onUpdateSettings({ forestTheme: id as AquariumSettings['forestTheme'] }),
+            }
+          : isCatCafe
+          ? {
+              heading: 'Cafésfeer (Kattencafé)',
+              activeId: settings.catCafeTheme,
+              activeBtnClass: 'bg-amber-600 text-white',
+              soundLabel: 'Cafégeluid',
+              volumeLabel: 'Volume cafégeluid',
+              soundBtnActiveClass: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70',
+              soundIconActiveClass: 'text-amber-600',
+              options: [
+                { id: 'ochtendlicht', label: 'Ochtend' },
+                { id: 'regenmiddag', label: 'Regendag' },
+                { id: 'avondgloed', label: 'Avond' },
+              ] as const,
+              onSelect: (id: string) =>
+                onUpdateSettings({ catCafeTheme: id as AquariumSettings['catCafeTheme'] }),
+            }
+          : {
+              heading: 'Waterthema (Aquarium)',
+              activeId: settings.waterTheme,
+              activeBtnClass: 'bg-sky-600 text-white',
+              soundLabel: 'Zeegeluid',
+              volumeLabel: 'Volume zeegeluid',
+              soundBtnActiveClass: 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100/70',
+              soundIconActiveClass: 'text-sky-600',
+              options: [
+                { id: 'tropisch', label: 'Tropisch' },
+                { id: 'diepzee', label: 'Diepzee' },
+                { id: 'zonsondergang', label: 'Avond' },
+              ] as const,
+              onSelect: (id: string) =>
+                onUpdateSettings({ waterTheme: id as AquariumSettings['waterTheme'] }),
+            };
 
-            {/* Reward interval */}
-            <div>
-              <label
-                htmlFor="reward-interval"
-                className="block text-xs font-semibold text-slate-700 mb-2"
-              >
-                {isSanta
-                  ? 'Boom versieren na:'
-                  : isCatCafe
-                  ? 'Nieuwe kat na:'
-                  : `Nieuw ${envMeta.itemSingular} na:`}{' '}
-                <span className="font-mono tabular-nums text-slate-900">
-                  {settings.rewardIntervalSeconds} sec
+        return (
+          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+              {/* Environment Theme Selector */}
+              <div>
+                <span className="block text-xs font-semibold text-slate-700 mb-2">
+                  {themeConfig.heading}
                 </span>
-              </label>
-              <input
-                id="reward-interval"
-                type="range"
-                min={5}
-                max={180}
-                step={5}
-                value={settings.rewardIntervalSeconds}
-                onChange={(e) =>
-                  onUpdateSettings({ rewardIntervalSeconds: Number(e.target.value) })
-                }
-                className="aquarium-slider w-full"
-              />
-              {settings.ambientSound && (
-                <div className="mt-3">
-                  <label
-                    htmlFor="ambient-vol"
-                    className="block text-xs font-medium text-slate-600 mb-1"
-                  >
-                    Volume zeegeluid:{' '}
-                    <span className="font-mono tabular-nums">
-                      {Math.round(settings.ambientVolume * 100)}%
-                    </span>
-                  </label>
-                  <input
-                    id="ambient-vol"
-                    type="range"
-                    min={0.05}
-                    max={1}
-                    step={0.05}
-                    value={settings.ambientVolume}
-                    onChange={(e) =>
-                      onUpdateSettings({ ambientVolume: Number(e.target.value) })
-                    }
-                    className="aquarium-slider w-full"
-                  />
+                <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
+                  {themeConfig.options.map((theme) => (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => themeConfig.onSelect(theme.id)}
+                      className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                        themeConfig.activeId === theme.id
+                          ? themeConfig.activeBtnClass
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {theme.label}
+                    </button>
+                  ))}
                 </div>
-              )}
-            </div>
-
-            {/* Behavior toggles */}
-            <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.pauseTimerOnNoise}
-                  onChange={(e) => onUpdateSettings({ pauseTimerOnNoise: e.target.checked })}
-                  className="w-4 h-4 rounded accent-sky-600"
-                />
-                <span>Timer pauzeren bij te veel geluid</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.enableSharkWarning}
-                  onChange={(e) => onUpdateSettings({ enableSharkWarning: e.target.checked })}
-                  className="w-4 h-4 rounded accent-sky-600"
-                />
-                <span>Haai zwemt langs als het te luid is</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.showStudentNames}
-                  onChange={(e) => onUpdateSettings({ showStudentNames: e.target.checked })}
-                  className="w-4 h-4 rounded accent-sky-600"
-                />
-                <span>Toon namen van leerlingen bij eigen tekeningen</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.soundEffects}
-                  onChange={(e) => onUpdateSettings({ soundEffects: e.target.checked })}
-                  className="w-4 h-4 rounded accent-sky-600"
-                />
-                <span>Zachte bel bij beloning en eindtijd</span>
-              </label>
-            </div>
-
-            {/* Audio toggle & environment reset */}
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ ambientSound: !settings.ambientSound })}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
-                  settings.ambientSound
-                    ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100/70'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                {settings.ambientSound ? (
-                  <Volume2 className="w-4 h-4 text-sky-600" />
+                {sceneMode === 'aquarium' ? (
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    Verzamelde parels in de schatkist:{' '}
+                    <span className="font-mono font-semibold text-slate-700">{pearlsCollected}</span>
+                  </p>
                 ) : (
-                  <VolumeX className="w-4 h-4 text-slate-500" />
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    Past licht, sfeer en achtergrondgeluid aan.
+                  </p>
                 )}
-                Zeegeluid: {settings.ambientSound ? 'Aan' : 'Uit'}
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={onResetEnvironment}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50/50 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {envMeta.shortLabel} opnieuw starten
-              </button>
+              {/* Reward interval & ambient volume */}
+              <div>
+                <label
+                  htmlFor="reward-interval"
+                  className="block text-xs font-semibold text-slate-700 mb-2"
+                >
+                  {isSanta
+                    ? 'Boom versieren na:'
+                    : isCatCafe
+                    ? 'Nieuwe kat na:'
+                    : `Nieuw ${envMeta.itemSingular} na:`}{' '}
+                  <span className="font-mono tabular-nums text-slate-900">
+                    {settings.rewardIntervalSeconds} sec
+                  </span>
+                </label>
+                <input
+                  id="reward-interval"
+                  type="range"
+                  min={5}
+                  max={180}
+                  step={5}
+                  value={settings.rewardIntervalSeconds}
+                  onChange={(e) =>
+                    onUpdateSettings({ rewardIntervalSeconds: Number(e.target.value) })
+                  }
+                  className="aquarium-slider w-full"
+                />
+                {settings.ambientSound && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="ambient-vol"
+                      className="block text-xs font-medium text-slate-600 mb-1"
+                    >
+                      {themeConfig.volumeLabel}:{' '}
+                      <span className="font-mono tabular-nums">
+                        {Math.round(settings.ambientVolume * 100)}%
+                      </span>
+                    </label>
+                    <input
+                      id="ambient-vol"
+                      type="range"
+                      min={0.05}
+                      max={1}
+                      step={0.05}
+                      value={settings.ambientVolume}
+                      onChange={(e) =>
+                        onUpdateSettings({ ambientVolume: Number(e.target.value) })
+                      }
+                      className="aquarium-slider w-full"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Behavior toggles */}
+              <div className="space-y-2.5">
+                <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.pauseTimerOnNoise}
+                    onChange={(e) => onUpdateSettings({ pauseTimerOnNoise: e.target.checked })}
+                    className="w-4 h-4 rounded accent-sky-600"
+                  />
+                  <span>Timer pauzeren bij te veel geluid</span>
+                </label>
+
+                <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.enableSharkWarning}
+                    onChange={(e) => onUpdateSettings({ enableSharkWarning: e.target.checked })}
+                    className="w-4 h-4 rounded accent-sky-600"
+                  />
+                  <span>Haai zwemt langs bij te luid (Aquarium)</span>
+                </label>
+
+                <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.showStudentNames}
+                    onChange={(e) => onUpdateSettings({ showStudentNames: e.target.checked })}
+                    className="w-4 h-4 rounded accent-sky-600"
+                  />
+                  <span>Toon namen van leerlingen bij eigen tekeningen</span>
+                </label>
+
+                <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.soundEffects}
+                    onChange={(e) => onUpdateSettings({ soundEffects: e.target.checked })}
+                    className="w-4 h-4 rounded accent-sky-600"
+                  />
+                  <span>Zachte geluiden bij beloning en eindtijd</span>
+                </label>
+              </div>
+
+              {/* Audio toggle & environment reset */}
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ ambientSound: !settings.ambientSound })}
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                    settings.ambientSound
+                      ? themeConfig.soundBtnActiveClass
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {settings.ambientSound ? (
+                    <Volume2 className={`w-4 h-4 ${themeConfig.soundIconActiveClass}`} />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-slate-500" />
+                  )}
+                  {themeConfig.soundLabel}: {settings.ambientSound ? 'Aan' : 'Uit'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onResetEnvironment}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50/50 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {envMeta.shortLabel} opnieuw starten
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </section>
   );
 };
