@@ -1773,11 +1773,33 @@ function drawGrumpyBossCat(
   ctx.fill();
   ctx.stroke();
 
-  // White lower cheeks / muzzle
-  ctx.fillStyle = '#FFFFFF';
+  // 2-tone cel coat highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.beginPath();
-  ctx.ellipse(0, 14, 34, 22, 0, 0, Math.PI * 2);
+  ctx.ellipse(-34, 58, 22, 10, -0.35, 0, Math.PI * 2);
   ctx.fill();
+
+  // White lower cheeks / Tom & Jerry muzzle puffs with crisp ink contour
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.ellipse(0, 17, 22, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(-15, 13, 19, 14, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(15, 13, 19, 14, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Seamless cream-white bridge between cheek puffs
+  ctx.fillRect(-20, 6, 40, 14);
 
   // Glowing golden eyes with heavy angry cartoon brows
   [-19, 19].forEach((ex, i) => {
@@ -1827,6 +1849,16 @@ function drawGrumpyBossCat(
   ctx.beginPath();
   ctx.arc(0, 27, 11, Math.PI * 1.18, Math.PI * 1.82);
   ctx.stroke();
+
+  // Cheek whisker dots
+  ctx.fillStyle = INK;
+  [-1, 1].forEach((side) => {
+    ctx.beginPath();
+    ctx.arc(side * 16, 15, 1.5, 0, Math.PI * 2);
+    ctx.arc(side * 22, 12, 1.5, 0, Math.PI * 2);
+    ctx.arc(side * 20, 18, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
   // Long bristling whiskers
   ctx.lineWidth = 2.2;

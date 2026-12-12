@@ -1208,50 +1208,71 @@ function drawKelp(
   t: number,
   speedBoost: number
 ) {
+  const INK = '#241108';
   const baseX = stalk.xFrac * w;
   const baseY = h * 0.92;
   const segH = (stalk.heightFrac * h) / stalk.segments;
 
   ctx.save();
-  ctx.strokeStyle = stalk.color;
-  ctx.lineWidth = stalk.thickness;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(baseX, baseY);
+  ctx.lineJoin = 'round';
 
-  let prevX = baseX;
-  let prevY = baseY;
+  const points: { x: number; y: number; sway: number }[] = [{ x: baseX, y: baseY, sway: 0 }];
   for (let s = 1; s <= stalk.segments; s++) {
     const sway = Math.sin(t * 1.4 * speedBoost + stalk.phase + s * 0.55) * (s * 4.2);
-    const nx = baseX + sway;
-    const ny = baseY - s * segH;
-    const cx = (prevX + nx) / 2;
-    const cy = (prevY + ny) / 2;
-    ctx.quadraticCurveTo(prevX, prevY, cx, cy);
-
-    // Draw organic side leaves along the kelp stalk
-    if (s >= 2 && s < stalk.segments) {
-      const leafDir = s % 2 === 0 ? 1 : -1;
-      ctx.save();
-      ctx.fillStyle = stalk.color;
-      ctx.beginPath();
-      ctx.ellipse(
-        nx + leafDir * 10,
-        ny,
-        11,
-        4.5,
-        leafDir * 0.35 + sway * 0.01,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      ctx.restore();
-    }
-
-    prevX = nx;
-    prevY = ny;
+    points.push({ x: baseX + sway, y: baseY - s * segH, sway });
   }
-  ctx.lineTo(prevX, prevY);
+
+  // Ink-outlined side leaves along the kelp stalk
+  for (let s = 2; s < stalk.segments; s++) {
+    const pt = points[s];
+    const leafDir = s % 2 === 0 ? 1 : -1;
+    ctx.save();
+    ctx.fillStyle = stalk.color;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.ellipse(
+      pt.x + leafDir * 10,
+      pt.y,
+      11,
+      4.5,
+      leafDir * 0.35 + pt.sway * 0.01,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.stroke();
+    // Cel leaf rib highlight
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(pt.x + leafDir * 4, pt.y);
+    ctx.lineTo(pt.x + leafDir * 15, pt.y + leafDir * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Inked outer casing for central stem, then teal fill
+  const traceStem = () => {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let s = 1; s < points.length; s++) {
+      const prev = points[s - 1];
+      const cur = points[s];
+      ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) / 2, (prev.y + cur.y) / 2);
+    }
+    ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+  };
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = stalk.thickness + 3.6;
+  traceStem();
+  ctx.stroke();
+
+  ctx.strokeStyle = stalk.color;
+  ctx.lineWidth = stalk.thickness;
+  traceStem();
   ctx.stroke();
   ctx.restore();
 }
@@ -1264,10 +1285,12 @@ function drawCoralCluster(
   colorA: string,
   colorB: string
 ) {
+  const INK = '#241108';
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
   const branches = [
     { angle: -0.65, len: 46, width: 10, color: colorA },
@@ -1277,21 +1300,42 @@ function drawCoralCluster(
   ];
 
   branches.forEach((b) => {
-    ctx.strokeStyle = b.color;
-    ctx.lineWidth = b.width;
     const ex = Math.sin(b.angle) * b.len;
     const ey = -Math.cos(b.angle) * b.len;
+    const tx = ex * 0.55 + Math.sin(b.angle + 0.55) * 20;
+    const ty = ey * 0.55 - Math.cos(b.angle + 0.55) * 20;
+
+    // Ink contour pass
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = b.width + 3.8;
     ctx.beginPath();
     ctx.moveTo(0, 12);
     ctx.quadraticCurveTo(ex * 0.4, ey * 0.65, ex, ey);
     ctx.stroke();
+    ctx.lineWidth = b.width * 0.65 + 3.6;
+    ctx.beginPath();
+    ctx.moveTo(ex * 0.55, ey * 0.55);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
 
-    // Small fork twig
+    // Colored fill pass
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = b.width;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.quadraticCurveTo(ex * 0.4, ey * 0.65, ex, ey);
+    ctx.stroke();
     ctx.lineWidth = b.width * 0.65;
     ctx.beginPath();
     ctx.moveTo(ex * 0.55, ey * 0.55);
-    ctx.lineTo(ex * 0.55 + Math.sin(b.angle + 0.55) * 20, ey * 0.55 - Math.cos(b.angle + 0.55) * 20);
+    ctx.lineTo(tx, ty);
     ctx.stroke();
+
+    // Crisp cartoon tip highlight dot
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.beginPath();
+    ctx.arc(ex - 1, ey + 1, b.width * 0.18, 0, Math.PI * 2);
+    ctx.fill();
   });
 
   ctx.restore();
@@ -1596,9 +1640,14 @@ function drawShark(
   dir: 1 | -1,
   phase: number
 ) {
+  const INK = '#241108';
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir, 1);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   const wag = Math.sin(phase) * 9;
 
@@ -1611,8 +1660,28 @@ function drawShark(
   ctx.lineTo(-82, 20 + wag);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
-  // Main sleek body
+  // Pectoral fin
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(8, 10);
+  ctx.lineTo(-10, 30);
+  ctx.lineTo(-14, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dorsal fin
+  ctx.beginPath();
+  ctx.moveTo(-6, -16);
+  ctx.quadraticCurveTo(4, -46, -22, -40);
+  ctx.quadraticCurveTo(-16, -24, -22, -14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Main sleek cartoon body
   ctx.fillStyle = '#64748B';
   ctx.beginPath();
   ctx.moveTo(-54, 0);
@@ -1621,7 +1690,7 @@ function drawShark(
   ctx.closePath();
   ctx.fill();
 
-  // Light belly
+  // Light belly + cel back gloss
   ctx.fillStyle = '#E2E8F0';
   ctx.beginPath();
   ctx.moveTo(-30, 5);
@@ -1630,42 +1699,42 @@ function drawShark(
   ctx.closePath();
   ctx.fill();
 
-  // Dorsal fin
-  ctx.fillStyle = '#475569';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
   ctx.beginPath();
-  ctx.moveTo(-6, -16);
-  ctx.quadraticCurveTo(4, -46, -22, -40);
-  ctx.quadraticCurveTo(-16, -24, -22, -14);
-  ctx.closePath();
+  ctx.ellipse(-6, -10, 26, 3.5, -0.06, 0, Math.PI * 2);
   ctx.fill();
 
-  // Pectoral fin
+  // Outer body contour
   ctx.beginPath();
-  ctx.moveTo(8, 10);
-  ctx.lineTo(-10, 30);
-  ctx.lineTo(-14, 10);
+  ctx.moveTo(-54, 0);
+  ctx.quadraticCurveTo(-8, -28, 66, -2);
+  ctx.quadraticCurveTo(22, 24, -54, 0);
   ctx.closePath();
-  ctx.fill();
+  ctx.stroke();
 
   // Gill slits
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.9;
   for (let i = 0; i < 3; i++) {
     ctx.beginPath();
-    ctx.moveTo(16 + i * 5, -4);
-    ctx.lineTo(14 + i * 5, 6);
+    ctx.moveTo(16 + i * 5.5, -4);
+    ctx.lineTo(14 + i * 5.5, 6);
     ctx.stroke();
   }
 
-  // Friendly-but-serious eye
-  ctx.fillStyle = '#0F172A';
+  // Cheeky toothy Hanna-Barbera smirk
   ctx.beginPath();
-  ctx.arc(42, -5, 3.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
+  ctx.moveTo(32, 8);
+  ctx.quadraticCurveTo(44, 11, 56, 4);
+  ctx.stroke();
+
+  // Comic white cartoon eye + furrowed brow
+  drawEye(ctx, 42, -6, 5.2, false);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.arc(43, -6, 1.1, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(36, -12);
+  ctx.lineTo(47, -9.5);
+  ctx.stroke();
 
   ctx.restore();
 }
@@ -1869,6 +1938,7 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.3;
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   // Bright yellow tail
   ctx.fillStyle = '#FACC15';
@@ -1877,6 +1947,13 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.lineTo(-s * 1.18, -s * 0.4 + wag);
   ctx.lineTo(-s * 1.18, s * 0.4 + wag);
   ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dorsal & ventral fins
+  ctx.fillStyle = '#1D4ED8';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.1, -s * 0.5, s * 0.45, s * 0.15, -0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
@@ -1896,6 +1973,12 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.closePath();
   ctx.fill();
 
+  // Cel back highlight + happy smile
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.05, -s * 0.34, s * 0.36, s * 0.08, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   // Yellow pectoral accent
   ctx.fillStyle = '#FDE047';
   ctx.beginPath();
@@ -1903,7 +1986,12 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.fill();
   ctx.stroke();
 
-  drawEye(ctx, s * 0.52, -s * 0.12, s * 0.14, startled);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(s * 0.68, s * 0.08, s * 0.12, 0.2, Math.PI * 0.85);
+  ctx.stroke();
+
+  drawEye(ctx, s * 0.52, -s * 0.12, s * 0.15, startled);
 }
 
 function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
@@ -1911,6 +1999,7 @@ function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.3;
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   // Sweeping top & bottom fins
   ctx.fillStyle = '#FFFDF7';
@@ -1934,7 +2023,12 @@ function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.restore();
 
   ctx.stroke();
-  drawEye(ctx, s * 0.42, -s * 0.08, s * 0.12, startled);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(s * 0.56, s * 0.08, s * 0.1, 0.2, Math.PI * 0.85);
+  ctx.stroke();
+
+  drawEye(ctx, s * 0.42, -s * 0.08, s * 0.13, startled);
 }
 
 function drawSeaTurtle(ctx: CanvasRenderingContext2D, s: number, phase: number, startled: boolean) {
@@ -2135,6 +2229,19 @@ function drawPufferfish(ctx: CanvasRenderingContext2D, s: number, wag: number, s
     ctx.fill();
   });
 
+  // Little side fin & cheeky cartoon mouth
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.05 * puff, s * 0.1 * puff, s * 0.16, s * 0.1, 0.3 + wag * 0.02, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#FB7185';
+  ctx.beginPath();
+  ctx.ellipse(s * 0.64 * puff, s * 0.06 * puff, s * 0.08, s * 0.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
   if (startled) {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2;
@@ -2156,6 +2263,7 @@ function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
   // Long graceful tail
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(-s * 0.55, 0);
   ctx.quadraticCurveTo(-s * 1.1, wingFlap * 0.3, -s * 1.5, -wingFlap * 0.2);
@@ -2182,5 +2290,5 @@ function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
   ctx.ellipse(s * 0.12, 0, s * 0.42, s * 0.14, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  drawEye(ctx, s * 0.48, -s * 0.08, s * 0.09, false);
+  drawEye(ctx, s * 0.48, -s * 0.08, s * 0.1, false);
 }

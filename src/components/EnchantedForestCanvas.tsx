@@ -1230,7 +1230,7 @@ function drawWoodlandAnimal(
 
   switch (species) {
     case 'eekhoorn': {
-      // Fluffy curled tail
+      // Fluffy curled tail + cel stripe
       const tailWag = Math.sin(phase * 1.2) * 0.14;
       ctx.save();
       ctx.rotate(tailWag);
@@ -1242,6 +1242,10 @@ function drawWoodlandAnimal(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
+      ctx.beginPath();
+      ctx.ellipse(-20, -14, 4, 8, -0.3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
       // Body & cream tummy
       ctx.fillStyle = '#EA580C';
@@ -1253,7 +1257,7 @@ function drawWoodlandAnimal(
       ctx.beginPath();
       ctx.ellipse(7, 6, 6, 9, 0.1, 0, Math.PI * 2);
       ctx.fill();
-      // Head & pointed ears
+      // Head, cheek puff & pointed ears
       ctx.fillStyle = '#EA580C';
       ctx.beginPath();
       ctx.arc(8, -12, 10, 0, Math.PI * 2);
@@ -1266,7 +1270,16 @@ function drawWoodlandAnimal(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawCartoonAnimalEye(ctx, 11, -13, 3.2, blink, status !== 'stil');
+      ctx.fillStyle = '#FED7AA';
+      ctx.beginPath();
+      ctx.ellipse(14, -9, 5, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(18, -10, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      drawCartoonAnimalEye(ctx, 11, -14, 3.4, blink, status !== 'stil');
       // Acorn in paws
       ctx.fillStyle = '#92400E';
       ctx.beginPath();
@@ -1313,7 +1326,7 @@ function drawWoodlandAnimal(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawCartoonAnimalEye(ctx, 8, -4, 2.8, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 8, -4, 3.0, blink, status !== 'stil');
       break;
     }
 
@@ -1329,6 +1342,12 @@ function drawWoodlandAnimal(
       ctx.fillStyle = '#D6D3D1';
       ctx.beginPath();
       ctx.ellipse(-1, 5, 15, 12, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Cute front paw
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(9, 14, 5.5, 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       // Long ears
@@ -1349,17 +1368,31 @@ function drawWoodlandAnimal(
       ctx.ellipse(4, -12, 2, 8.5, 0.12, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      // Head & pink nose
+      // Head, puffy cheek muzzle, pink nose & whiskers
       ctx.fillStyle = '#E7E5E4';
       ctx.beginPath();
       ctx.arc(10, -8, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(16, -4.5, 5.2, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#FB7185';
       ctx.beginPath();
-      ctx.arc(20, -6, 2.8, 0, Math.PI * 2);
+      ctx.arc(20.5, -6, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      drawCartoonAnimalEye(ctx, 13, -10, 3.2, blink, status !== 'stil');
+      ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(19, -4);
+      ctx.lineTo(27, -6);
+      ctx.moveTo(19, -2.5);
+      ctx.lineTo(27, -2);
+      ctx.stroke();
+      ctx.lineWidth = 2.2;
+      drawCartoonAnimalEye(ctx, 13, -10.5, 3.4, blink, status !== 'stil');
       break;
     }
 
@@ -1380,7 +1413,7 @@ function drawWoodlandAnimal(
       ctx.strokeStyle = '#B45309';
       ctx.lineWidth = 2.4;
       ctx.stroke();
-      // Warm fawn body with white spots
+      // Warm fawn body with cel spots
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.2;
       ctx.fillStyle = '#D97706';
@@ -1394,7 +1427,7 @@ function drawWoodlandAnimal(
         ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
         ctx.fill();
       });
-      // Neck & graceful head
+      // Neck & graceful head + cream muzzle
       ctx.fillStyle = '#D97706';
       ctx.beginPath();
       ctx.roundRect(12, -26, 10, 24, 5);
@@ -1404,16 +1437,22 @@ function drawWoodlandAnimal(
       ctx.ellipse(21, -26, 11, 8.5, 0.15, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Big fawn ears
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.ellipse(28, -23, 5.5, 4, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Big fawn ears + inner pink
+      ctx.fillStyle = '#D97706';
       ctx.beginPath();
       ctx.ellipse(13, -35, 4, 9, -0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.arc(31, -24, 2.8, 0, Math.PI * 2);
+      ctx.arc(32, -24, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      drawCartoonAnimalEye(ctx, 21, -27, 3.6, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 21, -27.5, 3.8, blink, status !== 'stil');
       break;
     }
 
@@ -1502,7 +1541,7 @@ function drawWoodlandAnimal(
       ctx.beginPath();
       ctx.ellipse(5, 6, 7, 10, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Pointed ears & clever snout
+      // Pointed ears & clever snout + white cheek puffs
       ctx.fillStyle = '#EA580C';
       ctx.beginPath();
       ctx.moveTo(-4, -18);
@@ -1522,23 +1561,28 @@ function drawWoodlandAnimal(
       ctx.ellipse(6, -13, 13, 10, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#FFFBEB';
+      ctx.beginPath();
+      ctx.ellipse(12, -9.5, 7, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = INK;
       ctx.beginPath();
       ctx.arc(19, -11, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      drawCartoonAnimalEye(ctx, 9, -15, 3, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 9, -15.5, 3.2, blink, status !== 'stil');
       break;
     }
 
     case 'egel': {
-      // Spiky brown shell
+      // Spiky brown shell with scalloped cartoon spikes
       ctx.fillStyle = '#78350F';
       ctx.beginPath();
       ctx.arc(-2, 6, 15, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Cream face & pointy nose
+      // Cream face & pointy nose + cute smile
       ctx.fillStyle = '#FDE68A';
       ctx.beginPath();
       ctx.moveTo(8, -4);
@@ -1551,7 +1595,12 @@ function drawWoodlandAnimal(
       ctx.beginPath();
       ctx.arc(22, 6, 2.6, 0, Math.PI * 2);
       ctx.fill();
-      drawCartoonAnimalEye(ctx, 13, 3, 2.6, blink, status !== 'stil');
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(16, 7.5, 3, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.lineWidth = 2.2;
+      drawCartoonAnimalEye(ctx, 13, 3, 2.8, blink, status !== 'stil');
       break;
     }
 
@@ -1663,7 +1712,7 @@ function drawWoodlandAnimal(
       ctx.beginPath();
       ctx.arc(24, 0, 2.5, 0, Math.PI * 2);
       ctx.fill();
-      drawCartoonAnimalEye(ctx, 15, -3, 2.6, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 15, -3, 2.8, blink, status !== 'stil');
       break;
     }
 
@@ -1693,7 +1742,7 @@ function drawWoodlandAnimal(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawCartoonAnimalEye(ctx, 6, -14, 2.4, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 6, -14, 2.6, blink, status !== 'stil');
       break;
     }
 
@@ -1706,6 +1755,12 @@ function drawWoodlandAnimal(
       ctx.ellipse(-2, 4, 14, 9, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.ellipse(-3, 2, 7.5, 4.2, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FACC15';
       ctx.beginPath();
       ctx.arc(9, -6, 8.5, 0, Math.PI * 2);
       ctx.fill();
@@ -1715,7 +1770,7 @@ function drawWoodlandAnimal(
       ctx.ellipse(18, -4, 5.5, 2.8, 0.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      drawCartoonAnimalEye(ctx, 11, -8, 2.6, blink, status !== 'stil');
+      drawCartoonAnimalEye(ctx, 11, -8, 2.8, blink, status !== 'stil');
       break;
     }
   }
@@ -1758,4 +1813,11 @@ function drawCartoonAnimalEye(
   ctx.beginPath();
   ctx.arc(x + rad * 0.35, y - rad * 0.3, rad * 0.24, 0, Math.PI * 2);
   ctx.fill();
+
+  // Comic brow arch above cartoon eye
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(x, y - rad * 0.45, rad * 0.95, Math.PI * 1.2, Math.PI * 1.8);
+  ctx.stroke();
 }

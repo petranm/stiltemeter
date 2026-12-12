@@ -1366,8 +1366,9 @@ function updateAndDrawSparkles(
     ctx.globalAlpha = alpha;
     ctx.fillStyle = sp.color;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.1;
     drawFourPointStar(ctx, sp.x, sp.y, sp.size);
+    ctx.stroke();
     ctx.restore();
     if (sp.life >= sp.maxLife) {
       sparkles.splice(i, 1);
@@ -1791,7 +1792,10 @@ function drawWorkshopAtmosphereAndFire(
     ctx.globalAlpha = ea;
     if (em.isSnap) {
       ctx.fillStyle = '#FFFBEB';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
       drawFourPointStar(ctx, ex, ey, em.size * 1.4);
+      ctx.stroke();
     } else {
       ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FB923C';
       ctx.beginPath();
@@ -2149,21 +2153,35 @@ function drawWorkbenchCozyProps(
     ctx.strokeStyle = INK;
     ctx.lineWidth = inkW;
     ctx.beginPath();
-    ctx.roundRect(-lw * 0.42, -lh * 0.72, lw * 0.84, lh * 0.58, 3);
+    ctx.roundRect(-lw * 0.42, -lh * 0.72, lw * 0.84, lh * 0.58, 4);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#FFFBEB';
-    ctx.fillRect(-lw * 0.12, -lh * 0.44, lw * 0.24, lh * 0.28);
+    // Hand-inked dripping wax candle inside lantern
+    ctx.fillStyle = '#FFFDF7';
+    ctx.beginPath();
+    ctx.roundRect(-lw * 0.14, -lh * 0.44, lw * 0.28, lh * 0.29, 2);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#F59E0B';
     ctx.beginPath();
-    ctx.ellipse(0, -lh * 0.52, lw * 0.11 * flicker, lh * 0.11 * flicker, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -lh * 0.53, lw * 0.11 * flicker, lh * 0.12 * flicker, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FEF9C3';
     ctx.beginPath();
-    ctx.ellipse(0, -lh * 0.51, lw * 0.055, lh * 0.06, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -lh * 0.52, lw * 0.055, lh * 0.065, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Cel glass shine streaks on lantern pane
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1.2, inkW * 0.65);
+    ctx.beginPath();
+    ctx.moveTo(-lw * 0.28, -lh * 0.64);
+    ctx.lineTo(-lw * 0.20, -lh * 0.46);
+    ctx.stroke();
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = inkW;
     ctx.fillStyle = '#D97706';
     ctx.beginPath();
     ctx.roundRect(-lw * 0.52, -lh * 0.14, lw * 1.04, lh * 0.14, 3);
@@ -2178,6 +2196,15 @@ function drawWorkbenchCozyProps(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Brass cap cel highlight & center frame bar
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.moveTo(-lw * 0.34, -lh * 0.74);
+    ctx.lineTo(0, -lh * 0.86);
+    ctx.lineTo(-lw * 0.08, -lh * 0.74);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.beginPath();
     ctx.moveTo(0, -lh * 0.72);
@@ -2526,34 +2553,61 @@ function drawCartoonBauble(
   hasStarBand: boolean
 ) {
   const r = size * 0.45;
-  const inkW = Math.max(1.4, size * 0.08);
+  const inkW = Math.max(1.5, size * 0.085);
 
-  ctx.fillStyle = '#F59E0B';
   ctx.strokeStyle = INK;
   ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.arc(0, -r * 1.24, r * 0.16, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#F59E0B';
   ctx.beginPath();
   ctx.roundRect(-r * 0.34, -r * 1.18, r * 0.68, r * 0.32, 2);
   ctx.fill();
   ctx.stroke();
 
-  const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-  grad.addColorStop(0, highlight);
-  grad.addColorStop(0.32, color);
-  grad.addColorStop(1, shade);
-  ctx.fillStyle = grad;
+  // Crisp 2-tone cel shaded bauble body
+  ctx.save();
+  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
+  ctx.clip();
+
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.arc(r * 0.28, r * 0.28, r * 0.96, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(-r * 0.16, -r * 0.18, r * 0.88, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = highlight;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.32, -r * 0.32, r * 0.32, r * 0.42, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = inkW;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.stroke();
 
   if (hasStarBand) {
     ctx.fillStyle = '#FDE047';
-    drawFourPointStar(ctx, 0, r * 0.04, r * 0.34);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.1, inkW * 0.65);
+    drawFourPointStar(ctx, 0, r * 0.04, r * 0.36);
+    ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
   ctx.beginPath();
-  ctx.ellipse(-r * 0.34, -r * 0.32, r * 0.18, r * 0.28, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(-r * 0.34, -r * 0.34, r * 0.15, r * 0.24, -0.5, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -2565,7 +2619,7 @@ function drawCartoonCandyCane(ctx: CanvasRenderingContext2D, size: number) {
   ctx.lineJoin = 'round';
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = w * 0.44;
+  ctx.lineWidth = w * 0.46;
   ctx.beginPath();
   ctx.moveTo(w * 0.15, h * 0.42);
   ctx.lineTo(w * 0.15, -h * 0.16);
@@ -2578,20 +2632,38 @@ function drawCartoonCandyCane(ctx: CanvasRenderingContext2D, size: number) {
 
   ctx.strokeStyle = '#DC2626';
   ctx.lineWidth = w * 0.26;
-  ctx.setLineDash([h * 0.12, h * 0.12]);
+  ctx.setLineDash([h * 0.11, h * 0.11]);
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Crisp cartoon cel highlight & tiny green bow
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = Math.max(1.2, w * 0.07);
+  ctx.beginPath();
+  ctx.moveTo(w * 0.08, h * 0.34);
+  ctx.lineTo(w * 0.08, -h * 0.14);
+  ctx.stroke();
+
+  ctx.fillStyle = '#16A34A';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1.2, size * 0.06);
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.02, -h * 0.02, w * 0.18, h * 0.07, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(w * 0.30, -h * 0.02, w * 0.18, h * 0.07, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
 function drawCartoonBell(ctx: CanvasRenderingContext2D, size: number) {
   const h = size * 0.85;
   const w = h * 0.82;
-  const inkW = Math.max(1.4, size * 0.075);
+  const inkW = Math.max(1.5, size * 0.08);
 
   ctx.save();
   ctx.strokeStyle = INK;
   ctx.lineWidth = inkW;
+  ctx.lineJoin = 'round';
 
   ctx.fillStyle = '#B45309';
   ctx.beginPath();
@@ -2599,12 +2671,8 @@ function drawCartoonBell(ctx: CanvasRenderingContext2D, size: number) {
   ctx.fill();
   ctx.stroke();
 
-  const bellGrad = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-  bellGrad.addColorStop(0, '#D97706');
-  bellGrad.addColorStop(0.35, '#FEF08A');
-  bellGrad.addColorStop(0.75, '#FACC15');
-  bellGrad.addColorStop(1, '#B45309');
-  ctx.fillStyle = bellGrad;
+  // 2-tone cel golden bell body
+  ctx.fillStyle = '#FACC15';
   ctx.beginPath();
   ctx.moveTo(-w * 0.24, -h * 0.34);
   ctx.bezierCurveTo(-w * 0.30, 0, -w * 0.48, h * 0.22, -w * 0.48, h * 0.28);
@@ -2613,12 +2681,34 @@ function drawCartoonBell(ctx: CanvasRenderingContext2D, size: number) {
   ctx.arc(0, -h * 0.34, w * 0.24, 0, Math.PI, true);
   ctx.closePath();
   ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(w * 0.08, -h * 0.6, w * 0.5, h);
+  ctx.fillStyle = '#FEF9C3';
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.18, -h * 0.10, w * 0.09, h * 0.22, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   ctx.stroke();
 
+  // Bell lip line
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.44, h * 0.21);
+  ctx.quadraticCurveTo(0, h * 0.27, w * 0.44, h * 0.21);
+  ctx.stroke();
+
+  // Red bow & holly berry
   ctx.fillStyle = '#DC2626';
   ctx.beginPath();
   ctx.ellipse(-w * 0.18, -h * 0.42, w * 0.16, h * 0.10, -0.3, 0, Math.PI * 2);
   ctx.ellipse(w * 0.18, -h * 0.42, w * 0.16, h * 0.10, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.arc(0, -h * 0.41, w * 0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -2642,32 +2732,46 @@ function drawDutchGoldenPiek(ctx: CanvasRenderingContext2D, ph: number) {
   ctx.fill();
   ctx.stroke();
 
-  const spireGrad = ctx.createLinearGradient(-pw * 0.2, 0, pw * 0.2, 0);
-  spireGrad.addColorStop(0, '#F59E0B');
-  spireGrad.addColorStop(0.4, '#FEF9C3');
-  spireGrad.addColorStop(1, '#B45309');
-  ctx.fillStyle = spireGrad;
+  // 2-tone cel golden spire
+  ctx.fillStyle = '#FACC15';
   ctx.beginPath();
   ctx.moveTo(-pw * 0.22, -ph * 0.48);
   ctx.quadraticCurveTo(-pw * 0.06, -ph * 0.72, 0, -ph);
   ctx.quadraticCurveTo(pw * 0.06, -ph * 0.72, pw * 0.22, -ph * 0.48);
   ctx.closePath();
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(0, -ph, pw * 0.25, ph * 0.6);
+  ctx.fillStyle = '#FEF9C3';
+  ctx.fillRect(-pw * 0.12, -ph * 0.92, pw * 0.07, ph * 0.44);
+  ctx.restore();
   ctx.stroke();
 
-  const orbGrad = ctx.createRadialGradient(-pw * 0.14, -ph * 0.38, 2, 0, -ph * 0.34, pw * 0.50);
-  orbGrad.addColorStop(0, '#FEF08A');
-  orbGrad.addColorStop(0.35, '#FACC15');
-  orbGrad.addColorStop(0.85, '#DC2626');
-  orbGrad.addColorStop(1, '#7F1D1D');
-  ctx.fillStyle = orbGrad;
+  // 2-tone cel orb
+  ctx.fillStyle = '#DC2626';
   ctx.beginPath();
   ctx.ellipse(0, -ph * 0.34, pw * 0.46, ph * 0.17, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#991B1B';
+  ctx.beginPath();
+  ctx.ellipse(pw * 0.14, -ph * 0.28, pw * 0.44, ph * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.beginPath();
+  ctx.ellipse(-pw * 0.18, -ph * 0.40, pw * 0.14, ph * 0.06, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   ctx.stroke();
 
   ctx.fillStyle = '#FFFBEB';
-  drawFourPointStar(ctx, 0, -ph * 0.34, pw * 0.22);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1.2, inkW * 0.65);
+  drawFourPointStar(ctx, 0, -ph * 0.34, pw * 0.24);
+  ctx.stroke();
 }
 
 function drawGoldenGarland(
@@ -2692,6 +2796,28 @@ function drawGoldenGarland(
 
   ctx.save();
   ctx.globalAlpha = Math.min(1, anim * 1.25);
+
+  // Scalloped hand-inked swag cord connecting the beads
+  const endT = Math.min(1, anim);
+  if (endT > 0.05) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(2.2, drawH * 0.0042);
+    ctx.beginPath();
+    const steps = 16;
+    for (let s = 0; s <= steps; s++) {
+      const f = (s / steps) * endT;
+      const mt = 1 - f;
+      const px = mt * mt * x0 + 2 * mt * f * cx + f * f * x1;
+      const py = mt * mt * y0 + 2 * mt * f * cy + f * f * y1;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = Math.max(1.1, drawH * 0.002);
+    ctx.stroke();
+  }
+
   for (let i = 0; i <= beads; i++) {
     const f = i / beads;
     if (f > anim) break;
@@ -2701,7 +2827,7 @@ function drawGoldenGarland(
     const br = Math.max(2.6, drawH * 0.0068);
     ctx.fillStyle = i % 2 === 0 ? '#FACC15' : '#FEF08A';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(px, py, br, 0, Math.PI * 2);
     ctx.fill();
@@ -3008,14 +3134,24 @@ function drawNativityMaryAndJoseph(
   ctx.beginPath();
   ctx.arc(jx, by - h * 0.76, h * 0.09, 0, Math.PI);
   ctx.fill();
-  // Joseph's friendly eyes & rosy cheeks
+  // Joseph's friendly eyes, smile & rosy cheeks
+  ctx.fillStyle = '#FB7185';
+  ctx.beginPath();
+  ctx.arc(jx - h * 0.065, by - h * 0.78, Math.max(1.2, h * 0.02), 0, Math.PI * 2);
+  ctx.arc(jx + h * 0.065, by - h * 0.78, Math.max(1.2, h * 0.02), 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(jx - h * 0.038, by - h * 0.82, Math.max(1.1, h * 0.018), 0, Math.PI * 2);
   ctx.arc(jx + h * 0.038, by - h * 0.82, Math.max(1.1, h * 0.018), 0, Math.PI * 2);
   ctx.fill();
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(jx, by - h * 0.78, h * 0.032, 0.2, Math.PI - 0.2);
+  ctx.stroke();
 
   const mx = cx + h * 0.40;
+  ctx.lineWidth = inkW;
   ctx.fillStyle = '#FDE68A';
   ctx.beginPath();
   ctx.moveTo(mx - h * 0.17, by);
@@ -3039,7 +3175,12 @@ function drawNativityMaryAndJoseph(
   ctx.arc(mx, by - h * 0.75, h * 0.10, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // Mary's warm eyes & smile
+  // Mary's rosy cheeks, warm eyes & smile
+  ctx.fillStyle = '#FB7185';
+  ctx.beginPath();
+  ctx.arc(mx - h * 0.055, by - h * 0.73, Math.max(1.1, h * 0.018), 0, Math.PI * 2);
+  ctx.arc(mx + h * 0.055, by - h * 0.73, Math.max(1.1, h * 0.018), 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(mx - h * 0.035, by - h * 0.77, Math.max(1.1, h * 0.017), 0, Math.PI * 2);
@@ -3064,13 +3205,14 @@ function drawNativityOxAndDonkey(
   ctx.strokeStyle = INK;
   ctx.lineWidth = inkW;
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
   ctx.fillStyle = 'rgba(24, 10, 4, 0.24)';
   ctx.beginPath();
   ctx.ellipse(0, 0, h * 0.75, 4, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ox with pale cartoon muzzle, horns & cute eyes
+  // Ox with pale cartoon muzzle, closed inked horns & cute eyes
   ctx.fillStyle = '#9A3412';
   ctx.beginPath();
   ctx.ellipse(-h * 0.15, -h * 0.26, h * 0.42, h * 0.26, 0, 0, Math.PI * 2);
@@ -3080,50 +3222,69 @@ function drawNativityOxAndDonkey(
   ctx.arc(-h * 0.46, -h * 0.46, h * 0.17, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  ctx.fillStyle = '#FEF3C7';
+  ctx.beginPath();
+  ctx.moveTo(-h * 0.56, -h * 0.58);
+  ctx.quadraticCurveTo(-h * 0.68, -h * 0.74, -h * 0.52, -h * 0.76);
+  ctx.quadraticCurveTo(-h * 0.52, -h * 0.64, -h * 0.48, -h * 0.60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = '#FDBA74';
   ctx.beginPath();
   ctx.ellipse(-h * 0.50, -h * 0.40, h * 0.12, h * 0.08, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#FEF3C7';
-  ctx.beginPath();
-  ctx.arc(-h * 0.56, -h * 0.62, h * 0.08, 0.4, Math.PI * 1.4);
-  ctx.stroke();
+
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.arc(-h * 0.48, -h * 0.50, Math.max(1.8, h * 0.032), 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(-h * 0.49, -h * 0.50, Math.max(1.0, h * 0.017), 0, Math.PI * 2);
+  ctx.arc(-h * 0.54, -h * 0.40, Math.max(0.9, h * 0.014), 0, Math.PI * 2);
   ctx.fill();
 
-  // Friendly donkey with big long ears, muzzle & eyes
+  // Friendly donkey with long pink-lined ears, inked muzzle & cartoon eye
   ctx.fillStyle = '#94A3B8';
   ctx.beginPath();
   ctx.ellipse(h * 0.34, -h * 0.22, h * 0.30, h * 0.21, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(h * 0.20, -h * 0.64, h * 0.05, h * 0.17, -0.25, 0, Math.PI * 2);
-  ctx.ellipse(h * 0.30, -h * 0.64, h * 0.05, h * 0.17, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(h * 0.20, -h * 0.64, h * 0.055, h * 0.17, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(h * 0.30, -h * 0.64, h * 0.055, h * 0.17, 0.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = '#FDA4AF';
+  ctx.beginPath();
+  ctx.ellipse(h * 0.20, -h * 0.64, h * 0.024, h * 0.10, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(h * 0.30, -h * 0.64, h * 0.024, h * 0.10, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#94A3B8';
   ctx.beginPath();
   ctx.arc(h * 0.22, -h * 0.44, h * 0.14, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#E2E8F0';
   ctx.beginPath();
-  ctx.ellipse(h * 0.16, -h * 0.40, h * 0.09, h * 0.06, 0, 0, Math.PI * 2);
+  ctx.ellipse(h * 0.16, -h * 0.40, h * 0.095, h * 0.065, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.arc(h * 0.20, -h * 0.47, Math.max(1.8, h * 0.030), 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(h * 0.19, -h * 0.47, Math.max(1.0, h * 0.016), 0, Math.PI * 2);
+  ctx.arc(h * 0.13, -h * 0.40, Math.max(0.9, h * 0.014), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -3140,6 +3301,7 @@ function drawNativityShepherdAndSheep(
   ctx.strokeStyle = INK;
   ctx.lineWidth = inkW;
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
   ctx.fillStyle = 'rgba(24, 10, 4, 0.24)';
   ctx.beginPath();
@@ -3171,13 +3333,23 @@ function drawNativityShepherdAndSheep(
   ctx.arc(-h * 0.14, -h * 0.78, h * 0.11, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // Shepherd's warm cartoon eyes & smile
+  // Shepherd's warm cartoon eyes, cheeks & smile
+  ctx.fillStyle = '#FB7185';
+  ctx.beginPath();
+  ctx.arc(-h * 0.19, -h * 0.75, Math.max(1.0, h * 0.017), 0, Math.PI * 2);
+  ctx.arc(-h * 0.09, -h * 0.75, Math.max(1.0, h * 0.017), 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(-h * 0.17, -h * 0.80, Math.max(1.0, h * 0.017), 0, Math.PI * 2);
   ctx.arc(-h * 0.11, -h * 0.80, Math.max(1.0, h * 0.017), 0, Math.PI * 2);
   ctx.fill();
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(-h * 0.14, -h * 0.75, h * 0.032, 0.2, Math.PI - 0.2);
+  ctx.stroke();
 
+  ctx.lineWidth = inkW;
   ctx.fillStyle = '#FFFDF7';
   const puffs = [
     [h * 0.22, -h * 0.20, h * 0.14],
@@ -3191,10 +3363,18 @@ function drawNativityShepherdAndSheep(
     ctx.fill();
     ctx.stroke();
   }
+  // Cute floppy lamb ears + dark face
   ctx.fillStyle = '#1E293B';
+  ctx.beginPath();
+  ctx.ellipse(h * 0.07, -h * 0.20, h * 0.04, h * 0.07, 0.4, 0, Math.PI * 2);
+  ctx.ellipse(h * 0.21, -h * 0.20, h * 0.04, h * 0.07, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.beginPath();
   ctx.arc(h * 0.14, -h * 0.22, h * 0.08, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   // Cute white cartoon eyes on the woolly lamb!
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
@@ -3461,7 +3641,18 @@ function drawWorkshopFloorExtras(
     ctx.fill();
     ctx.stroke();
 
-    // Expressive cartoon horse eye, rosy cheek & happy smile
+    // Expressive cartoon horse eye, bridle strap, rosy cheek & happy smile
+    ctx.strokeStyle = '#DC2626';
+    ctx.lineWidth = Math.max(1.4, inkW * 0.85);
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.42, -hh * 0.72);
+    ctx.lineTo(-hw * 0.26, -hh * 0.77);
+    ctx.moveTo(-hw * 0.27, -hh * 0.68);
+    ctx.lineTo(-hw * 0.08, -hh * 0.54);
+    ctx.stroke();
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = inkW;
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(-hw * 0.36, -hh * 0.78, Math.max(2.4, hh * 0.045), 0, Math.PI * 2);
@@ -3472,7 +3663,7 @@ function drawWorkshopFloorExtras(
     ctx.arc(-hw * 0.37, -hh * 0.78, Math.max(1.3, hh * 0.025), 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(-hw * 0.44, -hh * 0.72, Math.max(1.2, hh * 0.02), 0, Math.PI * 2);
+    ctx.arc(-hw * 0.44, -hh * 0.73, Math.max(1.2, hh * 0.02), 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -3501,22 +3692,47 @@ function drawWorkshopFloorExtras(
     ctx.ellipse(nw * 0.3, 1, nw * 1.1, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Rounded wooden pedestal & boots with gold trim
     ctx.fillStyle = '#78350F';
-    ctx.fillRect(-nw * 0.52, -nh * 0.09, nw * 1.04, nh * 0.09);
-    ctx.strokeRect(-nw * 0.52, -nh * 0.09, nw * 1.04, nh * 0.09);
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.54, -nh * 0.09, nw * 1.08, nh * 0.09, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.31, -nh * 0.24, nw * 0.26, nh * 0.15, 3);
+    ctx.roundRect(nw * 0.05, -nh * 0.24, nw * 0.26, nh * 0.15, 3);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = '#1E40AF';
-    ctx.fillRect(-nw * 0.30, -nh * 0.34, nw * 0.60, nh * 0.25);
-    ctx.strokeRect(-nw * 0.30, -nh * 0.34, nw * 0.60, nh * 0.25);
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.30, -nh * 0.36, nw * 0.60, nh * 0.14, 2);
+    ctx.fill();
+    ctx.stroke();
 
+    // Red soldier jacket + black belt + golden buckle
     ctx.fillStyle = '#DC2626';
-    ctx.fillRect(-nw * 0.36, -nh * 0.62, nw * 0.72, nh * 0.28);
-    ctx.strokeRect(-nw * 0.36, -nh * 0.62, nw * 0.72, nh * 0.28);
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.36, -nh * 0.62, nw * 0.72, nh * 0.28, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(-nw * 0.36, -nh * 0.41, nw * 0.72, nh * 0.06);
+    ctx.strokeRect(-nw * 0.36, -nh * 0.41, nw * 0.72, nh * 0.06);
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.11, -nh * 0.42, nw * 0.22, nh * 0.08, 2);
+    ctx.fill();
+    ctx.stroke();
+
     // Gold buttons & shoulder epaulettes
     ctx.fillStyle = '#FACC15';
     ctx.beginPath();
-    ctx.arc(0, -nh * 0.52, nw * 0.06, 0, Math.PI * 2);
-    ctx.arc(0, -nh * 0.42, nw * 0.06, 0, Math.PI * 2);
+    ctx.arc(0, -nh * 0.54, nw * 0.06, 0, Math.PI * 2);
+    ctx.arc(0, -nh * 0.46, nw * 0.06, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.arc(-nw * 0.36, -nh * 0.59, nw * 0.09, 0, Math.PI * 2);
@@ -3525,24 +3741,32 @@ function drawWorkshopFloorExtras(
     ctx.stroke();
 
     ctx.fillStyle = '#FED7AA';
-    ctx.fillRect(-nw * 0.26, -nh * 0.80, nw * 0.52, nh * 0.18);
-    ctx.strokeRect(-nw * 0.26, -nh * 0.80, nw * 0.52, nh * 0.18);
-    // Rosy cartoon cheeks & bright eyes
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.26, -nh * 0.80, nw * 0.52, nh * 0.19, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Rosy cartoon cheeks, bright eyes & round nose
     ctx.fillStyle = '#FB7185';
     ctx.beginPath();
-    ctx.arc(-nw * 0.16, -nh * 0.70, nw * 0.06, 0, Math.PI * 2);
-    ctx.arc(nw * 0.16, -nh * 0.70, nw * 0.06, 0, Math.PI * 2);
+    ctx.arc(-nw * 0.17, -nh * 0.70, nw * 0.06, 0, Math.PI * 2);
+    ctx.arc(nw * 0.17, -nh * 0.70, nw * 0.06, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(-nw * 0.10, -nh * 0.75, nw * 0.075, 0, Math.PI * 2);
     ctx.arc(nw * 0.10, -nh * 0.75, nw * 0.075, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.arc(-nw * 0.10, -nh * 0.75, nw * 0.038, 0, Math.PI * 2);
     ctx.arc(nw * 0.10, -nh * 0.75, nw * 0.038, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath();
+    ctx.arc(0, -nh * 0.71, nw * 0.055, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
     // Curly Hanna-Barbera mustache & beard
     ctx.fillStyle = '#FFFDF7';
@@ -3559,13 +3783,22 @@ function drawWorkshopFloorExtras(
     ctx.fill();
     ctx.stroke();
 
+    // Tall soldier hat with cream fur cuff & gold star emblem
     ctx.fillStyle = '#1E293B';
-    ctx.fillRect(-nw * 0.30, -nh, nw * 0.60, nh * 0.22);
-    ctx.strokeRect(-nw * 0.30, -nh, nw * 0.60, nh * 0.22);
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.30, -nh, nw * 0.60, nh * 0.22, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFDF7';
+    ctx.beginPath();
+    ctx.roundRect(-nw * 0.32, -nh * 0.83, nw * 0.64, nh * 0.05, 2);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#FACC15';
     ctx.beginPath();
-    ctx.arc(0, -nh * 0.90, nw * 0.08, 0, Math.PI * 2);
+    ctx.arc(0, -nh * 0.91, nw * 0.08, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
     // Snow globe with curved cartoon glass sheen
     const gx = nw * 0.95;
