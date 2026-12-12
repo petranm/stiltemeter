@@ -105,8 +105,12 @@ export interface AquariumSettings {
   ambientVolume: number;
   /** Play subtle chime on new reward & session completion */
   soundEffects: boolean;
-  /** Initial built-in item count */
+  /** Initial built-in item count in Aquarium */
   startingFishCount: number;
+  /** Initial built-in woodland animal count in Betoverd Bos */
+  startingForestCount: number;
+  /** Initial built-in cat count in Kattencafé */
+  startingCatCount: number;
   /** Whether Christmas elves participate in Pakjeshuis */
   showElves: boolean;
   /** How many elves walk around in Pakjeshuis (1..4) */
@@ -133,6 +137,8 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   ambientVolume: 0.35,
   soundEffects: true,
   startingFishCount: 1,
+  startingForestCount: 1,
+  startingCatCount: 1,
   showElves: true,
   elfCount: 2,
   waterTheme: 'tropisch',

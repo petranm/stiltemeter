@@ -483,6 +483,33 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetSignal]);
 
+  // Keep live built-in fish count in sync when adjusted directly from Settings
+  useEffect(() => {
+    const target = Math.min(ENVIRONMENT_LIMITS.aquarium, Math.max(1, builtInCount));
+    const activeBuiltIn = simFishRef.current.filter((f) => f.kind === 'builtin' && !f.leaving);
+    if (activeBuiltIn.length === target) return;
+
+    const { w, h } = sizeRef.current;
+    if (activeBuiltIn.length < target) {
+      const needed = target - activeBuiltIn.length;
+      for (let i = 0; i < needed; i++) {
+        const idx = activeBuiltIn.length + i;
+        const species = SPECIES_POOL[idx % SPECIES_POOL.length];
+        simFishRef.current.push(
+          createBuiltInFish(species, w, h, true, idx, target, simFishRef.current)
+        );
+      }
+    } else {
+      let toRemove = activeBuiltIn.length - target;
+      for (let i = activeBuiltIn.length - 1; i >= 0 && toRemove > 0; i--) {
+        const outgoing = activeBuiltIn[i];
+        outgoing.leaving = true;
+        outgoing.targetX = outgoing.facing === 1 ? w + 140 : -140;
+        toRemove -= 1;
+      }
+    }
+  }, [builtInCount]);
+
   // Spawn a new sea creature when spawnSignal increments (and gently rotate oldest out when full)
   const lastSpawnSignalRef = useRef(spawnSignal);
   useEffect(() => {

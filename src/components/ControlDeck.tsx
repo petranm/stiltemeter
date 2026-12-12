@@ -28,6 +28,7 @@ import {
 import {
   AppLanguage,
   AquariumSettings,
+  ENVIRONMENT_LIMITS,
   EnvironmentId,
   NoiseStatus,
 } from '../types/aquarium';
@@ -1079,47 +1080,123 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   </select>
                 </div>
 
-                {/* Pakjeshuis Elves toggle & count */}
+                {/* Environment-specific character/creature count */}
                 <div className="pt-3 border-t border-slate-100 space-y-2">
-                  <span className="block text-xs font-semibold text-slate-800">
-                    {t.deck.elvesTitle}
-                  </span>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settings.showElves}
-                      onChange={(e) => onUpdateSettings({ showElves: e.target.checked })}
-                      className="w-4 h-4 rounded accent-red-600"
-                    />
-                    <span>{t.deck.elvesShow}</span>
-                  </label>
+                  {isSanta ? (
+                    <>
+                      <span className="block text-xs font-semibold text-slate-800">
+                        {t.deck.elvesTitle}
+                      </span>
+                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={settings.showElves}
+                          onChange={(e) => onUpdateSettings({ showElves: e.target.checked })}
+                          className="w-4 h-4 rounded accent-red-600"
+                        />
+                        <span>{t.deck.elvesShow}</span>
+                      </label>
 
-                  <div
-                    className={`flex items-center justify-between gap-2 ${
-                      settings.showElves ? '' : 'opacity-45 pointer-events-none'
-                    }`}
-                  >
-                    <span className="text-[11px] font-medium text-slate-600">
-                      {t.deck.elvesCount}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4].map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          disabled={!settings.showElves}
-                          onClick={() => onUpdateSettings({ elfCount: count })}
-                          className={`w-8 h-7 rounded-lg text-xs font-semibold transition-colors ${
-                            settings.elfCount === count
-                              ? 'bg-red-600 text-white'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          {count}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                      <div
+                        className={`flex items-center justify-between gap-2 ${
+                          settings.showElves ? '' : 'opacity-45 pointer-events-none'
+                        }`}
+                      >
+                        <span className="text-[11px] font-medium text-slate-600">
+                          {t.deck.elvesCount}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4].map((count) => (
+                            <button
+                              key={count}
+                              type="button"
+                              disabled={!settings.showElves}
+                              onClick={() => onUpdateSettings({ elfCount: count })}
+                              className={`w-8 h-7 rounded-lg text-xs font-semibold transition-colors ${
+                                settings.elfCount === count
+                                  ? 'bg-red-600 text-white'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {count}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  ) : isForest ? (
+                    <>
+                      <span className="block text-xs font-semibold text-slate-800">
+                        {t.deck.forestCountTitle}
+                      </span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600">
+                        <label htmlFor="forest-count-slider">{t.deck.forestCountLabel}</label>
+                        <span className="font-mono tabular-nums text-xs font-semibold text-emerald-700">
+                          {forestAnimalsCount} / {ENVIRONMENT_LIMITS['betoverd-bos']}
+                        </span>
+                      </div>
+                      <input
+                        id="forest-count-slider"
+                        type="range"
+                        min={1}
+                        max={ENVIRONMENT_LIMITS['betoverd-bos']}
+                        step={1}
+                        value={forestAnimalsCount}
+                        onChange={(e) =>
+                          onUpdateSettings({ startingForestCount: Number(e.target.value) })
+                        }
+                        className="aquarium-slider w-full"
+                      />
+                    </>
+                  ) : isCatCafe ? (
+                    <>
+                      <span className="block text-xs font-semibold text-slate-800">
+                        {t.deck.catCountTitle}
+                      </span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600">
+                        <label htmlFor="cat-count-slider">{t.deck.catCountLabel}</label>
+                        <span className="font-mono tabular-nums text-xs font-semibold text-amber-700">
+                          {catsCount} / {ENVIRONMENT_LIMITS.kattencafe}
+                        </span>
+                      </div>
+                      <input
+                        id="cat-count-slider"
+                        type="range"
+                        min={1}
+                        max={ENVIRONMENT_LIMITS.kattencafe}
+                        step={1}
+                        value={catsCount}
+                        onChange={(e) =>
+                          onUpdateSettings({ startingCatCount: Number(e.target.value) })
+                        }
+                        className="aquarium-slider w-full"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <span className="block text-xs font-semibold text-slate-800">
+                        {t.deck.fishCountTitle}
+                      </span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600">
+                        <label htmlFor="fish-count-slider">{t.deck.fishCountLabel}</label>
+                        <span className="font-mono tabular-nums text-xs font-semibold text-sky-700">
+                          {builtInCreaturesCount} / {ENVIRONMENT_LIMITS.aquarium}
+                        </span>
+                      </div>
+                      <input
+                        id="fish-count-slider"
+                        type="range"
+                        min={1}
+                        max={ENVIRONMENT_LIMITS.aquarium}
+                        step={1}
+                        value={builtInCreaturesCount}
+                        onChange={(e) =>
+                          onUpdateSettings({ startingFishCount: Number(e.target.value) })
+                        }
+                        className="aquarium-slider w-full"
+                      />
+                    </>
+                  )}
                 </div>
               </div>
 

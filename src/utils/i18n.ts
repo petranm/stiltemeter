@@ -95,6 +95,12 @@ export interface TranslationBundle {
     elvesTitle: string;
     elvesShow: string;
     elvesCount: string;
+    fishCountTitle: string;
+    fishCountLabel: string;
+    forestCountTitle: string;
+    forestCountLabel: string;
+    catCountTitle: string;
+    catCountLabel: string;
     ruleSecondsLabel: string;
     startCountLabel: string;
     themeLabel: string;
@@ -311,6 +317,12 @@ const NL: TranslationBundle = {
     elvesTitle: 'Kerstelfen (Pakjeshuis)',
     elvesShow: 'Elfen doen mee',
     elvesCount: 'Aantal elfen',
+    fishCountTitle: 'Vissen in het aquarium',
+    fishCountLabel: 'Aantal vissen',
+    forestCountTitle: 'Dieren in het bos',
+    forestCountLabel: 'Aantal bosdieren',
+    catCountTitle: 'Katten in het café',
+    catCountLabel: 'Aantal katten',
     ruleSecondsLabel: 'Nieuw item na elke',
     startCountLabel: 'Startaantal',
     themeLabel: 'Sfeer & thema',
@@ -559,6 +571,12 @@ const EN: TranslationBundle = {
     elvesTitle: "Christmas Elves (Workshop)",
     elvesShow: 'Include elves',
     elvesCount: 'Number of elves',
+    fishCountTitle: 'Fish in the aquarium',
+    fishCountLabel: 'Number of fish',
+    forestCountTitle: 'Animals in the forest',
+    forestCountLabel: 'Number of forest animals',
+    catCountTitle: 'Cats in the café',
+    catCountLabel: 'Number of cats',
     ruleSecondsLabel: 'New item every',
     startCountLabel: 'Starting count',
     themeLabel: 'Mood & lighting',
@@ -807,6 +825,12 @@ const DE: TranslationBundle = {
     elvesTitle: 'Weihnachtselfen (Werkstatt)',
     elvesShow: 'Elfen mitmachen lassen',
     elvesCount: 'Anzahl Elfen',
+    fishCountTitle: 'Fische im Aquarium',
+    fishCountLabel: 'Anzahl Fische',
+    forestCountTitle: 'Tiere im Wald',
+    forestCountLabel: 'Anzahl Waldtiere',
+    catCountTitle: 'Katzen im Café',
+    catCountLabel: 'Anzahl Katzen',
     ruleSecondsLabel: 'Neues Element alle',
     startCountLabel: 'Startanzahl',
     themeLabel: 'Stimmung & Thema',
@@ -1050,6 +1074,12 @@ const FR: TranslationBundle = {
     elvesTitle: 'Lutins de Noël (Atelier)',
     elvesShow: 'Afficher les lutins',
     elvesCount: 'Nombre de lutins',
+    fishCountTitle: 'Poissons dans l’aquarium',
+    fishCountLabel: 'Nombre de poissons',
+    forestCountTitle: 'Animaux dans la forêt',
+    forestCountLabel: 'Nombre d’animaux',
+    catCountTitle: 'Chats dans le café',
+    catCountLabel: 'Nombre de chats',
     ruleSecondsLabel: 'Nouvel élément toutes les',
     startCountLabel: 'Nombre initial',
     themeLabel: 'Ambiance & lumière',
@@ -1289,6 +1319,12 @@ const ES: TranslationBundle = {
     elvesTitle: 'Duendes navideños (Taller)',
     elvesShow: 'Participan los duendes',
     elvesCount: 'Cantidad de duendes',
+    fishCountTitle: 'Peces en el acuario',
+    fishCountLabel: 'Cantidad de peces',
+    forestCountTitle: 'Animales en el bosque',
+    forestCountLabel: 'Cantidad de animales',
+    catCountTitle: 'Gatos en la cafetería',
+    catCountLabel: 'Cantidad de gatos',
     ruleSecondsLabel: 'Nuevo elemento cada',
     startCountLabel: 'Cantidad inicial',
     themeLabel: 'Ambiente y luz',
@@ -1528,6 +1564,12 @@ const UK: TranslationBundle = {
     elvesTitle: 'Різдвяні ельфи (Майстерня)',
     elvesShow: 'Ельфи беруть участь',
     elvesCount: 'Кількість ельфів',
+    fishCountTitle: 'Рибки в акваріумі',
+    fishCountLabel: 'Кількість рибок',
+    forestCountTitle: 'Тварини у лісі',
+    forestCountLabel: 'Кількість лісових тварин',
+    catCountTitle: 'Котики у кафе',
+    catCountLabel: 'Кількість котів',
     ruleSecondsLabel: 'Новий елемент кожні',
     startCountLabel: 'Початкова кількість',
     themeLabel: 'Настрій і тема',
@@ -1767,6 +1809,12 @@ const IT: TranslationBundle = {
     elvesTitle: 'Elfi di Natale (Officina)',
     elvesShow: 'Includi gli elfi',
     elvesCount: 'Numero di elfi',
+    fishCountTitle: 'Pesci nell’acquario',
+    fishCountLabel: 'Numero di pesci',
+    forestCountTitle: 'Animali nel bosco',
+    forestCountLabel: 'Numero di animali del bosco',
+    catCountTitle: 'Gatti nel caffè',
+    catCountLabel: 'Numero di gatti',
     ruleSecondsLabel: 'Nuovo elemento ogni',
     startCountLabel: 'Numero iniziale',
     themeLabel: 'Atmosfera e luce',

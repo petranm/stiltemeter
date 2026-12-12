@@ -117,13 +117,19 @@ export default function App() {
   const [studioTemplateId, setStudioTemplateId] = useState<string | null>(null);
 
   const [forestAnimalsCount, setForestAnimalsCount] = useState<number>(() =>
-    settings.progressMode === 'rustig' ? 5 : 1
+    Math.min(
+      ENVIRONMENT_LIMITS['betoverd-bos'],
+      Math.max(settings.progressMode === 'rustig' ? 5 : 1, settings.startingForestCount)
+    )
   );
   const [forestFeedSignal, setForestFeedSignal] = useState<number>(0);
   const [forestRotateSignal, setForestRotateSignal] = useState<number>(0);
 
   const [catsCount, setCatsCount] = useState<number>(() =>
-    settings.progressMode === 'rustig' ? 5 : 1
+    Math.min(
+      ENVIRONMENT_LIMITS.kattencafe,
+      Math.max(settings.progressMode === 'rustig' ? 5 : 1, settings.startingCatCount)
+    )
   );
   const [catToySignal, setCatToySignal] = useState<number>(0);
   const [cafeRotateSignal, setCafeRotateSignal] = useState<number>(0);
@@ -643,9 +649,17 @@ export default function App() {
     if (activeEnvironment === 'pakjeshuis') {
       setGiftsCount(0);
     } else if (activeEnvironment === 'betoverd-bos') {
-      setForestAnimalsCount(settings.progressMode === 'rustig' ? 5 : 1);
+      setForestAnimalsCount(
+        settings.progressMode === 'rustig'
+          ? Math.max(5, settings.startingForestCount)
+          : settings.startingForestCount
+      );
     } else if (activeEnvironment === 'kattencafe') {
-      setCatsCount(settings.progressMode === 'rustig' ? 5 : 1);
+      setCatsCount(
+        settings.progressMode === 'rustig'
+          ? Math.max(5, settings.startingCatCount)
+          : settings.startingCatCount
+      );
     } else {
       setBuiltInCount(
         settings.progressMode === 'rustig'
@@ -658,6 +672,21 @@ export default function App() {
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+    if (typeof patch.startingFishCount === 'number') {
+      setBuiltInCount(
+        Math.min(ENVIRONMENT_LIMITS.aquarium, Math.max(1, patch.startingFishCount))
+      );
+    }
+    if (typeof patch.startingForestCount === 'number') {
+      setForestAnimalsCount(
+        Math.min(ENVIRONMENT_LIMITS['betoverd-bos'], Math.max(1, patch.startingForestCount))
+      );
+    }
+    if (typeof patch.startingCatCount === 'number') {
+      setCatsCount(
+        Math.min(ENVIRONMENT_LIMITS.kattencafe, Math.max(1, patch.startingCatCount))
+      );
+    }
     if ('progressMode' in patch) {
       setQuietStreakSeconds(0);
       if (patch.progressMode === 'rustig') {

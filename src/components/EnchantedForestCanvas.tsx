@@ -18,6 +18,8 @@ import forestRobinUrl from '../assets/images/sprite_forest_robin_1796994451267.j
 import forestDuckUrl from '../assets/images/sprite_forest_duck_1796994488768.jpg';
 import forestBadgerUrl from '../assets/images/sprite_forest_badger_1796994488101.jpg';
 import forestBearUrl from '../assets/images/sprite_forest_bear_1796994386415.jpg';
+import butterflyBlueUrl from '../assets/images/butterfly_blue_sprite_1797088992060.jpg';
+import butterflyGoldUrl from '../assets/images/butterfly_gold_sprite_1797088994177.jpg';
 
 const FOREST_BG_URL = forestBgUrl;
 const INK = '#24150B';
@@ -33,7 +35,8 @@ type ForestSpriteKey =
   | 'duck'
   | 'badger'
   | 'bear'
-  | 'butterfly';
+  | 'butterflyBlue'
+  | 'butterflyGold';
 
 const FOREST_SPRITE_NATIVE_FACING: Record<ForestSpriteKey, 1 | -1> = {
   stag: -1,
@@ -46,8 +49,26 @@ const FOREST_SPRITE_NATIVE_FACING: Record<ForestSpriteKey, 1 | -1> = {
   duck: -1,
   badger: 1,
   bear: 1,
-  butterfly: 1,
+  butterflyBlue: -1,
+  butterflyGold: -1,
 };
+
+/**
+ * Computes natural depth-perspective scaling based on vertical stage coordinate:
+ * animals deeper in the sunlit clearing (smaller y) appear smaller; foreground animals (larger y) appear larger.
+ */
+function getForestDepthScale(
+  normY: number,
+  options?: { isTreeAnchored?: boolean; isButterfly?: boolean }
+): number {
+  if (options?.isTreeAnchored) return 1;
+  if (options?.isButterfly) {
+    const t = Math.max(0, Math.min(1, (normY - 0.28) / 0.6));
+    return 0.66 + t * 0.48;
+  }
+  const t = Math.max(0, Math.min(1.15, (normY - 0.6) / 0.34));
+  return 0.6 + t * 0.62;
+}
 
 interface EnchantedForestCanvasProps {
   noiseStatus: NoiseStatus;
@@ -79,7 +100,7 @@ interface WoodlandSlot {
   species: WoodlandSpecies;
   label: string;
   spriteKey?: ForestSpriteKey;
-  heightFrac: number; // true-to-life height relative to forest clearing canvas height
+  heightFrac: number; // base height relative to forest clearing canvas height (multiplied by depth perspective)
   homeX: number; // 0..1
   homeY: number; // 0..1 (grounded foot/perch baseline)
   fleeX: number; // 0..1 offscreen / bush hideout
@@ -91,26 +112,27 @@ interface WoodlandSlot {
 }
 
 /**
- * 12 hand-placed natural spots tailored directly to the painted oak tree hollow,
- * mossy meadow, red toadstools, forest brook, and sunlit canopy with real-world woodland proportions.
+ * 16 hand-placed natural spots tailored directly to the painted oak tree hollow,
+ * oak branch & trunk, mossy boulder, red toadstools, forest brook, and sunlit clearing
+ * with spread-out foreground/mid-ground/background perspective proportions.
  */
 export const WOODLAND_SLOTS: WoodlandSlot[] = [
-  { species: 'eekhoorn', label: 'Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.118, homeX: 0.35, homeY: 0.825, fleeX: 0.24, fleeY: 0.48, scale: 0.95, facing: 1, canRoam: true },
-  { species: 'roodborstje', label: 'Roodborstje', spriteKey: 'robin', heightFrac: 0.085, homeX: 0.41, homeY: 0.34, fleeX: 0.52, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'konijn', label: 'Konijntje', spriteKey: 'bunny', heightFrac: 0.125, homeX: 0.46, homeY: 0.865, fleeX: -0.1, fleeY: 0.86, scale: 0.95, facing: -1, canRoam: true },
-  { species: 'bosuil', label: 'Bosuil', spriteKey: 'owl', heightFrac: 0.112, homeX: 0.233, homeY: 0.435, fleeX: 0.233, fleeY: 0.435, scale: 0.96, facing: 1, canRoam: false },
-  { species: 'hertje', label: 'Hertje', spriteKey: 'stag', heightFrac: 0.265, homeX: 0.56, homeY: 0.74, fleeX: 1.12, fleeY: 0.7, scale: 1.05, facing: -1, canRoam: true },
-  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', spriteKey: 'butterfly', heightFrac: 0.072, homeX: 0.58, homeY: 0.38, fleeX: 0.65, fleeY: -0.15, scale: 0.82, facing: 1, canRoam: true, isAerial: true },
-  { species: 'egel', label: 'Egeltje', spriteKey: 'hedgehog', heightFrac: 0.098, homeX: 0.27, homeY: 0.89, fleeX: -0.1, fleeY: 0.9, scale: 0.9, facing: 1, canRoam: true },
-  { species: 'vos', label: 'Vosje', spriteKey: 'fox', heightFrac: 0.175, homeX: 0.75, homeY: 0.79, fleeX: 1.14, fleeY: 0.79, scale: 0.96, facing: -1, canRoam: false },
-  { species: 'eendje', label: 'Eendje', spriteKey: 'duck', heightFrac: 0.102, homeX: 0.77, homeY: 0.875, fleeX: 1.14, fleeY: 0.88, scale: 0.88, facing: -1, canRoam: true },
-  { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.085, homeX: 0.87, homeY: 0.38, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
-  { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.14, homeX: 0.15, homeY: 0.78, fleeX: -0.12, fleeY: 0.78, scale: 0.94, facing: 1, canRoam: false },
-  { species: 'vlinder-goud', label: 'Gouden Vlinder', spriteKey: 'butterfly', heightFrac: 0.068, homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.82, facing: -1, canRoam: true, isAerial: true },
-  { species: 'konijn', label: 'Wit Konijntje', spriteKey: 'bunny', heightFrac: 0.118, homeX: 0.64, homeY: 0.86, fleeX: 1.12, fleeY: 0.86, scale: 0.92, facing: -1, canRoam: true },
-  { species: 'eekhoorn', label: 'Rode Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.114, homeX: 0.83, homeY: 0.82, fleeX: 1.12, fleeY: 0.56, scale: 0.92, facing: -1, canRoam: true },
-  { species: 'egel', label: 'Klein Egeltje', spriteKey: 'hedgehog', heightFrac: 0.094, homeX: 0.50, homeY: 0.885, fleeX: 1.12, fleeY: 0.90, scale: 0.88, facing: -1, canRoam: true },
-  { species: 'vlinder-blauw', label: 'Bosvlinder', spriteKey: 'butterfly', heightFrac: 0.066, homeX: 0.72, homeY: 0.34, fleeX: 0.86, fleeY: -0.14, scale: 0.8, facing: -1, canRoam: true, isAerial: true },
+  { species: 'eekhoorn', label: 'Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.115, homeX: 0.305, homeY: 0.755, fleeX: 0.22, fleeY: 0.48, scale: 0.96, facing: 1, canRoam: true },
+  { species: 'roodborstje', label: 'Roodborstje', spriteKey: 'robin', heightFrac: 0.084, homeX: 0.345, homeY: 0.255, fleeX: 0.45, fleeY: -0.14, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
+  { species: 'konijn', label: 'Konijntje', spriteKey: 'bunny', heightFrac: 0.116, homeX: 0.38, homeY: 0.895, fleeX: -0.1, fleeY: 0.89, scale: 0.95, facing: -1, canRoam: true },
+  { species: 'bosuil', label: 'Bosuil', spriteKey: 'owl', heightFrac: 0.112, homeX: 0.233, homeY: 0.433, fleeX: 0.233, fleeY: 0.433, scale: 0.96, facing: 1, canRoam: false },
+  { species: 'hertje', label: 'Hertje', spriteKey: 'stag', heightFrac: 0.265, homeX: 0.56, homeY: 0.655, fleeX: 1.12, fleeY: 0.64, scale: 1.04, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Blauwe Vlinder', spriteKey: 'butterflyBlue', heightFrac: 0.074, homeX: 0.31, homeY: 0.78, fleeX: 0.36, fleeY: -0.15, scale: 0.95, facing: -1, canRoam: true, isAerial: true },
+  { species: 'egel', label: 'Egeltje', spriteKey: 'hedgehog', heightFrac: 0.088, homeX: 0.535, homeY: 0.915, fleeX: 1.12, fleeY: 0.92, scale: 0.92, facing: -1, canRoam: true },
+  { species: 'vos', label: 'Vosje', spriteKey: 'fox', heightFrac: 0.168, homeX: 0.665, homeY: 0.745, fleeX: 1.14, fleeY: 0.74, scale: 0.96, facing: -1, canRoam: false },
+  { species: 'eendje', label: 'Eendje', spriteKey: 'duck', heightFrac: 0.098, homeX: 0.768, homeY: 0.845, fleeX: 1.14, fleeY: 0.86, scale: 0.92, facing: -1, canRoam: true },
+  { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.084, homeX: 0.862, homeY: 0.37, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: 1, canRoam: false, isAerial: true },
+  { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.142, homeX: 0.425, homeY: 0.665, fleeX: -0.12, fleeY: 0.67, scale: 0.94, facing: 1, canRoam: false },
+  { species: 'vlinder-goud', label: 'Gouden Vlinder', spriteKey: 'butterflyGold', heightFrac: 0.072, homeX: 0.57, homeY: 0.66, fleeX: 0.62, fleeY: -0.14, scale: 0.95, facing: -1, canRoam: true, isAerial: true },
+  { species: 'konijn', label: 'Wit Konijntje', spriteKey: 'bunny', heightFrac: 0.112, homeX: 0.18, homeY: 0.875, fleeX: -0.1, fleeY: 0.87, scale: 0.92, facing: 1, canRoam: true },
+  { species: 'eekhoorn', label: 'Rode Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.112, homeX: 0.895, homeY: 0.685, fleeX: 1.12, fleeY: 0.56, scale: 0.92, facing: -1, canRoam: true },
+  { species: 'egel', label: 'Klein Egeltje', spriteKey: 'hedgehog', heightFrac: 0.085, homeX: 0.615, homeY: 0.895, fleeX: 1.12, fleeY: 0.9, scale: 0.9, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Bosvlinder', spriteKey: 'butterflyBlue', heightFrac: 0.068, homeX: 0.67, homeY: 0.56, fleeX: 0.78, fleeY: -0.14, scale: 0.9, facing: -1, canRoam: true, isAerial: true },
 ];
 
 interface ForestAnimalSim {
@@ -249,6 +271,8 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       loadCartoonSprite(forestDuckUrl).then((sp) => ['duck', sp] as const),
       loadCartoonSprite(forestBadgerUrl).then((sp) => ['badger', sp] as const),
       loadCartoonSprite(forestBearUrl).then((sp) => ['bear', sp] as const),
+      loadCartoonSprite(butterflyBlueUrl).then((sp) => ['butterflyBlue', sp] as const),
+      loadCartoonSprite(butterflyGoldUrl).then((sp) => ['butterflyGold', sp] as const),
     ];
     Promise.all(tasks).then((results) => {
       if (cancelled) return;
@@ -548,15 +572,25 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             if (Math.hypot(chasedTreat.x - sx(a.x), chasedTreat.y - sy(a.y)) < 28) {
               chasedTreat.eaten = true;
             }
+          } else if (slot.species === 'roodborstje') {
+            // Robin hops gently along the sturdy oak branch
+            destX = slot.homeX + Math.sin(a.phase * 0.32) * 0.018;
+            destY = slot.homeY + Math.abs(Math.sin(a.phase * 0.64)) * -0.006;
+            moveRate = 2.0;
+          } else if (slot.species === 'specht') {
+            // Woodpecker stays perched right against the right oak tree bark
+            destX = slot.homeX;
+            destY = slot.homeY + Math.sin(a.phase * 0.3) * 0.004;
+            moveRate = 2.0;
           } else if (slot.isAerial) {
-            // Gentle figure-eight flutter through the sunbeams
-            destX = slot.homeX + Math.sin(a.phase * 0.42) * 0.08;
-            destY = slot.homeY + Math.sin(a.phase * 0.84) * 0.045;
+            // Butterflies flutter gracefully in a gentle figure-eight over flowers & sunbeams
+            destX = slot.homeX + Math.sin(a.phase * 0.36 + a.slotIndex) * 0.075;
+            destY = slot.homeY + Math.sin(a.phase * 0.72 + a.slotIndex) * 0.045;
             moveRate = 2.4;
           } else if (slot.canRoam) {
-            // Gentle unhurried grazing wander near their own home territory
-            const roamRangeX = slot.species === 'eendje' ? 0.032 : 0.055;
-            const roamRangeY = slot.species === 'eendje' ? 0.01 : 0.018;
+            // Gentle unhurried grazing wander near their own home territory (duck stays inside the brook!)
+            const roamRangeX = slot.species === 'eendje' ? 0.028 : 0.05;
+            const roamRangeY = slot.species === 'eendje' ? 0.015 : 0.016;
             destX = slot.homeX + Math.sin(a.phase * 0.22 + a.slotIndex) * roamRangeX;
             destY = slot.homeY + Math.cos(a.phase * 0.18 + a.slotIndex) * roamRangeY;
             moveRate = 1.6;
@@ -572,7 +606,9 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         a.x += dx * Math.min(1, dt * moveRate * motionScale);
         a.y += dy * Math.min(1, dt * moveRate * motionScale);
 
-        if (Math.abs(dx) > 0.004) {
+        if (slot.species === 'specht' && status === 'stil') {
+          a.facing = slot.facing;
+        } else if (Math.abs(dx) > 0.004) {
           a.facing = dx >= 0 ? 1 : -1;
         } else if (status === 'stil' && !slot.canRoam) {
           a.facing = slot.facing;
@@ -591,36 +627,65 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         const px = sx(a.x);
         const py = sy(a.y);
         const hopOffset =
-          !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
-            ? Math.abs(Math.sin(a.phase * 2.2)) * (stageRect.drawH * 0.013)
+          !slot.isAerial && slot.species !== 'eendje' && Math.abs(dx) > 0.008 && status !== 'rumoerig'
+            ? Math.abs(Math.sin(a.phase * 2.2)) * (stageRect.drawH * 0.012)
             : 0;
 
+        const isButterfly =
+          slot.spriteKey === 'butterflyBlue' || slot.spriteKey === 'butterflyGold';
+        const isTreeAnchored =
+          slot.species === 'bosuil' || slot.species === 'roodborstje' || slot.species === 'specht';
+        const depthScale = getForestDepthScale(a.y, { isTreeAnchored, isButterfly });
+
         const celSprite = slot.spriteKey ? spritesRef.current[slot.spriteKey] : undefined;
-        let badgeY = py - 42 * baseScale;
+        let badgeY = py - 42 * baseScale * depthScale;
 
         if (celSprite && slot.spriteKey) {
-          const drawH = stageRect.drawH * slot.heightFrac;
+          const drawH = stageRect.drawH * slot.heightFrac * depthScale;
           const drawW = drawH * celSprite.aspect;
-          const isButterfly = slot.spriteKey === 'butterfly';
           const happyBounce = done ? Math.abs(Math.sin(t * 5 + a.phase)) * (drawH * 0.08) : 0;
           const waterBob = slot.species === 'eendje' ? Math.sin(a.phase * 1.4) * (drawH * 0.04) : 0;
-          const flutterY = isButterfly ? Math.sin(a.phase * 3.4) * (drawH * 0.16) : 0;
-          const breatheY = isButterfly ? 1 : 1 + Math.sin(a.phase * 0.85) * 0.02;
+          const flapWave = isButterfly ? Math.sin(a.phase * 4.4) : 0;
+          const flutterY = isButterfly ? Math.sin(a.phase * 4.4 + 0.8) * (drawH * 0.14) : 0;
+          const breatheY = isButterfly
+            ? 0.94 + Math.abs(flapWave) * 0.08
+            : 1 + Math.sin(a.phase * 0.85) * 0.02;
           const breatheX = isButterfly
-            ? 0.56 + Math.abs(Math.sin(a.phase * 3.8)) * 0.5
+            ? 0.38 + Math.abs(flapWave) * 0.68
             : 1 / breatheY;
           const moveTilt = isButterfly
-            ? Math.sin(a.phase * 1.6) * 0.14
+            ? Math.sin(a.phase * 1.4) * 0.14
             : !slot.isAerial && Math.abs(dx) > 0.008 && status !== 'rumoerig'
               ? Math.sin(a.phase * 2.2) * 0.055
               : slot.species === 'specht'
-                ? Math.sin(a.phase * 3.5) * 0.08
+                ? Math.max(0, Math.sin(a.phase * 5.2)) * 0.13
                 : 0;
           const shakeX = status === 'te-luid' ? Math.sin(t * 32 + idx) * 2.5 : 0;
 
-          // Grounded contact shadow on mossy clearing (skip hollow owl, brook duck, perched birds, butterflies)
-          if (!slot.isAerial && slot.species !== 'bosuil' && slot.species !== 'eendje') {
-            ctx.fillStyle = 'rgba(20, 28, 12, 0.26)';
+          // Subtle concentric brook ripples beneath the swimming duck
+          if (slot.species === 'eendje') {
+            ctx.save();
+            const ripplePulse = (t * 0.75 + a.slotIndex * 0.3) % 1;
+            ctx.strokeStyle = `rgba(240, 249, 255, ${0.58 * (1 - ripplePulse * 0.75)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(
+              px,
+              py - drawH * 0.06,
+              drawW * (0.38 + ripplePulse * 0.28),
+              Math.max(3, drawH * (0.09 + ripplePulse * 0.06)),
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(px, py - drawH * 0.06, drawW * 0.34, Math.max(2.5, drawH * 0.08), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (!slot.isAerial && slot.species !== 'bosuil') {
+            // Grounded contact shadow on mossy clearing
+            ctx.fillStyle = 'rgba(20, 28, 12, 0.24)';
             ctx.beginPath();
             ctx.ellipse(px, py - 1, drawW * 0.34, Math.max(3.5, drawH * 0.045), 0, 0, Math.PI * 2);
             ctx.fill();
@@ -629,15 +694,39 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           ctx.save();
           ctx.translate(px + shakeX, py - hopOffset - happyBounce + waterBob + flutterY);
 
-          // Soft sunlit shimmer aura behind the golden woodland butterfly
-          if (slot.species === 'vlinder-goud') {
+          // Soft sunlit shimmer aura & tiny sparkles behind butterflies
+          if (isButterfly) {
+            const auraColor =
+              slot.species === 'vlinder-goud'
+                ? 'rgba(254, 240, 138, 0.42)'
+                : 'rgba(186, 230, 253, 0.38)';
             const aura = ctx.createRadialGradient(0, -drawH * 0.5, 2, 0, -drawH * 0.5, drawH * 0.85);
-            aura.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
-            aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            aura.addColorStop(0, auraColor);
+            aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = aura;
             ctx.beginPath();
             ctx.arc(0, -drawH * 0.5, drawH * 0.85, 0, Math.PI * 2);
             ctx.fill();
+
+            if (status === 'stil') {
+              for (let s = 0; s < 2; s++) {
+                const spPhase = a.phase * 1.8 + s * 2.4;
+                const spAlpha = 0.25 + 0.45 * Math.abs(Math.sin(spPhase));
+                ctx.fillStyle =
+                  slot.species === 'vlinder-goud'
+                    ? `rgba(254, 240, 138, ${spAlpha})`
+                    : `rgba(224, 242, 254, ${spAlpha})`;
+                ctx.beginPath();
+                ctx.arc(
+                  -a.facing * (drawW * 0.42 + s * 8),
+                  -drawH * 0.45 + Math.sin(spPhase) * 6,
+                  1.8,
+                  0,
+                  Math.PI * 2
+                );
+                ctx.fill();
+              }
+            }
           }
 
           const flipX =
@@ -653,7 +742,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             species: slot.species,
             x: px,
             y: py - hopOffset,
-            scale: slot.scale * baseScale,
+            scale: slot.scale * baseScale * depthScale,
             facing: a.facing,
             phase: a.phase,
             status,
@@ -691,25 +780,29 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       const { customCreatures: forestCustom, showStudentNames: showNames } = propsRef.current;
       if (forestCustom.length > 0) {
         const floorSpots = [
-          { x: 0.42, y: 0.85 },
-          { x: 0.62, y: 0.83 },
-          { x: 0.30, y: 0.87 },
-          { x: 0.54, y: 0.89 },
-          { x: 0.66, y: 0.86 },
-          { x: 0.22, y: 0.83 },
+          { x: 0.44, y: 0.88 },
+          { x: 0.60, y: 0.71 },
+          { x: 0.28, y: 0.86 },
+          { x: 0.50, y: 0.72 },
+          { x: 0.65, y: 0.86 },
+          { x: 0.36, y: 0.70 },
         ];
         const airSpots = [
-          { x: 0.50, y: 0.28 },
-          { x: 0.66, y: 0.34 },
-          { x: 0.34, y: 0.26 },
-          { x: 0.78, y: 0.30 },
-          { x: 0.44, y: 0.40 },
+          { x: 0.48, y: 0.34 },
+          { x: 0.66, y: 0.40 },
+          { x: 0.36, y: 0.44 },
+          { x: 0.76, y: 0.32 },
+          { x: 0.56, y: 0.52 },
         ];
         forestCustom.forEach((item, idx) => {
           const restImg = customImgsRef.current.get(item.id);
           const altImg = customAltImgsRef.current.get(item.id);
           const hasAlt = Boolean(altImg && altImg.complete && altImg.naturalWidth > 0);
           const isAir = item.placement === 'air';
+          const spotY = isAir
+            ? airSpots[idx % airSpots.length].y
+            : floorSpots[idx % floorSpots.length].y;
+          const customDepthScale = getForestDepthScale(spotY, { isButterfly: isAir });
           const speedMul = item.speed === 'vlot' ? 1.55 : item.speed === 'rustig' ? 0.65 : 1;
           const useAlt =
             hasAlt &&
@@ -719,7 +812,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           if (!img || !img.complete || img.naturalWidth === 0) return;
 
           const sizeMul = item.size === 'klein' ? 0.105 : item.size === 'groot' ? 0.18 : 0.14;
-          const maxDim = stageRect.drawH * sizeMul;
+          const maxDim = stageRect.drawH * sizeMul * customDepthScale;
           const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
           const drawW = aspect >= 1 ? maxDim : maxDim * aspect;
           const drawH = aspect >= 1 ? maxDim / aspect : maxDim;
