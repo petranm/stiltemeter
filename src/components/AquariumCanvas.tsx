@@ -9,7 +9,6 @@ import fishJellyfishUrl from '../assets/images/sprite_fish_jellyfish_17969944875
 import fishPufferUrl from '../assets/images/sprite_fish_puffer_1796994454066.jpg';
 import fishRayUrl from '../assets/images/sprite_fish_ray_1796994453273.jpg';
 import fishSharkUrl from '../assets/images/sprite_fish_shark_1796994388047.jpg';
-import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
 import {
   AquariumSettings,
   BuiltInSpecies,
@@ -17,7 +16,7 @@ import {
   ENVIRONMENT_LIMITS,
   NoiseStatus,
 } from '../types/aquarium';
-import { loadCartoonSprite, loadSpriteSheetCell, ProcessedSprite } from '../utils/spriteLoader';
+import { loadCartoonSprite, ProcessedSprite } from '../utils/spriteLoader';
 
 const SPECIES_HEIGHT_FRAC: Record<BuiltInSpecies, number> = {
   clownvis: 0.095,
@@ -179,29 +178,38 @@ function pickSpacedWaypoint(
   w: number,
   h: number,
   others: SimFish[],
-  selfId?: string
+  selfId?: string,
+  selfX?: number,
+  selfY?: number
 ): { x: number; y: number } {
-  let bestX = w * (0.1 + Math.random() * 0.8);
-  let bestY = h * (0.14 + Math.random() * 0.6);
-  let bestMinDist = -1;
+  let bestX = w * (0.08 + Math.random() * 0.84);
+  let bestY = h * (0.13 + Math.random() * 0.63);
+  let bestScore = -Infinity;
 
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const cx = w * (0.08 + Math.random() * 0.84);
-    const cy = h * (0.13 + Math.random() * 0.62);
+  for (let attempt = 0; attempt < 28; attempt++) {
+    const cx = w * (0.07 + Math.random() * 0.86);
+    const cy = h * (0.12 + Math.random() * 0.65);
     let minDist = Infinity;
 
     for (let i = 0; i < others.length; i++) {
       const o = others[i];
       if (o.id === selfId) continue;
-      // Check distance against both current position and destination of neighbors
       const dPos = Math.hypot(cx - o.x, cy - o.y);
       const dTgt = Math.hypot(cx - o.targetX, cy - o.targetY);
       const d = Math.min(dPos, dTgt);
       if (d < minDist) minDist = d;
     }
 
-    if (minDist > bestMinDist) {
-      bestMinDist = minDist;
+    // Encourage broad, graceful swims across the tank rather than tight circles
+    let travelBonus = 0;
+    if (selfX !== undefined && selfY !== undefined) {
+      const dSelf = Math.hypot(cx - selfX, cy - selfY);
+      travelBonus = Math.min(w * 0.25, dSelf) * 0.22;
+    }
+
+    const score = (minDist === Infinity ? w : minDist) + travelBonus;
+    if (score > bestScore) {
+      bestScore = score;
       bestX = cx;
       bestY = cy;
     }
@@ -370,9 +378,6 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
       loadCartoonSprite(fishPufferUrl).then((sp) => ['kogelvis', sp] as const),
       loadCartoonSprite(fishRayUrl).then((sp) => ['rog', sp] as const),
       loadCartoonSprite(fishSharkUrl).then((sp) => ['shark', sp] as const),
-      loadSpriteSheetCell(walkPropsUrl, 0, 1, 2, 2, false).then(
-        (sp) => ['treasureChest', sp] as const
-      ),
     ];
     Promise.all(tasks).then((results) => {
       if (cancelled) return;
@@ -923,13 +928,12 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
             });
           }
         } else if (status === 'rumoerig') {
-          // Nervous jittery hovering lower down, spread out individually so fish don't clump
-          const sideFrac =
-            fish.hideSpotX < w / 2
-              ? 0.12 + ((i * 0.09) % 0.24)
-              : 0.64 + ((i * 0.09) % 0.24);
-          desiredX = w * sideFrac;
-          desiredY = h * (0.48 + ((i * 0.07) % 0.24));
+          // Nervous jittery hovering spread evenly across distinct lanes so fish never clump
+          const count = Math.max(1, fishList.length);
+          const laneFrac = (i + 0.5) / count;
+          const goLeft = i % 2 === 0;
+          desiredX = w * (goLeft ? 0.08 + laneFrac * 0.28 : 0.64 + laneFrac * 0.28);
+          desiredY = h * (0.34 + ((i * 0.13) % 0.42));
           speedMult = 0.85;
         } else if (activeFood.length > 0 && fish.species !== 'kwal') {
           // Swim eagerly toward nearest food flake!
@@ -963,17 +967,30 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         const dx = desiredX - fish.x;
         const dy = desiredY - fish.y;
         const dist = Math.hypot(dx, dy);
+        const minSpaceBase = Math.max(185, Math.min(w, h) * 0.30);
 
-        if (dist < 42 && status === 'stil') {
-          // Pick a new open-water waypoint well away from neighboring fish
-          const nextWp = pickSpacedWaypoint(w, h, fishList, fish.id);
-          fish.targetX = nextWp.x;
-          fish.targetY = nextWp.y;
+        if (status === 'stil') {
+          let targetCrowded = false;
+          for (let j = 0; j < fishList.length; j++) {
+            if (i === j) continue;
+            const other = fishList[j];
+            if (Math.hypot(fish.targetX - other.x, fish.targetY - other.y) < minSpaceBase * 0.62) {
+              targetCrowded = true;
+              break;
+            }
+          }
+          if (dist < 48 || targetCrowded) {
+            const nextWp = pickSpacedWaypoint(w, h, fishList, fish.id, fish.x, fish.y);
+            fish.targetX = nextWp.x;
+            fish.targetY = nextWp.y;
+          }
         }
 
-        // Gentle personal-space separation force so creatures stay nicely spaced out
+        // Strong personal-space separation force + gentle soft collision push so creatures swim well apart
         let sepX = 0;
         let sepY = 0;
+        let pushX = 0;
+        let pushY = 0;
         if (status !== 'te-luid') {
           for (let j = 0; j < fishList.length; j++) {
             if (i === j) continue;
@@ -981,11 +998,20 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
             const ox = fish.x - other.x;
             const oy = fish.y - other.y;
             const d = Math.hypot(ox, oy);
-            const minSpace = Math.max(115, (fish.size + other.size) * 3.1);
+            const minSpace = Math.max(minSpaceBase, (fish.size + other.size) * 4.5);
             if (d > 0.5 && d < minSpace) {
-              const strength = ((minSpace - d) / minSpace) * 85;
+              const ratio = (minSpace - d) / minSpace;
+              const strength = ratio * ratio * 230 + ratio * 95;
               sepX += (ox / d) * strength;
               sepY += (oy / d) * strength;
+
+              // Direct soft positional nudge when fish get too close so sprites don't overlap
+              const hardGap = minSpace * 0.52;
+              if (d < hardGap && !(activeFood.length > 0 && fish.species !== 'kwal')) {
+                const push = ((hardGap - d) / hardGap) * 70 * dt;
+                pushX += (ox / d) * push;
+                pushY += (oy / d) * push;
+              }
             }
           }
         }
@@ -993,7 +1019,7 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         const maxSpeed = fish.baseSpeed * 56 * speedMult * motionScale;
         const desiredVx = (dist > 1 ? (dx / dist) * maxSpeed : 0) + sepX;
         const desiredVy = (dist > 1 ? (dy / dist) * maxSpeed : 0) + sepY;
-        const steerRate = status === 'te-luid' ? 8.5 : 2.3;
+        const steerRate = status === 'te-luid' ? 8.5 : 2.6;
         fish.vx += (desiredVx - fish.vx) * Math.min(1, dt * steerRate);
         fish.vy += (desiredVy - fish.vy) * Math.min(1, dt * steerRate);
 
@@ -1002,8 +1028,8 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
           status === 'rumoerig'
             ? Math.sin(t * 22 + i * 3) * 14
             : Math.sin(fish.phase * 0.8) * (fish.species === 'kwal' ? 16 : 5);
-        fish.x += fish.vx * dt;
-        fish.y += (fish.vy + jitterY * 0.25) * dt;
+        fish.x += fish.vx * dt + pushX;
+        fish.y += (fish.vy + jitterY * 0.25) * dt + pushY;
 
         // Allow fish to flee off-screen past edges during Te luid; keep inside bounds when Stil
         if (status === 'te-luid') {

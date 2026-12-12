@@ -6,12 +6,10 @@ import catCalicoUrl from '../assets/images/sprite_cat_calico_1796994317256.jpg';
 import catBlackUrl from '../assets/images/sprite_cat_black_1796994356736.jpg';
 import catGreyUrl from '../assets/images/sprite_cat_grey_1796994357729.jpg';
 import catBossUrl from '../assets/images/sprite_cat_boss_1796994319338.jpg';
-import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
 import { CatCafeTheme, CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
 import {
   getStageRect,
   loadCartoonSprite,
-  loadSpriteSheetCell,
   ProcessedSprite,
   StageRect,
 } from '../utils/spriteLoader';
@@ -236,8 +234,6 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       loadCartoonSprite(catBlackUrl).then((sp) => ['black', sp] as const),
       loadCartoonSprite(catGreyUrl).then((sp) => ['grey', sp] as const),
       loadCartoonSprite(catBossUrl).then((sp) => ['boss', sp] as const),
-      loadSpriteSheetCell(walkPropsUrl, 0, 0, 2, 2, false).then((sp) => ['walkOrange', sp] as const),
-      loadSpriteSheetCell(walkPropsUrl, 1, 0, 2, 2, false).then((sp) => ['walkCalico', sp] as const),
     ];
     Promise.all(tasks).then((results) => {
       if (cancelled) return;
@@ -740,15 +736,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             : 1;
 
         if (edgeFade > 0.02) {
-          const activeSpriteKey: CatSpriteKey =
-            isWalking && slot.walkSpriteKey && spritesRef.current[slot.walkSpriteKey]
-              ? slot.walkSpriteKey
-              : slot.spriteKey;
-          const celSprite = spritesRef.current[activeSpriteKey];
-          const activeHeightFrac =
-            isWalking && slot.walkSpriteKey && slot.walkHeightFrac
-              ? slot.walkHeightFrac
-              : slot.heightFrac;
+          const celSprite = !isWalking ? spritesRef.current[slot.spriteKey] : undefined;
 
           ctx.save();
           ctx.globalAlpha = Math.min(1, cat.enterProgress * 1.4) * edgeFade;
@@ -759,17 +747,12 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             status === 'te-luid' ? -Math.abs(Math.sin(cat.phase * 1.1)) * (stageRect.drawH * 0.036) : 0;
 
           if (celSprite) {
-            const drawH = stageRect.drawH * activeHeightFrac * popScale;
+            const drawH = stageRect.drawH * slot.heightFrac * popScale;
             const drawW = drawH * celSprite.aspect;
-            const walkStrideBob = isWalking ? Math.abs(Math.sin(cat.phase * 2.4)) * (drawH * 0.032) : 0;
             const happyHop = done || cat.happyTimer > 0 ? Math.abs(Math.sin(t * 6 + cat.phase)) * (drawH * 0.045) : 0;
-            const breatheY = isWalking ? 1 : 1 + Math.sin(cat.phase * 0.85) * 0.018;
+            const breatheY = 1 + Math.sin(cat.phase * 0.85) * 0.018;
             const breatheX = 1 / breatheY;
-            const tilt = isWalking
-              ? Math.sin(cat.phase * 2.4) * 0.028
-              : status === 'te-luid'
-                ? Math.sin(cat.phase * 3) * 0.07
-                : 0;
+            const tilt = status === 'te-luid' ? Math.sin(cat.phase * 3) * 0.07 : 0;
             const shakeX = status === 'te-luid' ? Math.sin(t * 34 + idx) * 2.5 : 0;
 
             // Grounded soft contact shadow matching floor / cushion surface
@@ -781,8 +764,8 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             }
 
             ctx.save();
-            ctx.translate(shakeX, scareJump - walkStrideBob - happyHop);
-            const flipX = cat.facing * CAT_SPRITE_NATIVE_FACING[activeSpriteKey];
+            ctx.translate(shakeX, scareJump - happyHop);
+            const flipX = cat.facing * CAT_SPRITE_NATIVE_FACING[slot.spriteKey];
             ctx.scale(flipX * breatheX, breatheY);
             ctx.rotate(tilt);
             ctx.drawImage(celSprite.canvas, -drawW / 2, -drawH, drawW, drawH);
@@ -803,7 +786,10 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             }
           } else {
             ctx.translate(0, scareJump);
-            const finalScale = slot.scale * scaleUnit * popScale;
+            const walkHeightScale = isWalking
+              ? (stageRect.drawH * (slot.walkHeightFrac ?? 0.132)) / 56
+              : slot.scale * scaleUnit;
+            const finalScale = walkHeightScale * popScale;
             ctx.scale(finalScale, finalScale);
 
             drawCartoonCat(

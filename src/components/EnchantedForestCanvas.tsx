@@ -3,7 +3,6 @@ import { CustomCreature, ENVIRONMENT_LIMITS, ForestTheme, NoiseStatus } from '..
 import {
   getStageRect,
   loadCartoonSprite,
-  loadSpriteSheetCell,
   ProcessedSprite,
   StageRect,
 } from '../utils/spriteLoader';
@@ -19,7 +18,6 @@ import forestRobinUrl from '../assets/images/sprite_forest_robin_1796994451267.j
 import forestDuckUrl from '../assets/images/sprite_forest_duck_1796994488768.jpg';
 import forestBadgerUrl from '../assets/images/sprite_forest_badger_1796994488101.jpg';
 import forestBearUrl from '../assets/images/sprite_forest_bear_1796994386415.jpg';
-import walkPropsUrl from '../assets/images/sprite_cat_walk_and_props_1797001389632.jpg';
 
 const FOREST_BG_URL = forestBgUrl;
 const INK = '#24150B';
@@ -230,7 +228,6 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       loadCartoonSprite(forestDuckUrl).then((sp) => ['duck', sp] as const),
       loadCartoonSprite(forestBadgerUrl).then((sp) => ['badger', sp] as const),
       loadCartoonSprite(forestBearUrl).then((sp) => ['bear', sp] as const),
-      loadSpriteSheetCell(walkPropsUrl, 1, 1, 2, 2, false).then((sp) => ['butterfly', sp] as const),
     ];
     Promise.all(tasks).then((results) => {
       if (cancelled) return;
