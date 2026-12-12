@@ -6,6 +6,26 @@ import { CustomPlacement, EnvironmentId } from '../types/aquarium';
  * or printing in the classroom, plus white-background removal for uploaded photos.
  */
 
+export interface TemplateRegionMap {
+  /** Closed SVG path (in template viewBox coords) identifying the source painted region in Pose 1 */
+  srcClipPath: string;
+  /** Source bounding box [x, y, width, height] in template viewBox coords */
+  srcBox: [number, number, number, number];
+  /** Closed SVG path (in template viewBox coords) identifying the destination region in Pose 2 */
+  dstClipPath: string;
+  /** Destination bounding box [x, y, width, height] in template viewBox coords */
+  dstBox: [number, number, number, number];
+}
+
+export interface TemplateAltPose {
+  svgPaths: string[];
+  detailPaths?: string[];
+  fillPaths?: string[];
+  shinePaths?: string[];
+  /** Closed outer silhouette(s) used to prefill sampled color & clip strokes cleanly */
+  regions: TemplateRegionMap[];
+}
+
 export interface ColoringTemplate {
   id: string;
   environment: EnvironmentId;
@@ -17,6 +37,7 @@ export interface ColoringTemplate {
   detailPaths?: string[];
   fillPaths?: string[];
   shinePaths?: string[];
+  altPose?: TemplateAltPose;
 }
 
 export const COLORING_TEMPLATES: ColoringTemplate[] = [
@@ -64,6 +85,58 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     ],
     fillPaths: ['M 248 102 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0'],
     shinePaths: ['M 250 99 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0'],
+    altPose: {
+      svgPaths: [
+        'M 94 124 C 118 58, 224 54, 276 112 C 288 124, 286 140, 266 146 C 218 182, 124 176, 94 124 Z',
+        // Tail swung upward/wide in lively swim stroke
+        'M 94 124 C 74 78, 38 56, 26 70 C 40 96, 44 114, 34 124 C 44 136, 42 158, 32 178 C 52 184, 78 152, 94 124 Z',
+        'M 143.5 77.5 C 148 36, 174 32, 186 46 C 198 36, 218 48, 222.6 77.9',
+        'M 153.7 164.6 C 160 198, 194 200, 206 167.5',
+        'M 176 128 C 198 106, 226 112, 218 140 C 202 150, 184 142, 176 128 Z',
+        'M 130.5 83.1 C 122 108, 124 134, 134 158.2',
+        'M 174.5 71.5 C 164 104, 166 140, 176 168.4',
+        'M 218 76.5 C 209 106, 211 139, 219 165.4',
+        'M 244 102 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+        'M 281 132 C 268 142, 250 140, 240 129',
+      ],
+      detailPaths: [
+        'M 230 82 C 242 74, 256 76, 264 84',
+        'M 235 127 C 237 122, 243 122, 244 127',
+        'M 80 110 L 40 82 M 78 124 L 40 124 M 80 138 L 44 164',
+        'M 162 73 L 160 43 M 190 73 L 194 45',
+        'M 180 129 L 206 122 M 180 135 L 206 134',
+        'M 306 86 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+        'M 322 54 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      ],
+      fillPaths: ['M 248 102 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0'],
+      shinePaths: ['M 250 99 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0'],
+      regions: [
+        {
+          srcClipPath: 'M 94 124 C 118 58, 224 54, 276 112 C 288 124, 286 140, 266 146 C 218 182, 124 176, 94 124 Z',
+          srcBox: [90, 32, 200, 168],
+          dstClipPath: 'M 94 124 C 118 58, 224 54, 276 112 C 288 124, 286 140, 266 146 C 218 182, 124 176, 94 124 Z',
+          dstBox: [90, 32, 200, 168],
+        },
+        {
+          srcClipPath: 'M 142 78 C 154 36, 182 32, 190 47 C 202 35, 224 46, 224 78 Z',
+          srcBox: [140, 32, 86, 48],
+          dstClipPath: 'M 142 78 C 148 36, 174 32, 186 46 C 198 36, 218 48, 224 78 Z',
+          dstBox: [140, 32, 86, 48],
+        },
+        {
+          srcClipPath: 'M 152 164 C 166 198, 198 198, 208 167 Z',
+          srcBox: [150, 162, 60, 38],
+          dstClipPath: 'M 152 164 C 160 198, 194 200, 208 167 Z',
+          dstBox: [150, 162, 60, 38],
+        },
+        {
+          srcClipPath: 'M 94 124 C 72 90, 44 66, 32 78 C 48 104, 52 118, 44 128 C 52 138, 46 156, 34 174 C 52 182, 76 154, 94 124 Z',
+          srcBox: [28, 66, 68, 118],
+          dstClipPath: 'M 94 124 C 74 78, 38 56, 26 70 C 40 96, 44 114, 34 124 C 44 136, 42 158, 32 178 C 52 184, 78 152, 94 124 Z',
+          dstBox: [24, 56, 72, 130],
+        },
+      ],
+    },
   },
   {
     id: 'zeeschildpad',
@@ -104,6 +177,54 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     ],
     fillPaths: ['M 281 106 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
     shinePaths: ['M 283 103 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
+    altPose: {
+      svgPaths: [
+        'M 86 138 C 86 64, 232 62, 240 134 C 202 152, 124 154, 86 138 Z',
+        'M 88 128 C 128 144, 198 144, 238 124',
+        'M 234.5 113 C 250 86, 294 80, 306 106 C 314 128, 292 146, 260 138 L 240 134',
+        'M 278 106 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+        // Rowing flippers swept upward/back
+        'M 204 144.5 C 228 156, 264 144, 268 128 C 266 116, 238 128, 224 138',
+        'M 112 145.2 C 80 144, 54 156, 60 168 C 70 178, 108 164, 134 148',
+        'M 86 134 L 60 138 L 88 139.5',
+        'M 134 102 L 166 86 L 198 102 L 196 126 L 164 134 L 132 126 Z',
+      ],
+      detailPaths: [
+        'M 166 86 L 166 81.3 M 134 102 L 99 102 M 198 102 L 226 104 M 132 126 L 104 134 M 196 126 L 224 131',
+        'M 268 90 C 276 84, 288 85, 294 92',
+        'M 274 128 C 286 132, 298 126, 305 118',
+        'M 271 124 C 273.5 122, 276 124, 275.5 128',
+        'M 326 84 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      ],
+      fillPaths: ['M 281 106 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
+      shinePaths: ['M 283 103 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
+      regions: [
+        {
+          srcClipPath: 'M 86 138 C 86 64, 232 62, 240 134 C 202 152, 124 154, 86 138 Z',
+          srcBox: [84, 62, 158, 92],
+          dstClipPath: 'M 86 138 C 86 64, 232 62, 240 134 C 202 152, 124 154, 86 138 Z',
+          dstBox: [84, 62, 158, 92],
+        },
+        {
+          srcClipPath: 'M 234 113 C 250 86, 294 80, 306 106 C 314 128, 292 146, 260 138 L 238 134 Z',
+          srcBox: [232, 80, 82, 66],
+          dstClipPath: 'M 234 113 C 250 86, 294 80, 306 106 C 314 128, 292 146, 260 138 L 238 134 Z',
+          dstBox: [232, 80, 82, 66],
+        },
+        {
+          srcClipPath: 'M 204 144.5 C 214 182, 250 202, 264 190 C 274 180, 254 152, 230 138.2 Z',
+          srcBox: [202, 136, 74, 64],
+          dstClipPath: 'M 204 144.5 C 228 156, 264 144, 268 128 C 266 116, 238 128, 224 138 Z',
+          dstBox: [204, 114, 66, 44],
+        },
+        {
+          srcClipPath: 'M 112 145.2 C 86 164, 62 184, 78 192 C 94 196, 122 170, 134 148 Z',
+          srcBox: [60, 142, 76, 54],
+          dstClipPath: 'M 112 145.2 C 80 144, 54 156, 60 168 C 70 178, 108 164, 134 148 Z',
+          dstBox: [54, 142, 82, 40],
+        },
+      ],
+    },
   },
   {
     id: 'kwal',
@@ -147,6 +268,49 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 159 91 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
       'M 205 91 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
     ],
+    altPose: {
+      svgPaths: [
+        'M 104 112 C 104 34, 256 34, 256 112 C 246 126, 230 114, 218 124 C 204 134, 192 116, 180 124 C 168 132, 156 116, 142 124 C 130 132, 112 122, 104 112 Z',
+        'M 154 94 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+        'M 206 94 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+        'M 166 108 C 174 118, 186 118, 194 108',
+        // Tentacles pulsing opposite wave
+        'M 110 120 C 122 152, 94 180, 120 212 C 126 218, 114 222, 108 216 C 82 182, 108 154, 98 120',
+        'M 138 124 C 126 156, 152 184, 136 214 C 132 220, 144 220, 148 212 C 166 182, 138 154, 152 122',
+        'M 173 122 C 188 158, 162 184, 174 216 C 178 222, 188 220, 186 212 C 174 182, 200 156, 187 122',
+        'M 208 122 C 194 154, 220 182, 206 214 C 204 220, 216 218, 218 210 C 232 182, 206 156, 222 123',
+        'M 240 120 C 228 152, 256 180, 232 212 C 228 218, 240 218, 246 210 C 272 178, 244 150, 252 120',
+      ],
+      detailPaths: [
+        'M 140 74 C 148 66, 160 66, 166 74',
+        'M 194 74 C 200 66, 212 66, 220 74',
+        'M 132 66 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+        'M 180 54 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+        'M 228 66 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      ],
+      fillPaths: [
+        'M 157 94 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+        'M 203 94 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      ],
+      shinePaths: [
+        'M 159 91 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+        'M 205 91 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 96 112 C 96 36, 264 36, 264 112 C 254 126, 234 114, 220 124 C 206 134, 194 116, 180 124 C 166 132, 152 116, 138 124 C 124 132, 106 122, 96 112 Z',
+          srcBox: [94, 34, 172, 96],
+          dstClipPath: 'M 104 112 C 104 34, 256 34, 256 112 C 246 126, 230 114, 218 124 C 204 134, 192 116, 180 124 C 168 132, 156 116, 142 124 C 130 132, 112 122, 104 112 Z',
+          dstBox: [102, 34, 156, 96],
+        },
+        {
+          srcClipPath: 'M 96 120 L 264 120 L 264 224 L 96 224 Z',
+          srcBox: [90, 120, 180, 104],
+          dstClipPath: 'M 90 120 L 270 120 L 270 224 L 90 224 Z',
+          dstBox: [90, 120, 180, 104],
+        },
+      ],
+    },
   },
   {
     id: 'octopus',
@@ -191,6 +355,49 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 161 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
       'M 203 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
     ],
+    altPose: {
+      svgPaths: [
+        'M 122 114 C 110 40, 250 40, 238 114 C 234 132, 218 140, 180 140 C 142 140, 126 132, 122 114 Z',
+        'M 156 102 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+        'M 204 102 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+        'M 164 120 C 174 132, 190 132, 198 118',
+        // Swept upward & outward arms in jet-propulsion swim pose
+        'M 123.5 123 C 88 112, 54 90, 44 114 C 38 134, 68 150, 114 138 C 122 135, 126 132, 131 131',
+        'M 134 133 C 92 146, 62 172, 74 190 C 86 204, 122 178, 150 139',
+        'M 156 139 C 138 176, 124 204, 142 212 C 158 218, 170 184, 178 140',
+        'M 182 140 C 190 184, 202 218, 218 212 C 236 204, 222 176, 204 139',
+        'M 210 139 C 238 178, 274 204, 286 190 C 298 172, 268 146, 226 133',
+        'M 229 131 C 234 132, 238 135, 246 138 C 292 150, 322 134, 316 114 C 306 90, 272 112, 236.5 123',
+      ],
+      detailPaths: [
+        'M 142 82 C 150 74, 162 76, 168 84',
+        'M 192 84 C 198 76, 210 74, 218 82',
+        'M 180 58 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+        'M 212 66 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      ],
+      fillPaths: [
+        'M 159 102 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+        'M 201 102 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      ],
+      shinePaths: [
+        'M 161 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+        'M 203 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 122 114 C 110 40, 250 40, 238 114 C 234 132, 218 140, 180 140 C 142 140, 126 132, 122 114 Z',
+          srcBox: [110, 40, 140, 102],
+          dstClipPath: 'M 122 114 C 110 40, 250 40, 238 114 C 234 132, 218 140, 180 140 C 142 140, 126 132, 122 114 Z',
+          dstBox: [110, 40, 140, 102],
+        },
+        {
+          srcClipPath: 'M 40 112 L 320 112 L 320 220 L 40 220 Z',
+          srcBox: [42, 112, 276, 108],
+          dstClipPath: 'M 38 92 L 322 92 L 322 220 L 38 220 Z',
+          dstBox: [38, 92, 284, 126],
+        },
+      ],
+    },
   },
   {
     id: 'walvis',
@@ -228,8 +435,50 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     ],
     fillPaths: ['M 255 124 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
     shinePaths: ['M 257 121 m -2.1 0 a 2.1 2.1 0 1 0 4.2 0 a 2.1 2.1 0 1 0 -4.2 0'],
+    altPose: {
+      svgPaths: [
+        'M 86 148 C 86 68, 244 62, 296 116 C 314 136, 306 172, 260 176 C 192 182, 120 178, 86 148 Z',
+        // Tail fluke lifted cheerfully up
+        'M 86 146 C 68 124, 48 92, 32 76 C 46 106, 56 124, 68 136 C 48 144, 34 156, 26 172 C 56 168, 76 158, 88 150',
+        'M 156 175.5 C 194 152, 250 146, 299 152',
+        'M 202 158 C 218 174, 246 174, 252 158 C 252 146, 236 142, 222 146 C 212 148, 206 152, 202 158 Z',
+        'M 252 124 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
+        'M 248 156 C 272 154, 288 146, 302 134',
+        'M 218 82.6 C 212 46, 190 26, 168 38 C 186 42, 200 54, 213.8 82',
+        'M 225 83.6 C 232 46, 254 26, 276 38 C 258 42, 242 54, 232 84.8',
+      ],
+      detailPaths: [
+        'M 240 106 C 248 98, 260 98, 268 106',
+        'M 244 150 C 248 146, 252 150, 250 156',
+        'M 188 161 L 194 177.8 M 214 155.5 L 220 178 M 242 151.5 L 246 176.8 M 268 150.2 L 270 174',
+        'M 164 48 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+        'M 282 48 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+        'M 222 24 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      ],
+      fillPaths: ['M 255 124 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
+      shinePaths: ['M 257 121 m -2.1 0 a 2.1 2.1 0 1 0 4.2 0 a 2.1 2.1 0 1 0 -4.2 0'],
+      regions: [
+        {
+          srcClipPath: 'M 86 148 C 86 68, 244 62, 296 116 C 314 136, 306 172, 260 176 C 192 182, 120 178, 86 148 Z',
+          srcBox: [84, 62, 224, 126],
+          dstClipPath: 'M 86 148 C 86 68, 244 62, 296 116 C 314 136, 306 172, 260 176 C 192 182, 120 178, 86 148 Z',
+          dstBox: [84, 62, 224, 126],
+        },
+        {
+          srcClipPath: 'M 86 146 C 66 138, 46 110, 30 98 C 42 126, 52 142, 66 150 C 46 160, 38 176, 34 192 C 60 186, 78 168, 88 150 Z',
+          srcBox: [28, 96, 62, 98],
+          dstClipPath: 'M 86 146 C 68 124, 48 92, 32 76 C 46 106, 56 124, 68 136 C 48 144, 34 156, 26 172 C 56 168, 76 158, 88 150 Z',
+          dstBox: [24, 74, 66, 100],
+        },
+        {
+          srcClipPath: 'M 214 84 C 216 52, 198 34, 180 44 C 194 48, 206 58, 214 84 Z M 225 84 C 228 50, 246 34, 264 44 C 250 48, 238 58, 232 85 Z',
+          srcBox: [176, 32, 92, 54],
+          dstClipPath: 'M 218 82.6 C 212 46, 190 26, 168 38 C 186 42, 200 54, 213.8 82 Z M 225 83.6 C 232 46, 254 26, 276 38 C 258 42, 242 54, 232 84.8 Z',
+          dstBox: [166, 26, 114, 60],
+        },
+      ],
+    },
   },
-
   // =========================================================================
   // 2. KERSTMAN PAKJESHUIS (5 Hanna-Barbera cartoon templates)
   // =========================================================================
@@ -471,6 +720,51 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     ],
     fillPaths: ['M 218 106 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0'],
     shinePaths: ['M 220 103.5 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
+    altPose: {
+      svgPaths: [
+        // Swept-back hopping ears
+        'M 182 86 C 152 38, 166 16, 184 26 C 198 34, 198 68, 198 84',
+        'M 208 84 C 206 32, 228 16, 240 30 C 250 44, 236 74, 226 90',
+        // Bouncy forward-tilted hopping head
+        'M 176 106 C 174 76, 238 74, 240 106 C 248 112, 246 128, 228 134 C 208 140, 178 136, 176 106 Z',
+        'M 216 100 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+        // Stretched mid-hop body + kicking hind leg + tucked front paws
+        'M 176 122 C 132 124, 102 150, 108 176 C 118 198, 168 194, 212 178 C 232 170, 232 150, 222 135',
+        'M 106 166 C 78 154, 74 186, 108 184',
+        'M 118 180 C 86 196, 74 216, 98 220 C 120 222, 140 198, 154 186',
+        'M 212 176 C 234 166, 250 176, 246 190 C 240 198, 222 192, 206 184',
+      ],
+      detailPaths: [
+        'M 186 82 C 176 50, 178 34, 186 42',
+        'M 214 82 C 218 50, 228 38, 232 48',
+        'M 206 84 C 212 78, 222 78, 228 84',
+        'M 234 110 L 242 106 L 238 116 Z',
+        'M 226 120 C 232 126, 238 124, 238 116',
+        'M 238 112 L 266 106 M 238 118 L 266 122',
+      ],
+      fillPaths: ['M 218 100 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0'],
+      shinePaths: ['M 220 97.5 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
+      regions: [
+        {
+          srcClipPath: 'M 180 89 C 166 34, 190 16, 210 30 L 258 44 C 262 60, 240 84, 228 96 Z',
+          srcBox: [170, 20, 90, 76],
+          dstClipPath: 'M 178 88 C 150 38, 166 14, 188 26 L 244 30 C 252 46, 236 74, 226 90 Z',
+          dstBox: [154, 18, 96, 74],
+        },
+        {
+          srcClipPath: 'M 176 112 C 174 82, 238 80, 240 112 C 248 118, 246 134, 228 140 C 208 146, 178 142, 176 112 Z',
+          srcBox: [174, 80, 74, 64],
+          dstClipPath: 'M 176 106 C 174 76, 238 74, 240 106 C 248 112, 246 128, 228 134 C 208 140, 178 136, 176 106 Z',
+          dstBox: [174, 74, 74, 64],
+        },
+        {
+          srcClipPath: 'M 176 128 C 130 124, 102 156, 106 188 C 112 210, 158 214, 206 206 C 226 202, 246 212, 242 194 L 222 141 Z',
+          srcBox: [78, 124, 168, 92],
+          dstClipPath: 'M 176 122 C 132 124, 102 150, 108 176 C 118 198, 168 194, 212 178 C 238 196, 250 186, 246 174 L 222 135 Z M 118 180 C 86 196, 74 216, 98 220 C 120 222, 140 198, 154 186 Z M 106 166 C 78 154, 74 186, 108 184 Z',
+          dstBox: [76, 122, 176, 98],
+        },
+      ],
+    },
   },
   {
     id: 'bos-egel',
@@ -506,6 +800,50 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 290 164 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
     ],
     shinePaths: ['M 247.5 144 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0'],
+    altPose: {
+      svgPaths: [
+        // Scurrying hedgehog with perked snout & brisk foot stride
+        'M 84 166 L 68 142 L 94 134 L 84 108 L 112 108 L 114 80 L 142 92 L 156 68 L 176 88 L 200 74 L 208 98 L 232 94 L 230 120 C 260 122, 286 136, 294 154 C 280 176, 244 190, 206 188 L 90 186 C 80 182, 80 172, 84 166 Z',
+        'M 246 140 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+        'M 294 154 m -7.5 0 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0',
+        // Back foot kicked behind, front foot stepped forward
+        'M 108 186 C 92 204, 112 214, 130 187',
+        'M 196 188 C 212 208, 236 204, 224 185',
+      ],
+      detailPaths: [
+        'M 230 120 C 210 142, 206 166, 210 188',
+        'M 220 132 C 206 124, 216 110, 227 123',
+        'M 236 126 C 244 120, 254 122, 258 128',
+        'M 258 164 C 268 170, 278 166, 287 156',
+        'M 266 156 L 298 146 M 266 162 L 298 164',
+        'M 140 130 L 122 120 M 164 122 L 152 108 M 150 152 L 130 146',
+      ],
+      fillPaths: [
+        'M 248 140 m -4.5 0 a 4.5 4.5 0 1 0 9 0 a 4.5 4.5 0 1 0 -9 0',
+        'M 294 154 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      ],
+      shinePaths: ['M 249.5 138 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0'],
+      regions: [
+        {
+          srcClipPath: 'M 86 168 L 72 146 L 96 136 L 86 112 L 114 110 L 114 82 L 142 94 L 154 70 L 176 90 L 198 76 L 208 100 L 230 96 L 228 122 C 210 144, 206 168, 210 190 L 92 188 Z',
+          srcBox: [72, 70, 160, 122],
+          dstClipPath: 'M 84 166 L 68 142 L 94 134 L 84 108 L 112 108 L 114 80 L 142 92 L 156 68 L 176 88 L 200 74 L 208 98 L 232 94 L 230 120 C 210 142, 206 166, 210 188 L 90 186 Z',
+          dstBox: [68, 68, 166, 122],
+        },
+        {
+          srcClipPath: 'M 228 122 C 258 128, 282 146, 290 164 C 276 184, 242 194, 206 190 L 210 190 C 206 168, 210 144, 228 122 Z',
+          srcBox: [204, 120, 90, 74],
+          dstClipPath: 'M 230 120 C 260 122, 286 136, 294 154 C 280 176, 244 190, 206 188 L 210 188 C 206 166, 210 142, 230 120 Z',
+          dstBox: [204, 118, 94, 72],
+        },
+        {
+          srcClipPath: 'M 116 188 L 214 188 L 214 212 L 116 212 Z',
+          srcBox: [114, 186, 102, 26],
+          dstClipPath: 'M 94 185 L 232 185 L 232 212 L 94 212 Z',
+          dstBox: [94, 185, 138, 27],
+        },
+      ],
+    },
   },
   {
     id: 'bos-uil',
@@ -547,6 +885,57 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 161 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
       'M 205 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
     ],
+    altPose: {
+      svgPaths: [
+        'M 132 72 L 118 42 L 154 60 C 170 54, 190 54, 206 60 L 242 42 L 228 72 C 248 96, 252 146, 228 182 C 210 202, 150 202, 132 182 C 108 146, 112 96, 132 72 Z',
+        'M 156 104 m -23 0 a 23 23 0 1 0 46 0 a 23 23 0 1 0 -46 0',
+        'M 204 104 m -23 0 a 23 23 0 1 0 46 0 a 23 23 0 1 0 -46 0',
+        'M 171 120 L 189 120 L 180 138 Z',
+        // Wide open flying wings!
+        'M 120 108 C 66 56, 28 72, 36 108 C 44 142, 86 150, 120 146',
+        'M 240 108 C 294 56, 332 72, 324 108 C 316 142, 274 150, 240 146',
+        // Tucked flying feet
+        'M 152 192 C 150 206, 168 208, 170 194',
+        'M 190 194 C 192 208, 210 206, 208 192',
+      ],
+      detailPaths: [
+        'M 136 74 C 150 68, 164 74, 172 82',
+        'M 224 74 C 210 68, 196 74, 188 82',
+        'M 146 152 C 154 162, 166 162, 174 152',
+        'M 186 152 C 194 162, 206 162, 214 152',
+        'M 164 170 C 174 180, 186 180, 196 170',
+        'M 64 98 L 106 120 M 54 118 L 106 132',
+        'M 296 98 L 254 120 M 306 118 L 254 132',
+      ],
+      fillPaths: [
+        'M 158 104 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+        'M 202 104 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+      ],
+      shinePaths: [
+        'M 161 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
+        'M 205 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 132 72 L 118 42 L 154 60 C 170 54, 190 54, 206 60 L 242 42 L 228 72 C 248 96, 252 146, 228 182 C 210 202, 150 202, 132 182 C 108 146, 112 96, 132 72 Z',
+          srcBox: [110, 42, 140, 158],
+          dstClipPath: 'M 132 72 L 118 42 L 154 60 C 170 54, 190 54, 206 60 L 242 42 L 228 72 C 248 96, 252 146, 228 182 C 210 202, 150 202, 132 182 C 108 146, 112 96, 132 72 Z',
+          dstBox: [110, 42, 140, 158],
+        },
+        {
+          srcClipPath: 'M 116 118 C 90 132, 92 174, 126 174 Z',
+          srcBox: [90, 116, 36, 60],
+          dstClipPath: 'M 120 108 C 66 56, 28 72, 36 108 C 44 142, 86 150, 120 146 Z',
+          dstBox: [32, 62, 90, 88],
+        },
+        {
+          srcClipPath: 'M 244 118 C 270 132, 268 174, 234 174 Z',
+          srcBox: [234, 116, 36, 60],
+          dstClipPath: 'M 240 108 C 294 56, 332 72, 324 108 C 316 142, 274 150, 240 146 Z',
+          dstBox: [238, 62, 90, 88],
+        },
+      ],
+    },
   },
   {
     id: 'bos-vlinder',
@@ -582,6 +971,51 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       // Body stripes snapped exactly edge-to-edge on thorax
       'M 169 112 L 191 112 M 170 136 L 190 136 M 173 158 L 187 158',
     ],
+    altPose: {
+      svgPaths: [
+        'M 180 66 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+        'M 171 77 C 167 118, 169 160, 180 188 C 191 160, 193 118, 189 77',
+        'M 172 54 C 160 32, 146 28, 137.5 36',
+        'M 188 54 C 200 32, 214 28, 222.5 36',
+        'M 134 38 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+        'M 226 38 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+        // Wings raised inward in buoyant mid-flap
+        'M 169 92 C 138 22, 86 28, 92 90 C 96 124, 136 134, 169 124',
+        'M 169 128 C 132 132, 102 158, 116 190 C 128 212, 160 192, 174 166',
+        'M 191 92 C 222 22, 274 28, 268 90 C 264 124, 224 134, 191 124',
+        'M 191 128 C 228 132, 258 158, 244 190 C 232 212, 200 192, 186 166',
+      ],
+      detailPaths: [
+        'M 174 63 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0',
+        'M 186 63 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0',
+        'M 174 71 C 178 75, 182 75, 186 71',
+        'M 128 84 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+        'M 232 84 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+        'M 140 162 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+        'M 220 162 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+        'M 169 112 L 191 112 M 170 136 L 190 136 M 173 158 L 187 158',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 164 50 L 196 50 L 196 190 L 164 190 Z',
+          srcBox: [164, 50, 32, 140],
+          dstClipPath: 'M 164 50 L 196 50 L 196 190 L 164 190 Z',
+          dstBox: [164, 50, 32, 140],
+        },
+        {
+          srcClipPath: 'M 169 92 C 118 32, 42 48, 52 108 C 58 140, 116 146, 169 130 L 174 166 C 152 198, 106 220, 90 198 C 72 166, 116 138, 169 132 Z',
+          srcBox: [44, 34, 130, 178],
+          dstClipPath: 'M 169 92 C 138 22, 86 28, 92 90 C 96 124, 136 134, 169 124 L 174 166 C 160 192, 128 212, 116 190 C 102 158, 132 132, 169 128 Z',
+          dstBox: [88, 24, 86, 180],
+        },
+        {
+          srcClipPath: 'M 191 92 C 242 32, 318 48, 308 108 C 302 140, 244 146, 191 130 L 186 166 C 208 198, 254 220, 270 198 C 288 166, 244 138, 191 132 Z',
+          srcBox: [186, 34, 130, 178],
+          dstClipPath: 'M 191 92 C 222 22, 274 28, 268 90 C 264 124, 224 134, 191 124 L 186 166 C 200 192, 232 212, 244 190 C 258 158, 228 132, 191 128 Z',
+          dstBox: [186, 24, 86, 180],
+        },
+      ],
+    },
   },
   {
     id: 'bos-paddenstoel',
@@ -668,6 +1102,70 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 165.5 81.5 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0',
       'M 197.5 81.5 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0',
     ],
+    altPose: {
+      // Walking version of the sitting cat with same round cheeks, collar, bell & curly S-tail
+      svgPaths: [
+        'M 206 72 L 200 32 L 228 52 C 237 49, 247 49, 256 53 L 280 34 L 274 74 C 288 86, 286 114, 260 122 C 244 128, 224 128, 210 120 C 190 110, 190 84, 206 72 Z',
+        'M 230 82 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+        'M 262 82 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+        // Collar + hanging bell
+        'M 210 119 C 228 128, 248 128, 262 120',
+        'M 244 134 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+        // Walking torso
+        'M 212 118 C 174 114, 134 116, 118 142 C 108 160, 116 178, 144 180 L 214 180 C 232 178, 244 158, 244 128',
+        // Striding legs & raised happy front paw
+        'M 124 176 L 116 210 C 122 214, 136 212, 138 204 L 142 180',
+        'M 154 180 L 158 210 C 164 214, 174 212, 176 204 L 172 180',
+        'M 196 180 L 198 210 C 204 214, 214 212, 216 204 L 214 180',
+        'M 234 162 L 266 154 C 276 154, 278 168, 266 172 L 226 174',
+        // Same thick fluffy S-curve tail lifted cheerfully behind
+        'M 116 146 C 78 140, 62 98, 86 76 C 102 62, 120 78, 110 94 C 102 104, 90 96, 94 86 C 84 100, 96 130, 120 134',
+      ],
+      detailPaths: [
+        'M 206 64 L 204 44 L 220 56',
+        'M 272 64 L 274 44 L 258 56',
+        'M 222 68 C 228 62, 236 62, 240 68',
+        'M 254 68 C 258 62, 266 62, 272 68',
+        'M 242 96 L 252 96 L 247 103 Z',
+        'M 234 108 C 240 114, 247 112, 247 103 C 247 112, 254 114, 260 108',
+        'M 278 94 L 304 88 M 278 102 L 304 104',
+        'M 204 94 L 178 90 M 206 102 L 178 104',
+      ],
+      fillPaths: [
+        'M 232 82 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+        'M 260 82 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+      ],
+      shinePaths: [
+        'M 233.5 79.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+        'M 261.5 79.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 142 74 L 136 32 L 166 54 C 175 50, 185 50, 194 54 L 224 32 L 218 74 C 234 86, 232 114, 206 124 C 190 130, 170 130, 154 124 C 128 114, 126 86, 142 74 Z',
+          srcBox: [128, 32, 104, 96],
+          dstClipPath: 'M 206 72 L 200 32 L 228 52 C 237 49, 247 49, 256 53 L 280 34 L 274 74 C 288 86, 286 114, 260 122 C 244 128, 224 128, 210 120 C 190 110, 190 84, 206 72 Z',
+          dstBox: [192, 32, 96, 96],
+        },
+        {
+          srcClipPath: 'M 150 122 L 210 122 L 210 148 L 150 148 Z',
+          srcBox: [150, 122, 60, 26],
+          dstClipPath: 'M 210 119 L 264 119 L 264 144 L 210 144 Z',
+          dstBox: [210, 119, 54, 25],
+        },
+        {
+          srcClipPath: 'M 151 124 C 128 150, 122 188, 136 210 L 224 210 C 238 188, 232 150, 209 124 Z',
+          srcBox: [122, 124, 114, 88],
+          dstClipPath: 'M 212 118 C 174 114, 134 116, 118 142 C 108 160, 116 178, 116 210 L 216 210 L 226 174 L 266 172 C 278 168, 276 154, 266 154 L 244 128 Z',
+          dstBox: [110, 114, 166, 100],
+        },
+        {
+          srcClipPath: 'M 228 198 C 270 198, 288 158, 264 136 C 250 124, 232 138, 242 154 C 248 164, 260 156, 256 146 C 264 160, 252 186, 230 186 Z',
+          srcBox: [226, 128, 56, 74],
+          dstClipPath: 'M 116 146 C 78 140, 62 98, 86 76 C 102 62, 120 78, 110 94 C 102 104, 90 96, 94 86 C 84 100, 96 130, 120 134 Z',
+          dstBox: [64, 68, 58, 80],
+        },
+      ],
+    },
   },
   {
     id: 'cafe-slapende-kitten',
@@ -703,6 +1201,65 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 228 74 L 246 74 L 228 92 L 246 92',
       'M 256 52 L 270 52 L 256 66 L 270 66',
     ],
+    altPose: {
+      // Gentle waking purr / tail-wag stretch on the same cushion
+      svgPaths: [
+        'M 90 162 C 90 92, 244 86, 256 146 C 262 176, 238 194, 178 194 C 120 194, 90 182, 90 162 Z',
+        'M 122 108 L 114 72 L 148 90 C 158 86, 172 86, 182 92 L 210 74 L 204 110 C 216 126, 210 158, 178 166 C 142 174, 112 152, 118 120 Z',
+        // Happy open waking eyes
+        'M 146 124 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+        'M 184 124 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+        'M 192 178 C 206 164, 232 164, 236 178 C 236 188, 214 192, 192 192',
+        // Tail wagged higher cheerfully
+        'M 250 176 C 288 168, 298 126, 272 114 C 260 108, 252 122, 264 128 C 276 134, 272 162, 254 166',
+        'M 98 176 C 72 182, 70 214, 180 214 C 290 214, 288 182, 254 176',
+        'M 72 196 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+        'M 288 196 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+      ],
+      detailPaths: [
+        'M 124 96 L 122 82 L 138 92',
+        'M 200 96 L 202 82 L 186 92',
+        'M 161 138 L 173 138 L 167 144 Z',
+        'M 156 150 C 162 155, 167 154, 167 144 C 167 154, 172 155, 178 150',
+        'M 122 136 L 98 132 M 122 144 L 98 148',
+        'M 205 112 C 210 122, 218 128, 228 130',
+        'M 224 114 C 230 128, 238 136, 246 140',
+      ],
+      fillPaths: [
+        'M 147 124 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+        'M 183 124 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      ],
+      shinePaths: [
+        'M 148.5 122 m -1.5 0 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0',
+        'M 184.5 122 m -1.5 0 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 90 162 C 90 90, 244 82, 256 146 C 262 176, 238 194, 178 194 C 120 194, 90 182, 90 162 Z',
+          srcBox: [90, 86, 170, 108],
+          dstClipPath: 'M 90 162 C 90 92, 244 86, 256 146 C 262 176, 238 194, 178 194 C 120 194, 90 182, 90 162 Z',
+          dstBox: [90, 86, 170, 108],
+        },
+        {
+          srcClipPath: 'M 120 118 L 112 82 L 146 100 C 156 96, 170 96, 180 102 L 208 84 L 202 120 C 214 136, 208 168, 176 176 C 140 184, 110 162, 116 130 Z',
+          srcBox: [110, 82, 102, 102],
+          dstClipPath: 'M 122 108 L 114 72 L 148 90 C 158 86, 172 86, 182 92 L 210 74 L 204 110 C 216 126, 210 158, 178 166 C 142 174, 112 152, 118 120 Z',
+          dstBox: [112, 72, 102, 102],
+        },
+        {
+          srcClipPath: 'M 249 178 C 282 178, 290 144, 264 136 C 254 134, 252 146, 262 150 C 272 154, 268 168, 254 168 Z',
+          srcBox: [248, 134, 42, 46],
+          dstClipPath: 'M 250 176 C 288 168, 298 126, 272 114 C 260 108, 252 122, 264 128 C 276 134, 272 162, 254 166 Z',
+          dstBox: [248, 112, 46, 66],
+        },
+        {
+          srcClipPath: 'M 70 176 L 292 176 L 292 216 L 70 216 Z',
+          srcBox: [70, 176, 222, 40],
+          dstClipPath: 'M 70 176 L 292 176 L 292 216 L 70 216 Z',
+          dstBox: [70, 176, 222, 40],
+        },
+      ],
+    },
   },
   {
     id: 'cafe-speelse-kat',
@@ -744,6 +1301,58 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
       'M 235.5 87.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
       'M 261.5 87.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
     ],
+    altPose: {
+      svgPaths: [
+        'M 204 76 L 202 40 L 228 58 C 238 56, 248 58, 256 62 L 278 42 L 276 80 C 288 94, 282 124, 252 130 C 222 134, 198 110, 204 76 Z',
+        'M 232 88 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+        'M 262 88 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+        'M 211 112 C 174 110, 132 112, 114 140 C 104 156, 112 176, 138 178 L 218 178 C 234 176, 246 154, 246 130',
+        // Opposite walking stride! Back leg forward, front left paw lifted, right paw planted
+        'M 122 174 L 138 208 C 144 212, 156 208, 154 200 L 142 176',
+        'M 156 178 L 136 210 C 140 214, 152 214, 156 206 L 172 178',
+        'M 196 174 L 228 156 C 238 154, 244 166, 232 172 L 200 184',
+        'M 224 174 L 236 208 C 242 212, 254 210, 252 202 L 238 164',
+        // Tail swished cheerfully higher
+        'M 113 143 C 68 134, 52 84, 86 62 C 108 48, 124 74, 108 88 C 100 94, 90 86, 98 78 C 104 72, 98 66, 90 72 C 72 86, 86 122, 119 133',
+      ],
+      detailPaths: [
+        'M 224 74 C 230 68, 238 68, 242 74',
+        'M 254 74 C 258 68, 266 68, 272 74',
+        'M 244 100 L 254 100 L 249 107 Z',
+        'M 236 112 C 242 118, 249 116, 249 107 C 249 116, 256 118, 262 112',
+        'M 278 100 L 304 94 M 278 108 L 304 110',
+        'M 203 100 L 176 96 M 205 108 L 176 110',
+        'M 218 122 C 228 132, 238 134, 245 131',
+      ],
+      fillPaths: [
+        'M 234 88 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+        'M 260 88 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+      ],
+      shinePaths: [
+        'M 235.5 85.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+        'M 261.5 85.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+      ],
+      regions: [
+        {
+          srcClipPath: 'M 204 78 L 202 42 L 228 60 C 238 58, 248 60, 256 64 L 278 44 L 276 82 C 288 96, 282 126, 252 132 C 222 136, 198 112, 204 78 Z',
+          srcBox: [198, 42, 86, 92],
+          dstClipPath: 'M 204 76 L 202 40 L 228 58 C 238 56, 248 58, 256 62 L 278 42 L 276 80 C 288 94, 282 124, 252 130 C 222 134, 198 110, 204 76 Z',
+          dstBox: [198, 40, 86, 92],
+        },
+        {
+          srcClipPath: 'M 211 114 C 174 112, 132 114, 114 142 C 104 158, 112 178, 114 214 L 240 214 L 246 132 Z',
+          srcBox: [106, 112, 174, 102],
+          dstClipPath: 'M 211 112 C 174 110, 132 112, 114 140 C 104 156, 112 176, 134 214 L 254 214 L 246 130 Z',
+          dstBox: [106, 110, 152, 104],
+        },
+        {
+          srcClipPath: 'M 113 145 C 74 128, 62 76, 96 64 C 118 56, 126 84, 108 94 L 119 135 Z',
+          srcBox: [64, 60, 58, 86],
+          dstClipPath: 'M 113 143 C 68 134, 52 84, 86 62 C 108 48, 124 74, 108 88 L 119 133 Z',
+          dstBox: [56, 52, 66, 92],
+        },
+      ],
+    },
   },
   {
     id: 'cafe-bol-wol',
@@ -921,3 +1530,196 @@ export async function processUploadedDrawing(
   outCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
   return outCanvas.toDataURL('image/png');
 }
+
+export interface TemplateLineArt {
+  svgPaths: string[];
+  detailPaths?: string[];
+  fillPaths?: string[];
+  shinePaths?: string[];
+}
+
+export function drawTemplateLines(
+  ctx: CanvasRenderingContext2D,
+  art: TemplateLineArt,
+  canvasWidth: number,
+  canvasHeight: number
+): void {
+  ctx.save();
+  const scaleX = canvasWidth / 360;
+  const scaleY = canvasHeight / 240;
+  ctx.scale(scaleX, scaleY);
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.4;
+  art.svgPaths.forEach((d) => {
+    ctx.stroke(new Path2D(d));
+  });
+  ctx.lineWidth = 1.8;
+  (art.detailPaths || []).forEach((d) => {
+    ctx.stroke(new Path2D(d));
+  });
+  ctx.fillStyle = '#0F172A';
+  (art.fillPaths || []).forEach((d) => {
+    ctx.fill(new Path2D(d));
+  });
+  ctx.fillStyle = '#FFFFFF';
+  (art.shinePaths || []).forEach((d) => {
+    ctx.fill(new Path2D(d));
+  });
+  ctx.restore();
+}
+
+export function tightCropCanvasDataUrl(
+  sourceCanvas: HTMLCanvasElement,
+  maxDim = 280
+): string | null {
+  const ctx = sourceCanvas.getContext('2d');
+  if (!ctx) return null;
+
+  const { width, height } = sourceCanvas;
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const { data } = imgData;
+
+  let minX = width;
+  let minY = height;
+  let maxX = 0;
+  let maxY = 0;
+  let found = false;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 20) {
+        found = true;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (!found || maxX <= minX || maxY <= minY) return null;
+
+  const pad = 8;
+  const cx = Math.max(0, minX - pad);
+  const cy = Math.max(0, minY - pad);
+  const cw = Math.min(width - cx, maxX - minX + pad * 2);
+  const ch = Math.min(height - cy, maxY - minY + pad * 2);
+
+  const scale = Math.min(1, maxDim / Math.max(cw, ch));
+  const outW = Math.max(1, Math.round(cw * scale));
+  const outH = Math.max(1, Math.round(ch * scale));
+
+  const cropped = document.createElement('canvas');
+  cropped.width = outW;
+  cropped.height = outH;
+  const cctx = cropped.getContext('2d');
+  if (!cctx) return sourceCanvas.toDataURL('image/png');
+  cctx.drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, outW, outH);
+  return cropped.toDataURL('image/png');
+}
+
+function findDominantColorInData(data: Uint8ClampedArray): string | null {
+  const buckets = new Map<string, { count: number; rSum: number; gSum: number; bSum: number }>();
+  let total = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3];
+    if (a < 32) continue;
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const key = `${r >> 4}-${g >> 4}-${b >> 4}`;
+    const entry = buckets.get(key) || { count: 0, rSum: 0, gSum: 0, bSum: 0 };
+    entry.count += 1;
+    entry.rSum += r;
+    entry.gSum += g;
+    entry.bSum += b;
+    buckets.set(key, entry);
+    total += 1;
+  }
+
+  if (total < 12 || buckets.size === 0) return null;
+  let best = { count: 0, rSum: 0, gSum: 0, bSum: 0 };
+  buckets.forEach((val) => {
+    if (val.count > best.count) best = val;
+  });
+
+  const avgR = Math.round(best.rSum / best.count);
+  const avgG = Math.round(best.gSum / best.count);
+  const avgB = Math.round(best.bSum / best.count);
+  return `rgb(${avgR}, ${avgG}, ${avgB})`;
+}
+
+/**
+ * Renders the template's moving/alternate pose (Pose 2) while transferring the
+ * exact student-painted strokes & colors from each body region of Pose 1.
+ */
+export function renderAltPoseDataUrl(
+  paintCanvas: HTMLCanvasElement,
+  template: ColoringTemplate,
+  maxDim = 280
+): string | null {
+  if (!template.altPose) return null;
+
+  const w = paintCanvas.width;
+  const h = paintCanvas.height;
+  const scaleX = w / 360;
+  const scaleY = h / 240;
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = w;
+  outCanvas.height = h;
+  const outCtx = outCanvas.getContext('2d');
+  if (!outCtx) return null;
+
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = w;
+  maskCanvas.height = h;
+  const maskCtx = maskCanvas.getContext('2d');
+  if (!maskCtx) return null;
+
+  for (const region of template.altPose.regions) {
+    // 1. Extract only painted pixels inside Pose 1's source region
+    maskCtx.clearRect(0, 0, w, h);
+    maskCtx.save();
+    maskCtx.scale(scaleX, scaleY);
+    maskCtx.fillStyle = '#FFFFFF';
+    maskCtx.fill(new Path2D(region.srcClipPath));
+    maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+    maskCtx.globalCompositeOperation = 'source-in';
+    maskCtx.drawImage(paintCanvas, 0, 0);
+    maskCtx.restore();
+
+    const sx = Math.max(0, Math.floor(region.srcBox[0] * scaleX));
+    const sy = Math.max(0, Math.floor(region.srcBox[1] * scaleY));
+    const sw = Math.max(1, Math.min(w - sx, Math.ceil(region.srcBox[2] * scaleX)));
+    const sh = Math.max(1, Math.min(h - sy, Math.ceil(region.srcBox[3] * scaleY)));
+
+    const dx = region.dstBox[0] * scaleX;
+    const dy = region.dstBox[1] * scaleY;
+    const dw = region.dstBox[2] * scaleX;
+    const dh = region.dstBox[3] * scaleY;
+
+    const regionPixels = maskCtx.getImageData(sx, sy, sw, sh);
+    const dominantRgb = findDominantColorInData(regionPixels.data);
+
+    // 2. Clip strictly inside Pose 2's destination silhouette, undercoat + copy strokes
+    outCtx.save();
+    outCtx.scale(scaleX, scaleY);
+    outCtx.clip(new Path2D(region.dstClipPath));
+    outCtx.setTransform(1, 0, 0, 1, 0, 0);
+    if (dominantRgb) {
+      outCtx.fillStyle = dominantRgb;
+      outCtx.fillRect(dx - 2, dy - 2, dw + 4, dh + 4);
+    }
+    outCtx.drawImage(maskCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+    outCtx.restore();
+  }
+
+  // 3. Draw Pose 2 crisp Hanna-Barbera ink lines on top
+  drawTemplateLines(outCtx, template.altPose, w, h);
+  return tightCropCanvasDataUrl(outCanvas, maxDim);
+}
+

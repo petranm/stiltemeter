@@ -168,6 +168,8 @@ interface SantaWorkshopCanvasProps {
   theme?: SantaTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
+  showElves?: boolean;
+  elfCount?: number;
   onNoseBump?: () => void;
   onSantaAction?: (message: string) => void;
   onOpenHearthFullscreen?: () => void;
@@ -273,6 +275,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
   theme = 'haardvuur',
   customCreatures = [],
   showStudentNames = true,
+  showElves = true,
+  elfCount = 2,
   onNoseBump,
   onSantaAction,
   onOpenHearthFullscreen,
@@ -321,6 +325,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     theme,
     customCreatures,
     showStudentNames,
+    showElves,
+    elfCount,
     onNoseBump,
     onSantaAction,
     onOpenHearthFullscreen,
@@ -333,6 +339,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     theme,
     customCreatures,
     showStudentNames,
+    showElves,
+    elfCount,
     onNoseBump,
     onSantaAction,
     onOpenHearthFullscreen,
@@ -384,10 +392,9 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     sleighCooldown: 3.0,
   });
 
-  // 2 calm Hanna-Barbera elves moving unhurriedly around the workshop floor
-  const elvesRef = useRef<ElfAgent[]>([
+  // Up to 4 calm Hanna-Barbera elves moving unhurriedly around the workshop floor
+  const ELF_PRESETS: Omit<ElfAgent, 'id'>[] = [
     {
-      id: 0,
       u: -0.08,
       v: 0.888,
       targetU: 0.27,
@@ -399,7 +406,6 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       waypointIndex: 0,
     },
     {
-      id: 1,
       u: 1.09,
       v: 0.862,
       targetU: 0.60,
@@ -410,7 +416,52 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       waypoints: [0.60, 0.37, 0.72, 1.12, 0.55],
       waypointIndex: 0,
     },
-  ]);
+    {
+      u: -0.11,
+      v: 0.896,
+      targetU: 0.41,
+      facing: 1,
+      walkPhase: 3.1,
+      pauseTimer: 2.2,
+      speed: 0.088,
+      waypoints: [0.41, 0.66, 0.48, -0.12, 0.35],
+      waypointIndex: 0,
+    },
+    {
+      u: 1.12,
+      v: 0.872,
+      targetU: 0.48,
+      facing: -1,
+      walkPhase: 4.5,
+      pauseTimer: 4.2,
+      speed: 0.098,
+      waypoints: [0.48, 0.25, 0.59, 1.11, 0.68],
+      waypointIndex: 0,
+    },
+  ];
+  const elvesRef = useRef<ElfAgent[]>(
+    ELF_PRESETS.slice(0, showElves ? Math.max(0, Math.min(4, elfCount)) : 0).map((p, idx) => ({
+      id: idx,
+      ...p,
+    }))
+  );
+
+  useEffect(() => {
+    const desired = showElves ? Math.max(0, Math.min(4, elfCount)) : 0;
+    const current = elvesRef.current;
+    if (current.length > desired) {
+      elvesRef.current = current.slice(0, desired);
+    } else if (current.length < desired) {
+      for (let i = current.length; i < desired; i++) {
+        current.push({ id: i, ...ELF_PRESETS[i % ELF_PRESETS.length] });
+      }
+    }
+    if (desired === 0) {
+      visitorPeekRef.current.active = false;
+      visitorPeekRef.current.progress = 0;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showElves, elfCount]);
 
   const snowRef = useRef<SnowParticle[]>([]);
   const sparklesRef = useRef<SparkleParticle[]>([]);
@@ -582,7 +633,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     if (peekSignal === lastPeekSignalRef.current) return;
     lastPeekSignalRef.current = peekSignal;
 
-    const order: PeekWho[] = ['elf', 'santa'];
+    const elvesActive = propsRef.current.showElves && propsRef.current.elfCount > 0;
+    const order: PeekWho[] = elvesActive ? ['elf', 'santa'] : ['santa'];
     const who = order[peekCycleRef.current % order.length];
     peekCycleRef.current += 1;
 
@@ -870,20 +922,23 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         );
       }
 
-      // 11. Update & Draw Bustling Hanna-Barbera Workshop Elves (behind or beside Santa!)
+      // 11. Update & Draw Bustling Hanna-Barbera Workshop Elves (when enabled in settings!)
       const isQuiet = status === 'stil';
       const floorY = rect.dy + rect.drawH * 0.875;
+      const { showElves: elvesOn, elfCount: desiredElves } = propsRef.current;
 
-      updateAndDrawWorkshopElves(
-        ctx,
-        elvesRef.current,
-        sprites.elfWalk,
-        rect,
-        dt * motionScale,
-        t,
-        isQuiet,
-        status
-      );
+      if (elvesOn && desiredElves > 0) {
+        updateAndDrawWorkshopElves(
+          ctx,
+          elvesRef.current,
+          sprites.elfWalk,
+          rect,
+          dt * motionScale,
+          t,
+          isQuiet,
+          status
+        );
+      }
 
       // 12. Update Calm Hanna-Barbera Santa Claus State Machine
       santaHitboxRef.current = null;
@@ -1252,9 +1307,9 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         });
       }
 
-      // 14. Surprise Corner Peeks from Kerstelf (Rudolph strolls outside the snowy window!)
+      // 14. Surprise Corner Peeks from Kerstelf (when enabled; Rudolph strolls outside the snowy window!)
       const vp = visitorPeekRef.current;
-      if (isQuiet && santa.state !== 'peeking_corner') {
+      if (elvesOn && desiredElves > 0 && isQuiet && santa.state !== 'peeking_corner') {
         if (!vp.active) {
           vp.cooldown -= dt * motionScale;
           if (vp.cooldown <= 0) {
@@ -1284,7 +1339,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         }
       }
 
-      if (vp.active && vp.progress > 0.01 && sprites.elfPeek) {
+      if (elvesOn && desiredElves > 0 && vp.active && vp.progress > 0.01 && sprites.elfPeek) {
         drawElfPeekCelSprite(ctx, sprites.elfPeek, w, h, vp.side, vp.progress, t, status);
       }
 

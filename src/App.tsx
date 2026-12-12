@@ -39,12 +39,12 @@ import {
   CustomCreature,
   DEFAULT_SETTINGS,
   ENVIRONMENT_LIMITS,
-  ENVIRONMENT_META,
   EnvironmentId,
   NoiseStatus,
   SessionStats,
 } from './types/aquarium';
 import { audioEngine } from './utils/audioEngine';
+import { getT } from './utils/i18n';
 
 const SETTINGS_STORAGE_KEY = 'stil_werken_aquarium_settings_v2';
 const CREATURES_STORAGE_KEY = 'stil_werken_aquarium_custom_fish_v1';
@@ -70,42 +70,15 @@ function loadStoredCreatures(): CustomCreature[] {
   }
 }
 
-const ENVIRONMENT_OPTIONS: {
-  id: EnvironmentId;
-  label: string;
-  subtitle: string;
-  accentClass: string;
-  Icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  {
-    id: 'aquarium',
-    label: 'Aquarium',
-    subtitle: 'Koraalrif & zeedieren (max 14)',
-    accentClass: 'text-sky-600',
-    Icon: Fish,
-  },
-  {
-    id: 'pakjeshuis',
-    label: 'Kerstman Pakjeshuis',
-    subtitle: 'Kerstboom, lampjes, stalletje & cadeaus (18 stappen)',
-    accentClass: 'text-red-600',
-    Icon: Gift,
-  },
-  {
-    id: 'betoverd-bos',
-    label: 'Betoverd Bos',
-    subtitle: 'Schuwe bosdieren & de eikenbeer (max 12)',
-    accentClass: 'text-emerald-600',
-    Icon: Trees,
-  },
-  {
-    id: 'kattencafe',
-    label: 'Kattencafé',
-    subtitle: 'Spinnende katten & bolletjes wol (max 12)',
-    accentClass: 'text-amber-600',
-    Icon: Cat,
-  },
-];
+const ENVIRONMENT_ICONS: Record<
+  EnvironmentId,
+  { accentClass: string; Icon: React.ComponentType<{ className?: string }> }
+> = {
+  aquarium: { accentClass: 'text-sky-600', Icon: Fish },
+  pakjeshuis: { accentClass: 'text-red-600', Icon: Gift },
+  'betoverd-bos': { accentClass: 'text-emerald-600', Icon: Trees },
+  kattencafe: { accentClass: 'text-amber-600', Icon: Cat },
+};
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('omgeving');
@@ -113,6 +86,8 @@ export default function App() {
   const [envMenuOpen, setEnvMenuOpen] = useState<boolean>(false);
   const [settings, setSettings] = useState<AquariumSettings>(loadStoredSettings);
   const [customCreatures, setCustomCreatures] = useState<CustomCreature[]>(loadStoredCreatures);
+
+  const t = getT(settings.language);
 
   // Timer state
   const [durationMinutes, setDurationMinutes] = useState<number>(15);
@@ -127,8 +102,11 @@ export default function App() {
   const [simulatedNoise, setSimulatedNoise] = useState<number | null>(null);
 
   // Environment counts & interactive signals
-  const [builtInCount, setBuiltInCount] = useState<number>(
-    Math.min(ENVIRONMENT_LIMITS.aquarium, Math.max(1, settings.startingFishCount))
+  const [builtInCount, setBuiltInCount] = useState<number>(() =>
+    Math.min(
+      ENVIRONMENT_LIMITS.aquarium,
+      Math.max(settings.progressMode === 'rustig' ? 5 : 1, settings.startingFishCount)
+    )
   );
   const [feedSignal, setFeedSignal] = useState<number>(0);
   const [spawnSignal, setSpawnSignal] = useState<number>(0);
@@ -138,11 +116,17 @@ export default function App() {
   const [santaPeekSignal, setSantaPeekSignal] = useState<number>(0);
   const [studioTemplateId, setStudioTemplateId] = useState<string | null>(null);
 
-  const [forestAnimalsCount, setForestAnimalsCount] = useState<number>(1);
+  const [forestAnimalsCount, setForestAnimalsCount] = useState<number>(() =>
+    settings.progressMode === 'rustig' ? 5 : 1
+  );
   const [forestFeedSignal, setForestFeedSignal] = useState<number>(0);
+  const [forestRotateSignal, setForestRotateSignal] = useState<number>(0);
 
-  const [catsCount, setCatsCount] = useState<number>(1);
+  const [catsCount, setCatsCount] = useState<number>(() =>
+    settings.progressMode === 'rustig' ? 5 : 1
+  );
   const [catToySignal, setCatToySignal] = useState<number>(0);
+  const [cafeRotateSignal, setCafeRotateSignal] = useState<number>(0);
 
   const [quietStreakSeconds, setQuietStreakSeconds] = useState<number>(0);
   const [stats, setStats] = useState<SessionStats>({
@@ -163,6 +147,12 @@ export default function App() {
   const envDropdownRef = useRef<HTMLDivElement | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const lastStatusRef = useRef<NoiseStatus>('stil');
+
+  // Sync HTML title and lang attribute with selected language
+  useEffect(() => {
+    document.title = t.pageTitle;
+    document.documentElement.lang = settings.language;
+  }, [t.pageTitle, settings.language]);
 
   // Persist settings & custom creatures locally
   useEffect(() => {
@@ -308,14 +298,20 @@ export default function App() {
   }, [noiseStatus, isTimerRunning, isSoundMonitoringActive]);
 
   // Continuous quiet-streak loop:
-  // ONLY runs when stil werken is started (not paused), sound monitoring is ON, and the environment is NOT full yet!
+  // ONLY runs in 'groeien' mode when timer is running (not paused), monitoring is ON,
+  // and (for pakjeshuis) before reaching max gifts.
+  // Aquarium, Betoverd Bos, and Kattencafé smoothly cycle older animals out when full.
+  const isHardFull =
+    activeEnvironment === 'pakjeshuis' && giftsCount >= ENVIRONMENT_LIMITS.pakjeshuis;
+
   useEffect(() => {
     if (
+      settings.progressMode === 'rustig' ||
       activeTab !== 'omgeving' ||
       !isTimerRunning ||
       isSessionComplete ||
       !isSoundMonitoringActive ||
-      isEnvironmentFull
+      isHardFull
     ) {
       return;
     }
@@ -330,42 +326,47 @@ export default function App() {
                 if (g >= ENVIRONMENT_LIMITS.pakjeshuis) return g;
                 const updated = g + 1;
                 const milestone = SANTA_MILESTONES[updated - 1];
-                showNotice(
-                  milestone?.notice ??
-                    'De kerstman versiert de kerstboom weer een stapje mooier!'
-                );
+                if (settings.language === 'nl' && milestone?.notice) {
+                  showNotice(milestone.notice);
+                }
                 return updated;
               });
               if (settings.soundEffects) {
                 audioEngine.playGiftWrappedChime();
               }
             } else if (activeEnvironment === 'betoverd-bos') {
-              setForestAnimalsCount((c) => {
-                if (c >= ENVIRONMENT_LIMITS['betoverd-bos']) return c;
-                const updated = c + 1;
+              if (forestAnimalsCount >= ENVIRONMENT_LIMITS['betoverd-bos']) {
+                setForestRotateSignal((s) => s + 1);
+              } else {
+                const updated = forestAnimalsCount + 1;
+                setForestAnimalsCount(updated);
                 const nextSlot = WOODLAND_SLOTS[updated - 1];
-                showNotice(
-                  updated >= ENVIRONMENT_LIMITS['betoverd-bos']
-                    ? `Het betoverde bos is helemaal vol met ${ENVIRONMENT_LIMITS['betoverd-bos']} bosdieren!`
-                    : `Een ${nextSlot?.label.toLowerCase() ?? 'bosdier'} komt nieuwsgierig het bos in!`
-                );
-                return updated;
-              });
+                if (settings.language === 'nl' && nextSlot) {
+                  showNotice(
+                    updated >= ENVIRONMENT_LIMITS['betoverd-bos']
+                      ? `Het betoverde bos is vol (${ENVIRONMENT_LIMITS['betoverd-bos']}) — hierna wisselen de dieren rustig door!`
+                      : `Een ${nextSlot.label.toLowerCase()} komt nieuwsgierig het bos in!`
+                  );
+                }
+              }
               if (settings.soundEffects) {
                 audioEngine.playForestArriveChime();
               }
             } else if (activeEnvironment === 'kattencafe') {
-              setCatsCount((c) => {
-                if (c >= ENVIRONMENT_LIMITS.kattencafe) return c;
-                const updated = c + 1;
+              if (catsCount >= ENVIRONMENT_LIMITS.kattencafe) {
+                setCafeRotateSignal((s) => s + 1);
+              } else {
+                const updated = catsCount + 1;
+                setCatsCount(updated);
                 const nextCat = CAT_SLOTS[updated - 1];
-                showNotice(
-                  updated >= ENVIRONMENT_LIMITS.kattencafe
-                    ? `Het kattencafé is helemaal vol met ${ENVIRONMENT_LIMITS.kattencafe} spinnende katten!`
-                    : `${nextCat?.name ?? 'Een nieuwe kat'} komt gezellig in het kattencafé liggen!`
-                );
-                return updated;
-              });
+                if (settings.language === 'nl' && nextCat) {
+                  showNotice(
+                    updated >= ENVIRONMENT_LIMITS.kattencafe
+                      ? `Het kattencafé is vol (${ENVIRONMENT_LIMITS.kattencafe}) — hierna lopen katten rustig door!`
+                      : `${nextCat.name} komt gezellig in het kattencafé liggen!`
+                  );
+                }
+              }
               if (settings.soundEffects) {
                 audioEngine.playCatArriveChime();
               }
@@ -392,15 +393,19 @@ export default function App() {
 
     return () => window.clearInterval(quietTick);
   }, [
+    settings.progressMode,
+    settings.language,
+    settings.rewardIntervalSeconds,
+    settings.soundEffects,
     activeTab,
     activeEnvironment,
     isTimerRunning,
     isSessionComplete,
     isSoundMonitoringActive,
-    isEnvironmentFull,
+    isHardFull,
+    forestAnimalsCount,
+    catsCount,
     noiseStatus,
-    settings.rewardIntervalSeconds,
-    settings.soundEffects,
     showNotice,
   ]);
 
@@ -558,10 +563,6 @@ export default function App() {
   };
 
   const handleManualSpawn = () => {
-    if (builtInCount >= ENVIRONMENT_LIMITS.aquarium) {
-      showNotice(`Het aquarium zit al vol (${ENVIRONMENT_LIMITS.aquarium} zeedieren).`);
-      return;
-    }
     setSpawnSignal((s) => s + 1);
     if (settings.soundEffects) {
       audioEngine.playNewCreatureChime();
@@ -570,17 +571,14 @@ export default function App() {
 
   const handleAddGift = () => {
     if (giftsCount >= ENVIRONMENT_LIMITS.pakjeshuis) {
-      showNotice(
-        'De kerstboom, lampjes, cadeautjes, piek én het kerststalletje zijn helemaal compleet!'
-      );
       return;
     }
     const next = giftsCount + 1;
     setGiftsCount(next);
     const milestone = SANTA_MILESTONES[next - 1];
-    showNotice(
-      milestone?.notice ?? 'De kerstman hangt weer een nieuwe versiering in de boom!'
-    );
+    if (settings.language === 'nl' && milestone?.notice) {
+      showNotice(milestone.notice);
+    }
     if (settings.soundEffects) {
       audioEngine.playGiftWrappedChime();
     }
@@ -595,17 +593,18 @@ export default function App() {
 
   const handleAddForestAnimal = () => {
     if (forestAnimalsCount >= ENVIRONMENT_LIMITS['betoverd-bos']) {
-      showNotice(`Het betoverde bos zit al vol (${ENVIRONMENT_LIMITS['betoverd-bos']} bosdieren).`);
+      setForestRotateSignal((s) => s + 1);
+      if (settings.soundEffects) {
+        audioEngine.playForestArriveChime();
+      }
       return;
     }
     const next = forestAnimalsCount + 1;
     const slot = WOODLAND_SLOTS[next - 1];
     setForestAnimalsCount(next);
-    showNotice(
-      next >= ENVIRONMENT_LIMITS['betoverd-bos']
-        ? `Alle ${ENVIRONMENT_LIMITS['betoverd-bos']} bosdieren zijn nu op de open plek!`
-        : `${slot?.label ?? 'Bosdier'} is aangekomen in het bos!`
-    );
+    if (settings.language === 'nl' && slot) {
+      showNotice(`${slot.label} is aangekomen in het bos!`);
+    }
     if (settings.soundEffects) {
       audioEngine.playForestArriveChime();
     }
@@ -620,17 +619,18 @@ export default function App() {
 
   const handleAddCat = () => {
     if (catsCount >= ENVIRONMENT_LIMITS.kattencafe) {
-      showNotice(`Het kattencafé zit al vol (${ENVIRONMENT_LIMITS.kattencafe} katten).`);
+      setCafeRotateSignal((s) => s + 1);
+      if (settings.soundEffects) {
+        audioEngine.playCatArriveChime();
+      }
       return;
     }
     const next = catsCount + 1;
     const slot = CAT_SLOTS[next - 1];
     setCatsCount(next);
-    showNotice(
-      next >= ENVIRONMENT_LIMITS.kattencafe
-        ? `Alle ${ENVIRONMENT_LIMITS.kattencafe} katten liggen nu in het kattencafé!`
-        : `${slot?.name ?? 'Een nieuwe kat'} is binnengewandeld in het kattencafé!`
-    );
+    if (settings.language === 'nl' && slot) {
+      showNotice(`${slot.name} is binnengewandeld in het kattencafé!`);
+    }
     if (settings.soundEffects) {
       audioEngine.playCatArriveChime();
     }
@@ -642,22 +642,30 @@ export default function App() {
 
     if (activeEnvironment === 'pakjeshuis') {
       setGiftsCount(0);
-      showNotice('De kerstboom is weer helemaal kaal — tijd om opnieuw te versieren!');
     } else if (activeEnvironment === 'betoverd-bos') {
-      setForestAnimalsCount(1);
-      showNotice('Het betoverde bos begint weer met 1 bosdier.');
+      setForestAnimalsCount(settings.progressMode === 'rustig' ? 5 : 1);
     } else if (activeEnvironment === 'kattencafe') {
-      setCatsCount(1);
-      showNotice('Het kattencafé begint weer met 1 kat.');
+      setCatsCount(settings.progressMode === 'rustig' ? 5 : 1);
     } else {
-      setBuiltInCount(settings.startingFishCount);
+      setBuiltInCount(
+        settings.progressMode === 'rustig'
+          ? Math.max(5, settings.startingFishCount)
+          : settings.startingFishCount
+      );
       setResetSignal((s) => s + 1);
-      showNotice('Het aquarium begint weer met 1 zeedier.');
     }
   };
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+    if ('progressMode' in patch) {
+      setQuietStreakSeconds(0);
+      if (patch.progressMode === 'rustig') {
+        setBuiltInCount((c) => Math.max(c, 5));
+        setForestAnimalsCount((c) => Math.max(c, 5));
+        setCatsCount((c) => Math.max(c, 5));
+      }
+    }
     if ('ambientSound' in patch) {
       const enabled = Boolean(patch.ambientSound);
       setHearthAudioEnabled(enabled);
@@ -694,9 +702,9 @@ export default function App() {
       : 100;
 
   const secondaryTabs: { id: Exclude<AppTab, 'omgeving'>; label: string }[] = [
-    { id: 'eigen-vis', label: 'Eigen tekening' },
-    { id: 'kleurplaten', label: 'Kleurplaten' },
-    { id: 'uitleg', label: 'Uitleg' },
+    { id: 'eigen-vis', label: t.tabs.eigenVis },
+    { id: 'kleurplaten', label: t.tabs.kleurplaten },
+    { id: 'uitleg', label: t.tabs.uitleg },
   ];
 
   const aquariumCustomCreatures = customCreatures.filter(
@@ -715,10 +723,15 @@ export default function App() {
       ? forestCustomCreatures.length
       : catCafeCustomCreatures.length;
 
-  const activeEnvOption =
-    ENVIRONMENT_OPTIONS.find((opt) => opt.id === activeEnvironment) || ENVIRONMENT_OPTIONS[0];
-  const ActiveEnvIcon = activeEnvOption.Icon;
-  const activeEnvMeta = ENVIRONMENT_META[activeEnvironment];
+  const environmentIds: EnvironmentId[] = [
+    'aquarium',
+    'pakjeshuis',
+    'betoverd-bos',
+    'kattencafe',
+  ];
+  const activeEnvIconMeta = ENVIRONMENT_ICONS[activeEnvironment];
+  const ActiveEnvIcon = activeEnvIconMeta.Icon;
+  const activeEnvCopy = t.environments[activeEnvironment];
 
   const nextRewardProgress = Math.min(1, quietStreakSeconds / settings.rewardIntervalSeconds);
 
@@ -744,12 +757,17 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('omgeving')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 rounded"
+            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-sky-600 rounded"
           >
-            Stil Werken Aquarium
+            <img
+              src="/pwa-192x192.png"
+              alt=""
+              className="w-7 h-7 rounded-lg border border-slate-200 bg-sky-50 shrink-0"
+            />
+            <span>{t.appName}</span>
           </button>
 
-          <nav aria-label="Hoofdnavigatie" className="flex items-center gap-4 sm:gap-7">
+          <nav aria-label={t.tabs.omgeving} className="flex items-center gap-4 sm:gap-7">
             {/* Environment Selector Dropdown (placed in header, never inside the video stage) */}
             <div ref={envDropdownRef} className="relative">
               <button
@@ -763,8 +781,8 @@ export default function App() {
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <ActiveEnvIcon className={`w-4 h-4 shrink-0 ${activeEnvOption.accentClass}`} />
-                <span>{activeEnvOption.label}</span>
+                <ActiveEnvIcon className={`w-4 h-4 shrink-0 ${activeEnvIconMeta.accentClass}`} />
+                <span>{activeEnvCopy.label}</span>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-500 transition-transform duration-150 ${
                     envMenuOpen ? 'rotate-180' : ''
@@ -775,22 +793,24 @@ export default function App() {
               {envMenuOpen && (
                 <div
                   role="menu"
-                  aria-label="Kies omgeving"
+                  aria-label={t.tabs.omgeving}
                   className="absolute left-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-50"
                 >
                   <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Kies geluidsomgeving
+                    {t.tabs.omgeving}
                   </div>
-                  {ENVIRONMENT_OPTIONS.map((opt) => {
-                    const OptIcon = opt.Icon;
-                    const selected = activeEnvironment === opt.id && activeTab === 'omgeving';
+                  {environmentIds.map((envId) => {
+                    const iconMeta = ENVIRONMENT_ICONS[envId];
+                    const OptIcon = iconMeta.Icon;
+                    const envCopy = t.environments[envId];
+                    const selected = activeEnvironment === envId && activeTab === 'omgeving';
                     return (
                       <button
-                        key={opt.id}
+                        key={envId}
                         type="button"
                         role="menuitemradio"
                         aria-checked={selected}
-                        onClick={() => handleSelectEnvironment(opt.id)}
+                        onClick={() => handleSelectEnvironment(envId)}
                         className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 transition-colors ${
                           selected
                             ? 'bg-sky-50 text-slate-900'
@@ -803,14 +823,14 @@ export default function App() {
                               selected ? 'bg-white shadow-2xs border border-sky-100' : 'bg-slate-100'
                             }`}
                           >
-                            <OptIcon className={`w-4 h-4 ${opt.accentClass}`} />
+                            <OptIcon className={`w-4 h-4 ${iconMeta.accentClass}`} />
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-semibold text-slate-900 leading-tight truncate">
-                              {opt.label}
+                              {envCopy.label}
                             </div>
                             <div className="text-xs text-slate-500 truncate mt-0.5">
-                              {opt.subtitle}
+                              {ENVIRONMENT_LIMITS[envId]} {envCopy.plural}
                             </div>
                           </div>
                         </div>
@@ -861,7 +881,7 @@ export default function App() {
               className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             >
               <Maximize2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Volledig scherm</span>
+              <span className="hidden sm:inline">{t.fullscreen}</span>
             </button>
           </div>
         </div>
@@ -902,10 +922,14 @@ export default function App() {
                   theme={settings.santaTheme}
                   customCreatures={santaCustomCreatures}
                   showStudentNames={settings.showStudentNames}
+                  showElves={settings.showElves}
+                  elfCount={settings.elfCount}
                   onNoseBump={() => {
                     if (settings.soundEffects) audioEngine.playNoseBumpBoink();
                   }}
-                  onSantaAction={(msg) => showNotice(msg)}
+                  onSantaAction={(msg) => {
+                    if (settings.language === 'nl') showNotice(msg);
+                  }}
                   onOpenHearthFullscreen={() => {
                     setIsHearthFullscreen(true);
                     if (!hearthMutedByUserRef.current) {
@@ -925,6 +949,7 @@ export default function App() {
                   animalsCount={forestAnimalsCount}
                   isSessionComplete={isSessionComplete}
                   feedSignal={forestFeedSignal}
+                  rotateSignal={forestRotateSignal}
                   theme={settings.forestTheme}
                   customCreatures={forestCustomCreatures}
                   showStudentNames={settings.showStudentNames}
@@ -940,6 +965,7 @@ export default function App() {
                   catsCount={catsCount}
                   isSessionComplete={isSessionComplete}
                   toySignal={catToySignal}
+                  rotateSignal={cafeRotateSignal}
                   theme={settings.catCafeTheme}
                   customCreatures={catCafeCustomCreatures}
                   showStudentNames={settings.showStudentNames}
@@ -966,12 +992,14 @@ export default function App() {
                     if (settings.soundEffects) audioEngine.playFeedPop();
                   }}
                   onNewSpeciesSpawned={(label) => {
-                    const nextCount = builtInCount + 1;
-                    showNotice(
-                      nextCount >= ENVIRONMENT_LIMITS.aquarium
-                        ? `Het aquarium is helemaal vol met ${ENVIRONMENT_LIMITS.aquarium} zeedieren!`
-                        : `Nieuw zeedier in het aquarium: ${label}`
-                    );
+                    if (settings.language === 'nl') {
+                      const nextCount = builtInCount + 1;
+                      showNotice(
+                        nextCount >= ENVIRONMENT_LIMITS.aquarium
+                          ? `${label} zwemt naar binnen — vissen wisselen rustig door!`
+                          : `Nieuw zeedier in het aquarium: ${label}`
+                      );
+                    }
                   }}
                 />
               )}
@@ -983,16 +1011,10 @@ export default function App() {
                     <AlertTriangle className="w-7 h-7 shrink-0 text-amber-200" />
                     <div className="text-left">
                       <div className="font-display text-lg sm:text-xl font-bold leading-tight tracking-tight">
-                        Te luid in de klas!
+                        {t.deck.tooLoud}
                       </div>
                       <div className="text-xs sm:text-sm text-red-100 font-medium">
-                        {activeEnvironment === 'pakjeshuis'
-                          ? 'De kerstman schrikt en stopt met versieren — maak het weer stil'
-                          : activeEnvironment === 'betoverd-bos'
-                          ? 'De bosdieren vluchten weg en de beer wordt wakker — maak het weer stil'
-                          : activeEnvironment === 'kattencafe'
-                          ? 'De katten schrikken weg en Chef Snor wordt mopperig — maak het weer stil'
-                          : 'De vissen schrikken en verstoppen zich — maak het weer stil'}
+                        {activeEnvCopy.noiseAlert}
                       </div>
                     </div>
                   </div>
@@ -1005,16 +1027,10 @@ export default function App() {
                     <Waves className="w-5 h-5 shrink-0" />
                     <div className="text-left">
                       <span className="font-display text-sm sm:text-base font-bold">
-                        Het wordt rumoerig
+                        {t.deck.noisy}
                       </span>
                       <span className="text-xs sm:text-sm font-medium ml-2 hidden sm:inline">
-                        {activeEnvironment === 'pakjeshuis'
-                          ? '— werk iets zachter, de kerstman luistert mee'
-                          : activeEnvironment === 'betoverd-bos'
-                          ? '— werk iets zachter, de bosdieren luisteren gespannen'
-                          : activeEnvironment === 'kattencafe'
-                          ? '— werk iets zachter, de katten spitsen hun oren'
-                          : '— werk iets zachter, anders schrikken de vissen'}
+                        — {activeEnvCopy.noiseAlert}
                       </span>
                     </div>
                   </div>
@@ -1026,7 +1042,7 @@ export default function App() {
                 {isSoundMonitoringActive && noiseStatus === 'stil' && (
                   <div className="bg-emerald-600/90 backdrop-blur-xs text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Stil aan het werk</span>
+                    <span>{t.deck.quietlyWorking}</span>
                   </div>
                 )}
 
@@ -1046,16 +1062,10 @@ export default function App() {
                 </div>
               )}
 
-              {/* Subtle Bottom-Left Tip (no environment switcher button inside stage!) */}
+              {/* Subtle Bottom-Left Tip */}
               {!isFullscreen && !isHearthFullscreen && (
                 <div className="pointer-events-none absolute bottom-3 left-4 text-xs font-medium text-white/90 drop-shadow-xs">
-                  {activeEnvironment === 'pakjeshuis'
-                    ? 'Klik op de kerstman of op het haardvuur · als het stil is komen er versieringen bij'
-                    : activeEnvironment === 'betoverd-bos'
-                    ? 'Tik op de open plek om eikels en besjes te strooien voor de bosdieren'
-                    : activeEnvironment === 'kattencafe'
-                    ? 'Tik op de vloer om een bolletje wol te gooien voor de katten'
-                    : 'Tik in het water om de vissen te voeren'}
+                  {activeEnvCopy.hint}
                 </div>
               )}
 
@@ -1086,7 +1096,7 @@ export default function App() {
                     ) : (
                       <VolumeX className="w-4 h-4" />
                     )}
-                    {hearthAudioEnabled ? 'Knisperen aan' : 'Knisperen uit'}
+                    {hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
                   </button>
 
                   <button
@@ -1095,7 +1105,7 @@ export default function App() {
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <Minimize2 className="w-4 h-4" />
-                    Terug naar pakjeshuis
+                    {t.exitQuietCorner}
                   </button>
                 </div>
               )}
@@ -1109,7 +1119,7 @@ export default function App() {
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {isTimerRunning ? 'Pauze' : 'Start'}
+                    {isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
                   </button>
 
                   <button
@@ -1122,7 +1132,7 @@ export default function App() {
                     }`}
                   >
                     {micActive ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-                    {micActive ? 'Mic aan' : 'Mic uit'}
+                    {micActive ? t.deck.micActive : t.deck.micOff}
                   </button>
 
                   {activeEnvironment === 'pakjeshuis' && (
@@ -1133,17 +1143,19 @@ export default function App() {
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Eye className="w-4 h-4 text-emerald-300" />
-                        Om hoekje
+                        {t.deck.corner}
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddGift}
-                        disabled={isEnvironmentFull}
+                        disabled={isHardFull}
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Sparkles className="w-4 h-4 text-amber-300" />
-                        {isEnvironmentFull ? 'Vol' : '+ Versiering'}
+                        {isHardFull
+                          ? `${giftsCount}/${maxEnvCount}`
+                          : `${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
                       </button>
                     </>
                   )}
@@ -1156,17 +1168,16 @@ export default function App() {
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Sparkles className="w-4 h-4 text-amber-300" />
-                        Nootjes
+                        🌰
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddForestAnimal}
-                        disabled={isEnvironmentFull}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Leaf className="w-4 h-4 text-emerald-300" />
-                        {isEnvironmentFull ? 'Vol' : '+ Bosdier'}
+                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
                       </button>
                     </>
                   )}
@@ -1179,17 +1190,16 @@ export default function App() {
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Sparkles className="w-4 h-4 text-amber-300" />
-                        Bol wol
+                        🧶
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddCat}
-                        disabled={isEnvironmentFull}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Cat className="w-4 h-4 text-amber-300" />
-                        {isEnvironmentFull ? 'Vol' : '+ Kat'}
+                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
                       </button>
                     </>
                   )}
@@ -1202,17 +1212,16 @@ export default function App() {
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Utensils className="w-4 h-4 text-amber-300" />
-                        Voeren
+                        🐟
                       </button>
 
                       <button
                         type="button"
                         onClick={handleManualSpawn}
-                        disabled={isEnvironmentFull}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Plus className="w-4 h-4 text-sky-300" />
-                        {isEnvironmentFull ? 'Vol' : 'Zeedier'}
+                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
                       </button>
                     </>
                   )}
@@ -1225,7 +1234,7 @@ export default function App() {
                     className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <Minimize2 className="w-4 h-4" />
-                    Sluiten
+                    {t.exitFullscreen}
                   </button>
                 </div>
               )}
@@ -1241,23 +1250,17 @@ export default function App() {
                         </div>
                         <div>
                           <h2 className="text-xl font-bold text-slate-900">
-                            Goed gewerkt, klas!
+                            {activeEnvCopy.celebrationTitle}
                           </h2>
                           <p className="text-xs text-slate-500 mt-0.5">
-                            {activeEnvironment === 'pakjeshuis'
-                              ? 'De werktijd is voorbij en de kerstboom straalt prachtig.'
-                              : activeEnvironment === 'betoverd-bos'
-                              ? 'De werktijd is voorbij en het betoverde bos straalt.'
-                              : activeEnvironment === 'kattencafe'
-                              ? 'De werktijd is voorbij en alle katten spinnen tevreden.'
-                              : 'De werktijd is voorbij en de schatkist is open.'}
+                            {activeEnvCopy.celebrationBody}
                           </p>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setIsSessionComplete(false)}
-                        aria-label="Sluit overzicht"
+                        aria-label={t.celebration.keepWatching}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                       >
                         <X className="w-5 h-5" />
@@ -1269,21 +1272,23 @@ export default function App() {
                         <div className="font-mono tabular-nums text-xl font-bold text-slate-900">
                           {quietPercentage}%
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">Stil gewerkt</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{t.deck.quiet}</div>
                       </div>
                       <div>
                         <div className="font-mono tabular-nums text-xl font-bold text-slate-900">
                           +{stats.creaturesEarned}
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5 capitalize">
-                          {activeEnvMeta.itemPlural}
+                          {t.celebration.earnedWord}
                         </div>
                       </div>
                       <div>
                         <div className="font-mono tabular-nums text-xl font-bold text-slate-900">
                           {currentEnvCount}/{maxEnvCount}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">Totaal</div>
+                        <div className="text-xs text-slate-500 mt-0.5 capitalize">
+                          {activeEnvCopy.plural}
+                        </div>
                       </div>
                     </div>
 
@@ -1296,14 +1301,14 @@ export default function App() {
                         }}
                         className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors"
                       >
-                        Nog een ronde
+                        {t.celebration.newPeriod}
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsSessionComplete(false)}
                         className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
                       >
-                        Sluiten
+                        {t.celebration.keepWatching}
                       </button>
                     </div>
                   </div>
@@ -1366,6 +1371,7 @@ export default function App() {
             activeEnvironment={activeEnvironment}
             initialTemplateId={studioTemplateId}
             customCreatures={customCreatures}
+            language={settings.language}
             onEnvironmentChange={setActiveEnvironment}
             onAddCreature={handleAddCustomCreature}
             onDeleteCreature={handleDeleteCustomCreature}
@@ -1379,6 +1385,7 @@ export default function App() {
         {activeTab === 'kleurplaten' && (
           <ColoringSheetsView
             activeEnvironment={activeEnvironment}
+            language={settings.language}
             onEnvironmentChange={setActiveEnvironment}
             onOpenStudioWithTemplate={(env, templateId) => {
               setActiveEnvironment(env);
@@ -1390,6 +1397,7 @@ export default function App() {
 
         {activeTab === 'uitleg' && (
           <GuideView
+            language={settings.language}
             onOpenAquarium={() => setActiveTab('omgeving')}
             onOpenCustomStudio={() => {
               setStudioTemplateId(null);

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Cat, Fish, Gift, Paintbrush, Printer, Trees } from 'lucide-react';
-import { ENVIRONMENT_META, EnvironmentId } from '../types/aquarium';
+import { AppLanguage, EnvironmentId } from '../types/aquarium';
 import { ColoringTemplate, getTemplatesForEnvironment } from '../utils/fishTemplates';
+import { getT } from '../utils/i18n';
 
 interface ColoringSheetsViewProps {
+  language?: AppLanguage;
   activeEnvironment: EnvironmentId;
   onEnvironmentChange: (env: EnvironmentId) => void;
   onOpenStudioWithTemplate: (env: EnvironmentId, templateId: string) => void;
@@ -60,10 +62,12 @@ const ENV_TABS: {
 ];
 
 export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
+  language = 'nl',
   activeEnvironment,
   onEnvironmentChange,
   onOpenStudioWithTemplate,
 }) => {
+  const t = getT(language);
   const [selectedEnv, setSelectedEnv] = useState<EnvironmentId>(activeEnvironment);
   const [printTarget, setPrintTarget] = useState<ColoringTemplate | 'all'>('all');
 
@@ -72,7 +76,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
   }, [activeEnvironment]);
 
   const templates = getTemplatesForEnvironment(selectedEnv);
-  const envInfo = ENV_TABS.find((t) => t.id === selectedEnv) || ENV_TABS[0];
+  const envInfo = ENV_TABS.find((tab) => tab.id === selectedEnv) || ENV_TABS[0];
 
   const handleSelectEnv = (env: EnvironmentId) => {
     setSelectedEnv(env);
@@ -95,9 +99,11 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Kleurplaten voor de klas
+              {t.coloring.title}
             </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">{envInfo.description}</p>
+            <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+              {t.coloring.descriptions[selectedEnv]}
+            </p>
           </div>
 
           <button
@@ -106,14 +112,14 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
             className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
           >
             <Printer className="w-4 h-4" />
-            Print alle {envInfo.label.toLowerCase()}-platen
+            {t.coloring.printAllPrefix} {t.environments[selectedEnv].shortLabel}
           </button>
         </div>
 
         {/* Clean 4-Environment Filter Tabs */}
         <div
           role="tablist"
-          aria-label="Kies omgeving voor kleurplaten"
+          aria-label={t.coloring.title}
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl"
         >
           {ENV_TABS.map((tab) => {
@@ -133,7 +139,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                 }`}
               >
                 <TabIcon className={`w-4 h-4 ${tab.accentClass}`} />
-                {tab.label}
+                {t.environments[tab.id].shortLabel}
               </button>
             );
           })}
@@ -195,7 +201,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                     className="flex-1 min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    Printen
+                    {t.coloring.printOne}
                   </button>
 
                   <button
@@ -204,7 +210,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                     className="flex-1 min-h-[38px] px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <Paintbrush className="w-3.5 h-3.5" />
-                    Digitaal kleuren
+                    {t.coloring.colorDigitally}
                   </button>
                 </div>
               </div>
@@ -216,8 +222,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
       {/* Dedicated clean A4 print layout (hidden on screen, shown only when printing) */}
       <div className="hidden print:block">
         {sheetsToPrint.map((tpl) => {
-          const tplEnvInfo = ENV_TABS.find((t) => t.id === tpl.environment) || envInfo;
-          const tplEnvMeta = ENVIRONMENT_META[tpl.environment];
+          const tplEnvLabel = t.environments[tpl.environment]?.label || envInfo.label;
           return (
             <div
               key={tpl.id}
@@ -226,12 +231,14 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
               <div className="flex items-baseline justify-between border-b border-slate-300 pb-4">
                 <div>
                   <h2 className="text-2xl font-bold text-slate-900">
-                    {tplEnvMeta.label} — {tpl.title}
+                    {tplEnvLabel} — {tpl.title}
                   </h2>
-                  <p className="text-sm text-slate-600 mt-1">{tplEnvInfo.printPrompt}</p>
+                  <p className="text-sm text-slate-600 mt-1">
+                    {t.coloring.printPrompts[tpl.environment]}
+                  </p>
                 </div>
                 <div className="text-sm text-slate-700 whitespace-nowrap">
-                  Naam: ________________________
+                  {t.coloring.nameField}
                 </div>
               </div>
 
@@ -269,7 +276,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
               </div>
 
               <p className="text-xs text-slate-500 text-center border-t border-slate-200 pt-3">
-                Tip voor de leerkracht: maak een duidelijke foto recht van boven bij goed licht en upload onder ‘Eigen tekening’ ({tplEnvMeta.label}).
+                {t.coloring.printTip} ({tplEnvLabel})
               </p>
             </div>
           );

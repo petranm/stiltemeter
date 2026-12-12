@@ -54,6 +54,7 @@ interface EnchantedForestCanvasProps {
   animalsCount: number;
   isSessionComplete: boolean;
   feedSignal: number;
+  rotateSignal?: number;
   theme?: ForestTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
@@ -106,6 +107,10 @@ export const WOODLAND_SLOTS: WoodlandSlot[] = [
   { species: 'specht', label: 'Specht', spriteKey: 'robin', heightFrac: 0.085, homeX: 0.87, homeY: 0.38, fleeX: 1.14, fleeY: 0.12, scale: 0.92, facing: -1, canRoam: false, isAerial: true },
   { species: 'das', label: 'Dasje', spriteKey: 'badger', heightFrac: 0.14, homeX: 0.15, homeY: 0.78, fleeX: -0.12, fleeY: 0.78, scale: 0.94, facing: 1, canRoam: false },
   { species: 'vlinder-goud', label: 'Gouden Vlinder', spriteKey: 'butterfly', heightFrac: 0.068, homeX: 0.38, homeY: 0.48, fleeX: 0.35, fleeY: -0.14, scale: 0.82, facing: -1, canRoam: true, isAerial: true },
+  { species: 'konijn', label: 'Wit Konijntje', spriteKey: 'bunny', heightFrac: 0.118, homeX: 0.64, homeY: 0.86, fleeX: 1.12, fleeY: 0.86, scale: 0.92, facing: -1, canRoam: true },
+  { species: 'eekhoorn', label: 'Rode Eekhoorn', spriteKey: 'squirrel', heightFrac: 0.114, homeX: 0.83, homeY: 0.82, fleeX: 1.12, fleeY: 0.56, scale: 0.92, facing: -1, canRoam: true },
+  { species: 'egel', label: 'Klein Egeltje', spriteKey: 'hedgehog', heightFrac: 0.094, homeX: 0.50, homeY: 0.885, fleeX: 1.12, fleeY: 0.90, scale: 0.88, facing: -1, canRoam: true },
+  { species: 'vlinder-blauw', label: 'Bosvlinder', spriteKey: 'butterfly', heightFrac: 0.066, homeX: 0.72, homeY: 0.34, fleeX: 0.86, fleeY: -0.14, scale: 0.8, facing: -1, canRoam: true, isAerial: true },
 ];
 
 interface ForestAnimalSim {
@@ -120,6 +125,7 @@ interface ForestAnimalSim {
   phase: number;
   enterProgress: number; // 0..1
   scaredFactor: number;
+  leaving?: boolean;
 }
 
 interface DustMote {
@@ -158,6 +164,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   animalsCount,
   isSessionComplete,
   feedSignal,
+  rotateSignal = 0,
   theme = 'ochtendzon',
   customCreatures = [],
   showStudentNames = true,
@@ -167,6 +174,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
   const customImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const customAltImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const spritesRef = useRef<Partial<Record<ForestSpriteKey, ProcessedSprite>>>({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
 
@@ -194,18 +202,31 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   const leavesRef = useRef<FallingLeaf[]>([]);
   const treatsRef = useRef<ForestTreat[]>([]);
 
-  // Preload custom student drawings for Betoverd Bos
+  // Preload custom student drawings (both resting & animated moving pose) for Betoverd Bos
   useEffect(() => {
     const map = customImgsRef.current;
+    const altMap = customAltImgsRef.current;
     const validIds = new Set(customCreatures.map((c) => c.id));
     map.forEach((_, key) => {
       if (!validIds.has(key)) map.delete(key);
     });
+    altMap.forEach((_, key) => {
+      if (!validIds.has(key)) altMap.delete(key);
+    });
     customCreatures.forEach((c) => {
-      if (!map.has(c.id)) {
+      if (!map.has(c.id) || map.get(c.id)?.src !== c.imageDataUrl) {
         const img = new Image();
         img.src = c.imageDataUrl;
         map.set(c.id, img);
+      }
+      if (c.altImageDataUrl) {
+        if (!altMap.has(c.id) || altMap.get(c.id)?.src !== c.altImageDataUrl) {
+          const altImg = new Image();
+          altImg.src = c.altImageDataUrl;
+          altMap.set(c.id, altImg);
+        }
+      } else {
+        altMap.delete(c.id);
       }
     });
   }, [customCreatures]);
@@ -247,28 +268,75 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
   useEffect(() => {
     const targetCount = Math.min(ENVIRONMENT_LIMITS['betoverd-bos'], Math.max(1, animalsCount));
     const current = animalsRef.current;
+    const active = current.filter((a) => !a.leaving);
 
-    if (current.length > targetCount) {
-      animalsRef.current = current.slice(0, targetCount);
-    } else if (current.length < targetCount) {
-      for (let i = current.length; i < targetCount; i++) {
+    if (active.length > targetCount) {
+      animalsRef.current = active.slice(0, targetCount);
+    } else if (active.length < targetCount) {
+      const usedSlots = new Set(current.map((a) => a.slotIndex));
+      let needed = targetCount - active.length;
+      for (let i = 0; i < WOODLAND_SLOTS.length && needed > 0; i++) {
+        if (usedSlots.has(i)) continue;
         const slot = WOODLAND_SLOTS[i];
         current.push({
           slotIndex: i,
-          x: i === 0 ? slot.homeX : slot.fleeX,
-          y: i === 0 ? slot.homeY : slot.fleeY,
+          x: active.length === 0 && i === 0 ? slot.homeX : slot.fleeX,
+          y: active.length === 0 && i === 0 ? slot.homeY : slot.fleeY,
           vx: 0,
           vy: 0,
           targetX: slot.homeX,
           targetY: slot.homeY,
           facing: slot.facing,
           phase: Math.random() * Math.PI * 2,
-          enterProgress: i === 0 ? 1 : 0,
+          enterProgress: active.length === 0 && i === 0 ? 1 : 0,
           scaredFactor: 0,
         });
+        usedSlots.add(i);
+        needed -= 1;
       }
     }
   }, [animalsCount]);
+
+  // Rotate an older forest animal out and invite a fresh visitor in when the clearing is full
+  const lastRotateSignalRef = useRef(rotateSignal);
+  useEffect(() => {
+    if (rotateSignal === lastRotateSignalRef.current) return;
+    lastRotateSignalRef.current = rotateSignal;
+
+    const current = animalsRef.current;
+    const active = current.filter((a) => !a.leaving);
+    if (active.length === 0) return;
+
+    const outgoing = active[0];
+    outgoing.leaving = true;
+
+    const usedSlots = new Set(current.map((a) => a.slotIndex));
+    let nextSlot = -1;
+    for (let i = 0; i < WOODLAND_SLOTS.length; i++) {
+      if (!usedSlots.has(i)) {
+        nextSlot = i;
+        break;
+      }
+    }
+    if (nextSlot === -1) {
+      nextSlot = (outgoing.slotIndex + ENVIRONMENT_LIMITS['betoverd-bos']) % WOODLAND_SLOTS.length;
+    }
+
+    const slot = WOODLAND_SLOTS[nextSlot];
+    current.push({
+      slotIndex: nextSlot,
+      x: slot.fleeX,
+      y: slot.fleeY,
+      vx: 0,
+      vy: 0,
+      targetX: slot.homeX,
+      targetY: slot.homeY,
+      facing: slot.facing,
+      phase: Math.random() * Math.PI * 2,
+      enterProgress: 0,
+      scaredFactor: 0,
+    });
+  }, [rotateSignal]);
 
   // Drop acorns & berries when feedSignal triggers
   const lastFeedSignalRef = useRef(feedSignal);
@@ -449,7 +517,11 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         let destY = slot.homeY;
         let moveRate = 1.6;
 
-        if (status === 'te-luid') {
+        if (a.leaving) {
+          destX = slot.fleeX;
+          destY = slot.fleeY;
+          moveRate = 1.9;
+        } else if (status === 'te-luid') {
           // Shy woodland animals bolt away into the hollow/bushes/sky!
           destX = slot.fleeX;
           destY = slot.fleeY;
@@ -510,7 +582,7 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         const owlHideAlpha =
           slot.species === 'bosuil' && status === 'te-luid' ? Math.max(0, 1 - a.scaredFactor * 1.4) : 1;
         const edgeFade =
-          status === 'te-luid'
+          status === 'te-luid' || a.leaving
             ? Math.max(0, Math.min(1, Math.min(a.x + 0.05, 1.05 - a.x) * 8))
             : 1;
 
@@ -606,7 +678,16 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         ctx.restore();
       }
 
-      // 5b. Render Custom Student Drawings in Betoverd Bos (hopping on meadow or fluttering in canopy!)
+      // Remove leaving woodland animals once they reach the clearing edge / hollow
+      if (animals.some((a) => a.leaving)) {
+        animalsRef.current = animals.filter((a) => {
+          if (!a.leaving) return true;
+          const sl = WOODLAND_SLOTS[a.slotIndex];
+          return Math.hypot(a.x - sl.fleeX, a.y - sl.fleeY) >= 0.04;
+        });
+      }
+
+      // 5b. Render Custom Student Drawings in Betoverd Bos (animated two-pose hopping/fluttering!)
       const { customCreatures: forestCustom, showStudentNames: showNames } = propsRef.current;
       if (forestCustom.length > 0) {
         const floorSpots = [
@@ -625,11 +706,18 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
           { x: 0.44, y: 0.40 },
         ];
         forestCustom.forEach((item, idx) => {
-          const img = customImgsRef.current.get(item.id);
-          if (!img || !img.complete || img.naturalWidth === 0) return;
-
+          const restImg = customImgsRef.current.get(item.id);
+          const altImg = customAltImgsRef.current.get(item.id);
+          const hasAlt = Boolean(altImg && altImg.complete && altImg.naturalWidth > 0);
           const isAir = item.placement === 'air';
           const speedMul = item.speed === 'vlot' ? 1.55 : item.speed === 'rustig' ? 0.65 : 1;
+          const useAlt =
+            hasAlt &&
+            status === 'stil' &&
+            Math.sin(t * (isAir ? 4.4 : 3.2) * speedMul * motionScale + idx) > 0;
+          const img = useAlt ? altImg : restImg;
+          if (!img || !img.complete || img.naturalWidth === 0) return;
+
           const sizeMul = item.size === 'klein' ? 0.105 : item.size === 'groot' ? 0.18 : 0.14;
           const maxDim = stageRect.drawH * sizeMul;
           const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
@@ -658,6 +746,9 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
             const fleeOffset = stormBlend * (sp.x < 0.5 ? -0.18 : 0.18);
             px = sx(sp.x + wander + fleeOffset);
             py = sy(sp.y);
+            if (status === 'stil' && Math.cos(t * 0.5 * speedMul * motionScale + idx * 2.1) < 0) {
+              flip *= -1;
+            }
             hop =
               status === 'stil'
                 ? Math.abs(Math.sin(t * 3.1 * speedMul * motionScale + idx)) * (stageRect.drawH * 0.012)

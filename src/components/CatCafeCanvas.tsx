@@ -6,6 +6,8 @@ import catCalicoUrl from '../assets/images/sprite_cat_calico_1796994317256.jpg';
 import catBlackUrl from '../assets/images/sprite_cat_black_1796994356736.jpg';
 import catGreyUrl from '../assets/images/sprite_cat_grey_1796994357729.jpg';
 import catBossUrl from '../assets/images/sprite_cat_boss_1796994319338.jpg';
+import catOrangeWalkUrl from '../assets/images/sprite_cat_orange_walk_1797075320635.jpg';
+import catCalicoWalkUrl from '../assets/images/sprite_cat_calico_walk_1797075321649.jpg';
 import { CatCafeTheme, CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus } from '../types/aquarium';
 import {
   getStageRect,
@@ -33,6 +35,7 @@ interface CatCafeCanvasProps {
   catsCount: number;
   isSessionComplete: boolean;
   toySignal: number;
+  rotateSignal?: number;
   theme?: CatCafeTheme;
   customCreatures?: CustomCreature[];
   showStudentNames?: boolean;
@@ -91,6 +94,10 @@ export const CAT_SLOTS: CatSlot[] = [
   { name: 'Nora', coat: 'tuxedo', pose: 'cubby', spriteKey: 'black', heightFrac: 0.098, homeX: 0.778, homeY: 0.214, fleeX: 0.78, fleeY: 0.21, scale: 0.84, facing: -1, canRoam: false },
   { name: 'Misty', coat: 'russian-blue', pose: 'lounging', spriteKey: 'lounge', heightFrac: 0.095, homeX: 0.835, homeY: 0.262, fleeX: 1.12, fleeY: 0.26, scale: 0.82, facing: -1, canRoam: false },
   { name: 'Simba', coat: 'caramel-tabby', pose: 'lounging', spriteKey: 'grey', heightFrac: 0.095, homeX: 0.902, homeY: 0.118, fleeX: 1.12, fleeY: 0.12, scale: 0.82, facing: -1, canRoam: false },
+  { name: 'Puck', coat: 'ginger-white', pose: 'sitting', spriteKey: 'orange', walkSpriteKey: 'walkOrange', heightFrac: 0.142, walkHeightFrac: 0.128, homeX: 0.52, homeY: 0.865, fleeX: 1.12, fleeY: 0.86, scale: 0.92, facing: -1, canRoam: true, collarColor: '#14B8A6' },
+  { name: 'Saar', coat: 'calico', pose: 'sitting', spriteKey: 'calico', walkSpriteKey: 'walkCalico', heightFrac: 0.136, walkHeightFrac: 0.124, homeX: 0.36, homeY: 0.92, fleeX: -0.1, fleeY: 0.92, scale: 0.9, facing: 1, canRoam: true, collarColor: '#F59E0B' },
+  { name: 'Moos', coat: 'black', pose: 'lounging', spriteKey: 'black', heightFrac: 0.12, homeX: 0.70, homeY: 0.76, fleeX: 1.12, fleeY: 0.76, scale: 0.9, facing: -1, canRoam: false },
+  { name: 'Lola', coat: 'british-grey', pose: 'sitting', spriteKey: 'grey', heightFrac: 0.115, homeX: 0.22, homeY: 0.78, fleeX: -0.12, fleeY: 0.78, scale: 0.88, facing: 1, canRoam: false },
 ];
 
 interface CatSim {
@@ -108,6 +115,9 @@ interface CatSim {
   enterProgress: number;
   scaredFactor: number;
   happyTimer: number;
+  leaving?: boolean;
+  exitX?: number;
+  exitY?: number;
 }
 
 interface YarnBall {
@@ -166,6 +176,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   catsCount,
   isSessionComplete,
   toySignal,
+  rotateSignal = 0,
   theme = 'ochtendlicht',
   customCreatures = [],
   showStudentNames = true,
@@ -175,6 +186,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
   const customImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const customAltImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const spritesRef = useRef<Partial<Record<CatSpriteKey | 'boss', ProcessedSprite>>>({});
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
   const stageRectRef = useRef<StageRect>({ dx: 0, dy: 0, drawW: 1200, drawH: 620 });
@@ -204,18 +216,31 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   const motesRef = useRef<DustMote[]>([]);
   const raindropsRef = useRef<WindowRaindrop[]>([]);
 
-  // Preload custom student drawings for Kattencafé
+  // Preload custom student drawings (both resting & animated moving pose) for Kattencafé
   useEffect(() => {
     const map = customImgsRef.current;
+    const altMap = customAltImgsRef.current;
     const validIds = new Set(customCreatures.map((c) => c.id));
     map.forEach((_, key) => {
       if (!validIds.has(key)) map.delete(key);
     });
+    altMap.forEach((_, key) => {
+      if (!validIds.has(key)) altMap.delete(key);
+    });
     customCreatures.forEach((c) => {
-      if (!map.has(c.id)) {
+      if (!map.has(c.id) || map.get(c.id)?.src !== c.imageDataUrl) {
         const img = new Image();
         img.src = c.imageDataUrl;
         map.set(c.id, img);
+      }
+      if (c.altImageDataUrl) {
+        if (!altMap.has(c.id) || altMap.get(c.id)?.src !== c.altImageDataUrl) {
+          const altImg = new Image();
+          altImg.src = c.altImageDataUrl;
+          altMap.set(c.id, altImg);
+        }
+      } else {
+        altMap.delete(c.id);
       }
     });
   }, [customCreatures]);
@@ -233,6 +258,8 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       loadCartoonSprite(catCalicoUrl).then((sp) => ['calico', sp] as const),
       loadCartoonSprite(catBlackUrl).then((sp) => ['black', sp] as const),
       loadCartoonSprite(catGreyUrl).then((sp) => ['grey', sp] as const),
+      loadCartoonSprite(catOrangeWalkUrl).then((sp) => ['walkOrange', sp] as const),
+      loadCartoonSprite(catCalicoWalkUrl).then((sp) => ['walkCalico', sp] as const),
       loadCartoonSprite(catBossUrl).then((sp) => ['boss', sp] as const),
     ];
     Promise.all(tasks).then((results) => {
@@ -252,16 +279,24 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
   // Sync visible cats count (capped at ENVIRONMENT_LIMITS.kattencafe = 12)
   useEffect(() => {
     const targetCount = Math.min(ENVIRONMENT_LIMITS.kattencafe, Math.max(1, catsCount));
-    const current = catsRef.current;
+    const active = catsRef.current.filter((c) => !c.leaving);
 
-    if (current.length > targetCount) {
-      catsRef.current = current.slice(0, targetCount);
-    } else if (current.length < targetCount) {
-      for (let i = current.length; i < targetCount; i++) {
-        const slot = CAT_SLOTS[i];
-        current.push({
-          slotIndex: i,
-          x: slot.homeX,
+    if (active.length > targetCount) {
+      catsRef.current = active.slice(0, targetCount);
+    } else if (active.length < targetCount) {
+      const usedSlots = new Set(catsRef.current.map((c) => c.slotIndex));
+      for (let i = active.length; i < targetCount; i++) {
+        let pickSlot = i % CAT_SLOTS.length;
+        if (usedSlots.has(pickSlot)) {
+          const free = CAT_SLOTS.findIndex((_, idx) => !usedSlots.has(idx));
+          if (free >= 0) pickSlot = free;
+        }
+        usedSlots.add(pickSlot);
+        const slot = CAT_SLOTS[pickSlot];
+        const enterFromEdge = i > 0;
+        catsRef.current.push({
+          slotIndex: pickSlot,
+          x: enterFromEdge ? (slot.homeX < 0.5 ? -0.09 : 1.09) : slot.homeX,
           y: slot.homeY,
           vx: 0,
           vy: 0,
@@ -271,13 +306,62 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
           facing: slot.facing,
           phase: Math.random() * Math.PI * 2,
           blinkTimer: 1.5 + Math.random() * 4,
-          enterProgress: i === 0 ? 1 : 0,
+          enterProgress: i === 0 ? 1 : 0.25,
           scaredFactor: 0,
           happyTimer: i === 0 ? 0 : 2.5,
         });
       }
     }
   }, [catsCount]);
+
+  // Rotate cats when the café is full (1 walks out, another strolls in)
+  const lastRotateSignalRef = useRef(rotateSignal);
+  const rotateCursorRef = useRef(ENVIRONMENT_LIMITS.kattencafe);
+  useEffect(() => {
+    if (rotateSignal === lastRotateSignalRef.current) return;
+    lastRotateSignalRef.current = rotateSignal;
+
+    const active = catsRef.current.filter((c) => !c.leaving);
+    if (active.length < ENVIRONMENT_LIMITS.kattencafe) return;
+
+    const outgoing = active[0];
+    if (outgoing) {
+      const outSlot = CAT_SLOTS[outgoing.slotIndex];
+      outgoing.leaving = true;
+      outgoing.exitX = outSlot && outSlot.homeX < 0.5 ? -0.14 : 1.14;
+      outgoing.exitY = outSlot ? Math.max(0.82, Math.min(0.92, outSlot.homeY)) : 0.89;
+    }
+
+    const activeSlotSet = new Set(
+      catsRef.current.filter((c) => !c.leaving).map((c) => c.slotIndex)
+    );
+    let nextSlot = rotateCursorRef.current % CAT_SLOTS.length;
+    for (let k = 0; k < CAT_SLOTS.length; k++) {
+      const candidate = (rotateCursorRef.current + k) % CAT_SLOTS.length;
+      if (!activeSlotSet.has(candidate)) {
+        nextSlot = candidate;
+        rotateCursorRef.current = candidate + 1;
+        break;
+      }
+    }
+    const newSlot = CAT_SLOTS[nextSlot];
+    catsRef.current.push({
+      slotIndex: nextSlot,
+      x: newSlot.homeX < 0.5 ? -0.09 : 1.09,
+      y: newSlot.homeY,
+      vx: 0,
+      vy: 0,
+      targetX: newSlot.homeX,
+      targetY: newSlot.homeY,
+      pauseTimer: newSlot.canRoam ? 1.2 + Math.random() * 1.4 : 0,
+      facing: newSlot.homeX < 0.5 ? 1 : -1,
+      phase: Math.random() * Math.PI * 2,
+      blinkTimer: 1.5 + Math.random() * 4,
+      enterProgress: 0.25,
+      scaredFactor: 0,
+      happyTimer: 2.2,
+    });
+  }, [rotateSignal]);
 
   // Spawn a playful rolling yarn ball when toySignal increments
   const lastToySignalRef = useRef(toySignal);
@@ -631,7 +715,11 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         let steadyWalkSpeed = 0; // if > 0, moves at steady constant cat-walk speed instead of exponential ease
         let moveRate = 2.6;
 
-        if (status === 'te-luid') {
+        if (cat.leaving) {
+          destX = cat.exitX ?? slot.fleeX;
+          destY = cat.exitY ?? slot.fleeY;
+          steadyWalkSpeed = 0.11;
+        } else if (status === 'te-luid') {
           destX = slot.fleeX;
           destY = slot.fleeY;
           moveRate = 5.4;
@@ -703,17 +791,17 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
 
         if (Math.abs(dx) > 0.004) {
           cat.facing = dx > 0 ? 1 : -1;
-        } else if (status === 'stil' && !slot.canRoam) {
+        } else if (status === 'stil' && !slot.canRoam && !cat.leaving) {
           cat.facing = slot.facing;
         }
 
         const px = sx(cat.x);
         const py = sy(cat.y);
         const popScale = easeOutBack(cat.enterProgress);
-        const isWalking = slot.canRoam && movedThisFrame && status !== 'rumoerig';
+        const isWalking = Boolean((slot.canRoam || cat.leaving) && movedThisFrame && status !== 'rumoerig');
 
         // Emit peaceful floating Zzz or purring ♥ when Stil
-        if (status === 'stil' && ambientHeartTimer <= 0 && idx === Math.floor(t) % sortedCats.length) {
+        if (status === 'stil' && !cat.leaving && ambientHeartTimer <= 0 && idx === Math.floor(t) % sortedCats.length) {
           ambientHeartTimer = done ? 0.55 : 1.7;
           const isSnoozer = slot.pose === 'lounging' || slot.pose === 'basket';
           particlesRef.current.push({
@@ -729,14 +817,16 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
           });
         }
 
-        // Keep hidden cats faded out at edges when fleeing
+        // Keep hidden cats faded out at edges when fleeing or leaving
         const edgeFade =
-          status === 'te-luid'
+          status === 'te-luid' || cat.leaving
             ? Math.max(0, Math.min(1, Math.min(px + 30, w - px + 30) / 80))
             : 1;
 
         if (edgeFade > 0.02) {
-          const celSprite = !isWalking ? spritesRef.current[slot.spriteKey] : undefined;
+          const activeSpriteKey: CatSpriteKey =
+            isWalking && slot.walkSpriteKey ? slot.walkSpriteKey : slot.spriteKey;
+          const celSprite = spritesRef.current[activeSpriteKey];
 
           ctx.save();
           ctx.globalAlpha = Math.min(1, cat.enterProgress * 1.4) * edgeFade;
@@ -747,12 +837,16 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             status === 'te-luid' ? -Math.abs(Math.sin(cat.phase * 1.1)) * (stageRect.drawH * 0.036) : 0;
 
           if (celSprite) {
-            const drawH = stageRect.drawH * slot.heightFrac * popScale;
+            const baseFrac =
+              isWalking && slot.walkHeightFrac ? slot.walkHeightFrac : slot.heightFrac;
+            const drawH = stageRect.drawH * baseFrac * popScale;
             const drawW = drawH * celSprite.aspect;
             const happyHop = done || cat.happyTimer > 0 ? Math.abs(Math.sin(t * 6 + cat.phase)) * (drawH * 0.045) : 0;
-            const breatheY = 1 + Math.sin(cat.phase * 0.85) * 0.018;
+            const strideBob = isWalking ? Math.abs(Math.sin(cat.phase * 2.5)) * (drawH * 0.045) : 0;
+            const strideTilt = isWalking ? Math.sin(cat.phase * 2.5) * 0.038 : 0;
+            const breatheY = isWalking ? 1 : 1 + Math.sin(cat.phase * 0.85) * 0.018;
             const breatheX = 1 / breatheY;
-            const tilt = status === 'te-luid' ? Math.sin(cat.phase * 3) * 0.07 : 0;
+            const tilt = (status === 'te-luid' ? Math.sin(cat.phase * 3) * 0.07 : 0) + strideTilt;
             const shakeX = status === 'te-luid' ? Math.sin(t * 34 + idx) * 2.5 : 0;
 
             // Grounded soft contact shadow matching floor / cushion surface
@@ -764,8 +858,8 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
             }
 
             ctx.save();
-            ctx.translate(shakeX, scareJump - happyHop);
-            const flipX = cat.facing * CAT_SPRITE_NATIVE_FACING[slot.spriteKey];
+            ctx.translate(shakeX, scareJump - happyHop - strideBob);
+            const flipX = cat.facing * CAT_SPRITE_NATIVE_FACING[activeSpriteKey];
             ctx.scale(flipX * breatheX, breatheY);
             ctx.rotate(tilt);
             ctx.drawImage(celSprite.canvas, -drawW / 2, -drawH, drawW, drawH);
@@ -822,7 +916,12 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         }
       }
 
-      // 6b. Render Custom Student Drawings in Kattencafé (locked to rug floorboards or painted cushions!)
+      // Remove leaving cats once they have walked cleanly off-screen
+      catsRef.current = catsRef.current.filter(
+        (c) => !(c.leaving && (c.x < -0.10 || c.x > 1.10 || Math.abs((c.exitX ?? 0) - c.x) < 0.02))
+      );
+
+      // 6b. Render Custom Student Drawings in Kattencafé (locked to rug floorboards or painted cushions, with dual-pose animation!)
       const { customCreatures: cafeCustom, showStudentNames: showNames } = propsRef.current;
       if (cafeCustom.length > 0) {
         const floorSpots = [
@@ -840,29 +939,40 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
           { x: 0.835, y: 0.262 }, // Right wall shelf
         ];
         cafeCustom.forEach((item, idx) => {
-          const img = customImgsRef.current.get(item.id);
-          if (!img || !img.complete || img.naturalWidth === 0) return;
+          const baseImg = customImgsRef.current.get(item.id);
+          if (!baseImg || !baseImg.complete || baseImg.naturalWidth === 0) return;
+          const altImg = item.altImageDataUrl ? customAltImgsRef.current.get(item.id) : undefined;
+          const hasAlt = Boolean(altImg && altImg.complete && altImg.naturalWidth > 0);
 
           const isPerch = item.placement === 'perch';
           const speedMul = item.speed === 'vlot' ? 1.5 : item.speed === 'rustig' ? 0.65 : 1;
+          const isMovingPose =
+            hasAlt &&
+            status === 'stil' &&
+            Math.sin(t * (isPerch ? 1.6 : 2.8) * speedMul + idx) > 0;
+          const activeImg = isMovingPose && altImg ? altImg : baseImg;
+
           const sizeMul = item.size === 'klein' ? 0.105 : item.size === 'groot' ? 0.175 : 0.14;
           const maxDim = stageRect.drawH * sizeMul;
-          const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+          const aspect = activeImg.naturalWidth / Math.max(1, activeImg.naturalHeight);
           const drawW = aspect >= 1 ? maxDim : maxDim * aspect;
           const drawH = aspect >= 1 ? maxDim / aspect : maxDim;
 
           const sp = isPerch
             ? perchSpots[idx % perchSpots.length]
             : floorSpots[idx % floorSpots.length];
-          const wander =
-            !isPerch && status === 'stil'
-              ? Math.sin(t * 0.45 * speedMul * motionScale + idx * 1.7) * 0.045
-              : 0;
+          const wanderPhase = t * 0.45 * speedMul * motionScale + idx * 1.7;
+          const wander = !isPerch && status === 'stil' ? Math.sin(wanderPhase) * 0.045 : 0;
+          const walkDir = !isPerch && status === 'stil' ? (Math.cos(wanderPhase) >= 0 ? 1 : -1) : 1;
           const fleeOffset = !isPerch ? stormBlend * (sp.x < 0.5 ? -0.16 : 0.16) : 0;
           const px = sx(sp.x + wander + fleeOffset);
           const py = sy(sp.y);
           const breatheY = 1 + Math.sin(t * 2.4 + idx) * 0.02;
           const breatheX = 1 / breatheY;
+          const stepHop =
+            !isPerch && status === 'stil' && hasAlt
+              ? Math.abs(Math.sin(t * 3.8 * speedMul + idx)) * (drawH * 0.04)
+              : 0;
           const happyBounce = done ? Math.abs(Math.sin(t * 5.2 + idx)) * 6 : 0;
           const scareJump = status === 'te-luid' ? Math.abs(Math.sin(t * 14 + idx)) * 10 : 0;
           const shakeX = status === 'te-luid' ? Math.sin(t * 32 + idx) * 2.4 : 0;
@@ -873,10 +983,10 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
           ctx.ellipse(px, py - 1, drawW * 0.36, 4, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.translate(px + shakeX, py - happyBounce - scareJump);
+          ctx.translate(px + shakeX, py - stepHop - happyBounce - scareJump);
           ctx.save();
-          ctx.scale((item.facingLeft ? -1 : 1) * breatheX, breatheY);
-          ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+          ctx.scale((item.facingLeft ? -1 : 1) * walkDir * breatheX, breatheY);
+          ctx.drawImage(activeImg, -drawW / 2, -drawH, drawW, drawH);
           ctx.restore();
 
           if (showNames && item.name) {

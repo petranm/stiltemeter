@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#075985" />
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#FEF08A" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <rect width="512" height="512" rx="96" fill="url(#sun)" />
+  <!-- Gentle clownfish icon matching our Hanna-Barbera app icon -->
+  <g transform="translate(240, 265)">
+    <path d="M-120,-5 C-155,-45 -165,40 -120,10 Z" fill="#FB923C" stroke="#0F172A" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="0" rx="115" ry="74" fill="#F97316" stroke="#0F172A" stroke-width="10"/>
+    <path d="M-42,-68 Q-25,0 -42,68 Q-12,72 -12,68 Q4,0 -12,-68 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="8"/>
+    <path d="M30,-69 Q46,0 30,69 Q56,64 56,64 Q70,0 56,-64 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="8"/>
+    <path d="M-30,-70 C-5,-118 45,-106 42,-65 Z" fill="#FB923C" stroke="#0F172A" stroke-width="9"/>
+    <path d="M12,15 C-12,50 28,62 38,24 Z" fill="#FB923C" stroke="#0F172A" stroke-width="8"/>
+    <ellipse cx="70" cy="-16" rx="15" ry="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="7"/>
+    <circle cx="74" cy="-15" r="7" fill="#0F172A"/>
+    <circle cx="77" cy="-18" r="2.5" fill="#FFFFFF"/>
+    <path d="M58,20 Q78,34 94,16" fill="none" stroke="#0F172A" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- Sparkle stars -->
+  <path d="M398,136 L409,161 L436,164 L415,182 L421,209 L398,194 L375,209 L381,182 L360,164 L387,161 Z" fill="#FEF08A" stroke="#F59E0B" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="360" cy="116" r="10" fill="#E0F2FE" stroke="#FFFFFF" stroke-width="4"/>
+  <circle cx="424" cy="242" r="13" fill="#E0F2FE" stroke="#FFFFFF" stroke-width="4"/>
+</svg>

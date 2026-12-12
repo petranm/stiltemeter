@@ -74,6 +74,7 @@ interface SimFish {
   hideSpotY: number;
   enteringAlpha: number;
   hueShift: number;
+  leaving?: boolean;
 }
 
 interface Bubble {
@@ -355,6 +356,7 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
   const foodRef = useRef<FoodFlake[]>([]);
   const sharkRef = useRef<SharkState>({ active: false, x: -200, y: 120, dir: 1, phase: 0 });
   const customImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const customAltImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const bgImgRef = useRef<HTMLImageElement | null>(null);
   const celSpritesRef = useRef<
     Partial<Record<BuiltInSpecies | 'shark' | 'treasureChest', ProcessedSprite>>
@@ -411,21 +413,40 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
     isSessionComplete,
   };
 
-  // Sync custom creature images into cache & simulation
+  // Sync custom creature images (pose 1 + optional animated pose 2) into cache & simulation
   useEffect(() => {
     const cache = customImgCacheRef.current;
+    const altCache = customAltImgCacheRef.current;
     const validIds = new Set(customCreatures.map((c) => c.id));
 
-    // Remove deleted custom fish
+    // Remove deleted custom fish & stale image entries
     simFishRef.current = simFishRef.current.filter(
       (f) => f.kind !== 'custom' || (f.customId && validIds.has(f.customId))
     );
+    cache.forEach((_, key) => {
+      if (!validIds.has(key)) cache.delete(key);
+    });
+    altCache.forEach((_, key) => {
+      if (!validIds.has(key)) altCache.delete(key);
+    });
 
     customCreatures.forEach((creature) => {
       if (!cache.has(creature.id) || cache.get(creature.id)?.src !== creature.imageDataUrl) {
         const img = new Image();
         img.src = creature.imageDataUrl;
         cache.set(creature.id, img);
+      }
+      if (creature.altImageDataUrl) {
+        if (
+          !altCache.has(creature.id) ||
+          altCache.get(creature.id)?.src !== creature.altImageDataUrl
+        ) {
+          const altImg = new Image();
+          altImg.src = creature.altImageDataUrl;
+          altCache.set(creature.id, altImg);
+        }
+      } else {
+        altCache.delete(creature.id);
       }
 
       const existing = simFishRef.current.find(
@@ -462,24 +483,32 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetSignal]);
 
-  // Spawn a new sea creature when spawnSignal increments
+  // Spawn a new sea creature when spawnSignal increments (and gently rotate oldest out when full)
   const lastSpawnSignalRef = useRef(spawnSignal);
   useEffect(() => {
     if (spawnSignal === lastSpawnSignalRef.current) return;
     lastSpawnSignalRef.current = spawnSignal;
 
     const { w, h } = sizeRef.current;
-    const currentBuiltIn = simFishRef.current.filter((f) => f.kind === 'builtin');
-    if (currentBuiltIn.length >= ENVIRONMENT_LIMITS.aquarium) return; // Stop when aquarium is full
+    const activeBuiltIn = simFishRef.current.filter((f) => f.kind === 'builtin' && !f.leaving);
+    const isFull = activeBuiltIn.length >= ENVIRONMENT_LIMITS.aquarium;
+    if (isFull) {
+      const outgoing = activeBuiltIn[0];
+      if (outgoing) {
+        outgoing.leaving = true;
+        outgoing.targetX = outgoing.facing === 1 ? w + 140 : -140;
+      }
+    }
 
-    const species = SPECIES_POOL[currentBuiltIn.length % SPECIES_POOL.length];
+    const nextCount = isFull ? ENVIRONMENT_LIMITS.aquarium : activeBuiltIn.length + 1;
+    const species = SPECIES_POOL[spawnSignal % SPECIES_POOL.length];
     const newFish = createBuiltInFish(
       species,
       w,
       h,
       true,
-      currentBuiltIn.length,
-      currentBuiltIn.length + 1,
+      nextCount,
+      nextCount,
       simFishRef.current
     );
     simFishRef.current.push(newFish);
@@ -496,7 +525,7 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
       });
     }
 
-    onCreatureCountChange?.(currentBuiltIn.length + 1);
+    onCreatureCountChange?.(nextCount);
     onNewSpeciesSpawned?.(SPECIES_LABELS[species]);
   }, [spawnSignal, onCreatureCountChange, onNewSpeciesSpawned]);
 
@@ -963,7 +992,11 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         let desiredY = fish.targetY;
         let speedMult = 1;
 
-        if (status === 'te-luid') {
+        if (fish.leaving) {
+          desiredX = fish.targetX < w / 2 ? -140 : w + 140;
+          desiredY = fish.y;
+          speedMult = 1.65;
+        } else if (status === 'te-luid') {
           // Flee rapidly OUT of the center — off the side edges / deep into the kelp so the tank visibly empties!
           const fleeEdgeX = fish.hideSpotX < w / 2 ? -95 : w + 95;
           desiredX = fleeEdgeX;
@@ -1023,11 +1056,12 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         const dist = Math.hypot(dx, dy);
         const minSpaceBase = Math.max(185, Math.min(w, h) * 0.30);
 
-        if (status === 'stil') {
+        if (status === 'stil' && !fish.leaving) {
           let targetCrowded = false;
           for (let j = 0; j < fishList.length; j++) {
             if (i === j) continue;
             const other = fishList[j];
+            if (other.leaving) continue;
             if (Math.hypot(fish.targetX - other.x, fish.targetY - other.y) < minSpaceBase * 0.62) {
               targetCrowded = true;
               break;
@@ -1045,10 +1079,11 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         let sepY = 0;
         let pushX = 0;
         let pushY = 0;
-        if (status !== 'te-luid') {
+        if (status !== 'te-luid' && !fish.leaving) {
           for (let j = 0; j < fishList.length; j++) {
             if (i === j) continue;
             const other = fishList[j];
+            if (other.leaving) continue;
             const ox = fish.x - other.x;
             const oy = fish.y - other.y;
             const d = Math.hypot(ox, oy);
@@ -1085,9 +1120,9 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         fish.x += fish.vx * dt + pushX;
         fish.y += (fish.vy + jitterY * 0.25) * dt + pushY;
 
-        // Allow fish to flee off-screen past edges during Te luid; keep inside bounds when Stil
-        if (status === 'te-luid') {
-          fish.x = Math.max(-110, Math.min(w + 110, fish.x));
+        // Allow fish to flee off-screen past edges during Te luid or rotation; keep inside bounds when Stil
+        if (status === 'te-luid' || fish.leaving) {
+          fish.x = Math.max(-145, Math.min(w + 145, fish.x));
         } else {
           fish.x = Math.max(28, Math.min(w - 28, fish.x));
         }
@@ -1097,10 +1132,12 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
           fish.facing = fish.vx >= 0 ? 1 : -1;
         }
 
-        // Fade out gently as fish hide off to the edges during Te luid
+        // Fade out gently as fish hide off to the edges during Te luid or rotation
         const edgeDistance = Math.min(fish.x, w - fish.x);
         const hideAlpha =
-          status === 'te-luid' ? Math.max(0.12, Math.min(1, (edgeDistance + 30) / 110)) : 1;
+          status === 'te-luid' || fish.leaving
+            ? Math.max(0.08, Math.min(1, (edgeDistance + 30) / 110))
+            : 1;
 
         ctx.save();
         ctx.globalAlpha = fish.enteringAlpha * hideAlpha;
@@ -1111,7 +1148,8 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         let bangY = -fish.size * 0.72 - 6;
         if (fish.kind === 'custom' && fish.customId) {
           const img = customImgCacheRef.current.get(fish.customId);
-          drawCustomCreature(ctx, img, fish, pitch, cfg.showStudentNames);
+          const altImg = customAltImgCacheRef.current.get(fish.customId);
+          drawCustomCreature(ctx, img, altImg, fish, pitch, cfg.showStudentNames);
         } else if (fish.species) {
           const celSprite = celSpritesRef.current[fish.species];
           if (celSprite) {
@@ -1136,6 +1174,11 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
           ctx.restore();
         }
         ctx.restore();
+      }
+
+      // Remove leaving fish once they swim cleanly off-screen
+      if (fishList.some((f) => f.leaving && (f.x <= -105 || f.x >= w + 105))) {
+        simFishRef.current = fishList.filter((f) => !f.leaving || (f.x > -105 && f.x < w + 105));
       }
 
       // 10b. Theme-unified underwater glaze & subtle dappled caustics unifying fish, chest & coral reef light
@@ -1802,12 +1845,17 @@ function drawShark(
 function drawCustomCreature(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | undefined,
+  altImg: HTMLImageElement | undefined,
   fish: SimFish,
   pitch: number,
   showName: boolean
 ) {
   const wobbleAngle = Math.sin(fish.phase) * 0.06;
   const swimSquash = 1 + Math.sin(fish.phase * 1.4) * 0.035;
+  const useAlt =
+    Boolean(altImg && altImg.complete && altImg.naturalWidth > 0) &&
+    Math.sin(fish.phase * 1.45) > 0;
+  const activeImg = useAlt ? altImg : img;
 
   ctx.save();
   // Flip if swimming opposite to how the drawing faces
@@ -1815,11 +1863,11 @@ function drawCustomCreature(
   ctx.rotate(pitch * fish.facing + wobbleAngle);
   ctx.scale(flipX * swimSquash, 1 / swimSquash);
 
-  if (img && img.complete && img.naturalWidth > 0) {
-    const aspect = img.naturalWidth / img.naturalHeight;
+  if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+    const aspect = activeImg.naturalWidth / activeImg.naturalHeight;
     const drawW = fish.size * 1.85;
     const drawH = drawW / Math.max(0.45, Math.min(2.2, aspect));
-    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.drawImage(activeImg, -drawW / 2, -drawH / 2, drawW, drawH);
   } else {
     // Graceful fallback while image decodes
     ctx.fillStyle = '#38BDF8';

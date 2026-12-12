@@ -3,7 +3,11 @@ import {
   AlertTriangle,
   Cat,
   CheckCircle2,
+  Download,
   Eye,
+  Globe,
+  HardDriveDownload,
+  Laptop,
   Leaf,
   Mic,
   MicOff,
@@ -18,13 +22,17 @@ import {
   Volume2,
   VolumeX,
   Waves,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import {
+  AppLanguage,
   AquariumSettings,
-  ENVIRONMENT_META,
   EnvironmentId,
   NoiseStatus,
 } from '../types/aquarium';
+import { getT, LANGUAGE_OPTIONS } from '../utils/i18n';
+import { useOfflineCache, useOnlineStatus, usePWAInstall } from '../utils/pwaOffline';
 
 interface ControlDeckProps {
   sceneMode: EnvironmentId;
@@ -125,12 +133,27 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
   onUpdateSettings,
 }) => {
   const [showSettings, setShowSettings] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
 
-  const envMeta = ENVIRONMENT_META[sceneMode];
+  const t = getT(settings.language);
+  const envCopy = t.environments[sceneMode];
   const isSanta = sceneMode === 'pakjeshuis';
   const isForest = sceneMode === 'betoverd-bos';
   const isCatCafe = sceneMode === 'kattencafe';
+  const isCalmMode = settings.progressMode === 'rustig';
+  const isHardFull = isEnvironmentFull && isSanta;
   const warnStart = Math.max(12, settings.threshold - 16);
+
+  const { isInstallable, isInstalled, platformHint, promptInstall } = usePWAInstall();
+  const isOnline = useOnlineStatus();
+  const {
+    isOfflineReady,
+    isCaching,
+    progress: offlineProgress,
+    lastError: offlineError,
+    totalAssetsCount,
+    cacheAllForOffline,
+  } = useOfflineCache();
 
   const currentCount = isSanta
     ? giftsCount
@@ -142,8 +165,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
 
   const statusMeta = !isSoundMonitoringActive
     ? {
-        label: 'Geluid staat uit',
-        hint: 'Zet de microfoon aan om het geluid te meten',
+        label: t.deck.ambientOff,
+        hint: t.deck.turnOnMicToMeasure,
         textClass: 'text-slate-700',
         boxClass: 'bg-slate-50 border-slate-200',
         barClass: 'bg-slate-300',
@@ -151,14 +174,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       }
     : noiseStatus === 'te-luid'
     ? {
-        label: 'Te luid!',
-        hint: isSanta
-          ? 'De kerstman schrikt en stopt met versieren'
-          : isForest
-          ? 'De bosdieren schrikken weg — de beer zegt ssst!'
-          : isCatCafe
-          ? 'De katten schrikken weg — Chef Snor zegt ssst!'
-          : 'De vissen schrikken en verstoppen zich',
+        label: t.deck.tooLoud,
+        hint: envCopy.noiseAlert,
         textClass: 'text-red-700',
         boxClass: 'bg-red-50 border-red-200',
         barClass: 'bg-red-600',
@@ -166,28 +183,16 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       }
     : noiseStatus === 'rumoerig'
     ? {
-        label: 'Rumoerig',
-        hint: isSanta
-          ? 'De kerstman luistert — iets zachter werken'
-          : isForest
-          ? 'De bosdieren spitsen hun oren — iets zachter'
-          : isCatCafe
-          ? 'De katten spitsen hun oren — iets zachter'
-          : 'Bijna te luid — iets zachter werken',
+        label: t.deck.noisy,
+        hint: envCopy.noiseAlert,
         textClass: 'text-amber-800',
         boxClass: 'bg-amber-50 border-amber-200',
         barClass: 'bg-amber-500',
         Icon: Waves,
       }
     : {
-        label: 'Stil',
-        hint: isSanta
-          ? 'Rustig in de klas — kerstman versiert de boom'
-          : isForest
-          ? 'Rustig in het bos — dieren komen tevoorschijn'
-          : isCatCafe
-          ? 'Rustig in het café — de katten spinnen tevreden'
-          : 'Rustig in de klas — vissen zwemmen vrij rond',
+        label: t.deck.quiet,
+        hint: t.deck.quietlyWorking,
         textClass: 'text-emerald-800',
         boxClass: 'bg-emerald-50/75 border-emerald-200',
         barClass: 'bg-emerald-600',
@@ -200,37 +205,45 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     remainingSeconds < durationMinutes * 60 || nextRewardProgress > 0;
   const isManuallyPaused = !isTimerRunning && hasSessionStarted && remainingSeconds > 0;
 
-  const progressCaption = isEnvironmentFull
-    ? `Vol! Alle ${maxEnvironmentItems} ${envMeta.itemPlural} zijn er`
+  const progressCaption = isCalmMode
+    ? t.deck.calmModeLabel
+    : isHardFull
+    ? `${envCopy.shortLabel} (${currentCount}/${maxEnvironmentItems})`
     : !isSoundMonitoringActive
-    ? 'Zet microfoon aan om te meten'
+    ? t.deck.turnOnMicToMeasure
     : !isTimerRunning
     ? isManuallyPaused
-      ? 'Gepauzeerd'
-      : 'Start stil werken om te beginnen'
+      ? t.deck.paused
+      : t.deck.startMeterToCount
     : noiseStatus === 'te-luid'
-    ? 'Gestopt — te luid'
+    ? t.deck.pausedTooLoud
     : noiseStatus === 'rumoerig'
-    ? 'Gepauzeerd — rumoerig'
-    : isSanta
-    ? 'Volgende versiering over'
-    : isCatCafe
-    ? 'Nieuwe kat over'
-    : `Nieuw ${envMeta.itemSingular} over`;
+    ? `${t.deck.paused} — ${t.deck.noisy}`
+    : t.deck.newItemIn;
 
-  const progressRightText = isEnvironmentFull
-    ? 'Vol'
+  const progressRightText = isCalmMode
+    ? t.deck.calmModeShort
+    : isHardFull
+    ? `${currentCount}/${maxEnvironmentItems}`
     : !isSoundMonitoringActive
-    ? 'Uit'
-    : `${secondsUntilNextCreature} sec`;
+    ? t.deck.off
+    : !isTimerRunning
+    ? isManuallyPaused
+      ? t.deck.pausedShort
+      : '—'
+    : `${secondsUntilNextCreature}s`;
 
-  const progressBarWidth = isEnvironmentFull
+  const progressBarWidth = isCalmMode
+    ? 0
+    : isHardFull
     ? 100
-    : !isSoundMonitoringActive
+    : !isSoundMonitoringActive || (!isTimerRunning && !isManuallyPaused)
     ? 0
     : Math.min(100, Math.round(nextRewardProgress * 100));
 
-  const progressBarColor = isEnvironmentFull
+  const progressBarColor = isCalmMode
+    ? 'bg-slate-200'
+    : isHardFull
     ? 'bg-emerald-600'
     : !isSoundMonitoringActive || !isTimerRunning
     ? 'bg-slate-300'
@@ -246,9 +259,18 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     ? 'bg-amber-600'
     : 'bg-teal-600';
 
+  const installHelpText =
+    platformHint === 'chromium'
+      ? t.deck.installHelpChromium
+      : platformHint === 'safari-mac'
+      ? t.deck.installHelpSafariMac
+      : platformHint === 'ios'
+      ? t.deck.installHelpIOS
+      : t.deck.installHelpOther;
+
   return (
     <section
-      aria-label="Digibord bedieningspaneel"
+      aria-label={t.deck.settings}
       className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
     >
       {/* Main 3-column classroom control deck */}
@@ -257,15 +279,17 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         <div className="lg:col-span-4 px-4 py-3 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Werktijd</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{t.deck.workTime}</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {isPausedByNoise
-                  ? 'Gepauzeerd — te veel geluid'
+                  ? t.deck.pausedTooLoud
                   : isTimerRunning
-                  ? 'Stil werken loopt'
+                  ? t.deck.quietlyWorking
+                  : remainingSeconds <= 0
+                  ? t.deck.timesUp
                   : isManuallyPaused
-                  ? 'Gepauzeerd'
-                  : 'Klaar om te starten'}
+                  ? t.deck.paused
+                  : t.deck.readyToStart}
               </p>
             </div>
             <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
@@ -288,7 +312,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {m} min
+                  {m} {t.deck.min}
                 </button>
               );
             })}
@@ -307,17 +331,17 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             >
               {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               {isTimerRunning
-                ? 'Pauzeren'
+                ? t.deck.pause
                 : isManuallyPaused
-                ? 'Hervatten'
-                : 'Start stil werken'}
+                ? t.deck.resume
+                : t.deck.startQuietWork}
             </button>
 
             <button
               type="button"
               onClick={onResetTimer}
-              aria-label="Reset timer"
-              title="Timer opnieuw instellen"
+              aria-label={t.deck.resetTooltip}
+              title={t.deck.resetTooltip}
               className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
             >
               <RotateCcw className="w-4 h-4" />
@@ -339,7 +363,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               }`}
             >
               {micActive ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-              {micActive ? 'Microfoon aan' : 'Microfoon starten'}
+              {micActive ? t.deck.micActive : t.deck.micOff}
             </button>
 
             <div
@@ -359,7 +383,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <span
                 className={`font-mono tabular-nums text-sm font-bold shrink-0 ${statusMeta.textClass}`}
               >
-                {isSoundMonitoringActive ? `${noiseLevel}%` : 'Uit'}
+                {isSoundMonitoringActive ? `${noiseLevel}%` : t.deck.off}
               </span>
             </div>
           </div>
@@ -367,20 +391,16 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           {/* Calibrated 3-Zone Noise Meter Bar */}
           <div>
             <div className="relative h-4 rounded-full overflow-hidden border border-slate-200 flex">
-              {/* Quiet zone backdrop */}
               <div
                 className="h-full bg-emerald-100/80"
                 style={{ width: `${warnStart}%` }}
               />
-              {/* Warning zone backdrop */}
               <div
                 className="h-full bg-amber-100/90"
                 style={{ width: `${Math.max(0, settings.threshold - warnStart)}%` }}
               />
-              {/* Too loud zone backdrop */}
               <div className="h-full bg-red-100/90 flex-1" />
 
-              {/* Live noise fill bar */}
               <div
                 className={`absolute inset-y-0 left-0 rounded-r-full transition-[width,background-color] duration-100 ${statusMeta.barClass}`}
                 style={{
@@ -390,7 +410,6 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 }}
               />
 
-              {/* Crisp Threshold Marker */}
               <div
                 aria-hidden="true"
                 className="absolute top-0 bottom-0 w-1 bg-slate-900 shadow-xs"
@@ -399,9 +418,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
 
             <div className="mt-1 flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span className="text-emerald-700">Stil</span>
-              <span className="text-amber-700">Rumoerig</span>
-              <span className="text-red-700">Te luid (vanaf {settings.threshold}%)</span>
+              <span className="text-emerald-700">{t.deck.quiet}</span>
+              <span className="text-amber-700">{t.deck.noisy}</span>
+              <span className="text-red-700">
+                {t.deck.tooLoud} ({t.deck.fromPct} {settings.threshold}%)
+              </span>
             </div>
 
             {/* Sensitivity Slider */}
@@ -410,7 +431,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 htmlFor="threshold-slider"
                 className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0"
               >
-                Stilte-drempel:{' '}
+                {t.deck.silenceThreshold}{' '}
                 <span className="font-mono tabular-nums text-slate-900 font-semibold">
                   {settings.threshold}%
                 </span>
@@ -428,7 +449,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
           </div>
 
-          {/* Demo / Test Geluid row with explicit Uit / Stil / Rumoerig / Te luid */}
+          {/* Demo / Test Geluid row */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             {micError ? (
               <p className="text-xs text-red-600 truncate" title={micError}>
@@ -441,7 +462,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     htmlFor="test-noise-slider"
                     className="text-xs text-slate-500 whitespace-nowrap shrink-0"
                   >
-                    Test:
+                    {t.deck.test}
                   </label>
                   <input
                     id="test-noise-slider"
@@ -468,7 +489,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    Uit
+                    {t.deck.off}
                   </button>
                   <button
                     type="button"
@@ -479,7 +500,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    Stil
+                    {t.deck.quiet}
                   </button>
                   <button
                     type="button"
@@ -490,7 +511,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    Rumoerig
+                    {t.deck.noisy}
                   </button>
                   <button
                     type="button"
@@ -501,7 +522,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    Te luid
+                    {t.deck.tooLoud}
                   </button>
                 </div>
               </>
@@ -513,9 +534,9 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         <div className="lg:col-span-3 px-4 py-3 flex flex-col justify-between gap-2">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">{envMeta.shortLabel}</h2>
-              <div className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
-                {currentCount} / {maxEnvironmentItems} {envMeta.itemPlural}
+              <h2 className="text-sm font-semibold text-slate-900 truncate">{envCopy.shortLabel}</h2>
+              <div className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap shrink-0">
+                {currentCount} / {maxEnvironmentItems} {envCopy.plural}
                 {customCount > 0 ? ` (+${customCount})` : ''}
               </div>
             </div>
@@ -525,9 +546,9 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
               <div className="flex items-center justify-between text-xs mb-1 gap-2">
                 <span
                   className={
-                    isEnvironmentFull
+                    isHardFull
                       ? 'text-emerald-700 font-semibold truncate'
-                      : !isSoundMonitoringActive || !isTimerRunning
+                      : isCalmMode || !isSoundMonitoringActive || !isTimerRunning
                       ? 'text-slate-500 font-medium truncate'
                       : noiseStatus === 'te-luid'
                       ? 'text-red-700 font-medium truncate'
@@ -551,12 +572,16 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
 
             {/* Direct interval slider right in Column 3 */}
-            <div className="mt-1.5 flex items-center gap-2.5">
+            <div
+              className={`mt-1.5 flex items-center gap-2.5 ${
+                isCalmMode ? 'opacity-45 pointer-events-none' : ''
+              }`}
+            >
               <label
                 htmlFor="quick-reward-interval"
                 className="text-[11px] font-medium text-slate-500 whitespace-nowrap shrink-0"
               >
-                Elke{' '}
+                {t.deck.everySec}{' '}
                 <span className="font-mono tabular-nums text-slate-800 font-semibold">
                   {settings.rewardIntervalSeconds}s
                 </span>
@@ -567,6 +592,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 min={5}
                 max={180}
                 step={5}
+                disabled={isCalmMode}
                 value={settings.rewardIntervalSeconds}
                 onChange={(e) =>
                   onUpdateSettings({ rewardIntervalSeconds: Number(e.target.value) })
@@ -576,33 +602,35 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             </div>
           </div>
 
-          {/* Environment-specific action buttons (2 compact rows for single-window fit) */}
+          {/* Environment-specific action buttons */}
           {isSanta ? (
             <div className="space-y-1.5">
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={onSantaPeek}
-                  title="Kerstman gluurt om het hoekje"
                   className="min-h-[36px] px-2 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
                 >
                   <Eye className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  Hoekje
+                  {t.deck.corner}
                 </button>
 
                 <button
                   type="button"
                   onClick={onAddGift}
-                  disabled={isEnvironmentFull}
-                  title="Volgende versiering, lampje, stalletje of cadeau"
+                  disabled={isHardFull}
                   className={`min-h-[36px] px-2 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                    isEnvironmentFull
+                    isHardFull
                       ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                       : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  {isEnvironmentFull ? 'Vol' : '+ Boom'}
+                  <span className="truncate">
+                    {isHardFull
+                      ? `${currentCount}/${maxEnvironmentItems}`
+                      : `${t.deck.addItemPrefix} ${envCopy.singular}`}
+                  </span>
                 </button>
               </div>
 
@@ -613,7 +641,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
                 >
                   <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                  Eigen tekening
+                  <span className="truncate">{t.deck.customDrawing}</span>
                 </button>
 
                 <button
@@ -626,8 +654,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                       : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  Instellingen
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t.deck.settings}</span>
                 </button>
               </div>
             </div>
@@ -638,22 +666,19 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 onClick={onFeedForest}
                 className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                Nootjes
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">{t.studio.placements.floor.split(' ')[0]}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onAddForestAnimal}
-                disabled={isEnvironmentFull}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  isEnvironmentFull
-                    ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Leaf className="w-3.5 h-3.5 text-emerald-600" />
-                {isEnvironmentFull ? 'Vol' : '+ Bosdier'}
+                <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span className="truncate">
+                  {t.deck.addItemPrefix} {envCopy.singular}
+                </span>
               </button>
 
               <button
@@ -662,7 +687,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                Eigen tekening
+                <span className="truncate">{t.deck.customDrawing}</span>
               </button>
 
               <button
@@ -675,8 +700,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Instellingen
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.deck.settings}</span>
               </button>
             </div>
           ) : isCatCafe ? (
@@ -686,22 +711,19 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 onClick={onDropCatToy}
                 className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                Bol wol
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">🧶</span>
               </button>
 
               <button
                 type="button"
                 onClick={onAddCat}
-                disabled={isEnvironmentFull}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  isEnvironmentFull
-                    ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Cat className="w-3.5 h-3.5 text-amber-600" />
-                {isEnvironmentFull ? 'Vol' : '+ Kat'}
+                <Cat className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">
+                  {t.deck.addItemPrefix} {envCopy.singular}
+                </span>
               </button>
 
               <button
@@ -710,7 +732,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                Eigen tekening
+                <span className="truncate">{t.deck.customDrawing}</span>
               </button>
 
               <button
@@ -723,8 +745,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Instellingen
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.deck.settings}</span>
               </button>
             </div>
           ) : (
@@ -734,22 +756,19 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 onClick={onFeed}
                 className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Utensils className="w-3.5 h-3.5 text-amber-600" />
-                Voeren
+                <Utensils className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">🐟</span>
               </button>
 
               <button
                 type="button"
                 onClick={onSpawnCreature}
-                disabled={isEnvironmentFull}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                  isEnvironmentFull
-                    ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
-                <Plus className="w-3.5 h-3.5 text-sky-600" />
-                {isEnvironmentFull ? 'Vol' : 'Zeedier'}
+                <Plus className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span className="truncate">
+                  {t.deck.addItemPrefix} {envCopy.singular}
+                </span>
               </button>
 
               <button
@@ -758,7 +777,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                 className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-semibold text-sky-900 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
               >
                 <Paintbrush className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                Eigen tekening
+                <span className="truncate">{t.deck.customDrawing}</span>
               </button>
 
               <button
@@ -771,8 +790,8 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Instellingen
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.deck.settings}</span>
               </button>
             </div>
           )}
@@ -783,79 +802,68 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       {showSettings && (() => {
         const themeConfig = isSanta
           ? {
-              heading: 'Sfeerthema (Pakjeshuis)',
               activeId: settings.santaTheme,
               activeBtnClass: 'bg-red-600 text-white',
-              soundLabel: 'Haardvuur',
-              volumeLabel: 'Volume haardvuur',
               soundBtnActiveClass: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100/70',
               soundIconActiveClass: 'text-red-600',
               options: [
-                { id: 'haardvuur', label: 'Haardvuur' },
-                { id: 'winternacht', label: 'Winternacht' },
-                { id: 'kaarslicht', label: 'Kaarslicht' },
+                { id: 'haardvuur', label: t.themes.haardvuur },
+                { id: 'winternacht', label: t.themes.winternacht },
+                { id: 'kaarslicht', label: t.themes.kaarslicht },
               ] as const,
               onSelect: (id: string) =>
                 onUpdateSettings({ santaTheme: id as AquariumSettings['santaTheme'] }),
             }
           : isForest
           ? {
-              heading: 'Bosthema (Betoverd Bos)',
               activeId: settings.forestTheme,
               activeBtnClass: 'bg-emerald-600 text-white',
-              soundLabel: 'Bosgeluiden',
-              volumeLabel: 'Volume bosgeluiden',
               soundBtnActiveClass: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70',
               soundIconActiveClass: 'text-emerald-600',
               options: [
-                { id: 'ochtendzon', label: 'Ochtendzon' },
-                { id: 'herfstgoud', label: 'Herfstgoud' },
-                { id: 'maanlicht', label: 'Maanlicht' },
+                { id: 'ochtendzon', label: t.themes.ochtendzon },
+                { id: 'herfstgoud', label: t.themes.herfstgoud },
+                { id: 'maanlicht', label: t.themes.maanlicht },
               ] as const,
               onSelect: (id: string) =>
                 onUpdateSettings({ forestTheme: id as AquariumSettings['forestTheme'] }),
             }
           : isCatCafe
           ? {
-              heading: 'Cafésfeer (Kattencafé)',
               activeId: settings.catCafeTheme,
               activeBtnClass: 'bg-amber-600 text-white',
-              soundLabel: 'Cafégeluid',
-              volumeLabel: 'Volume cafégeluid',
               soundBtnActiveClass: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/70',
               soundIconActiveClass: 'text-amber-600',
               options: [
-                { id: 'ochtendlicht', label: 'Ochtend' },
-                { id: 'regenmiddag', label: 'Regendag' },
-                { id: 'avondgloed', label: 'Avond' },
+                { id: 'ochtendlicht', label: t.themes.ochtendlicht },
+                { id: 'regenmiddag', label: t.themes.regenmiddag },
+                { id: 'avondgloed', label: t.themes.avondgloed },
               ] as const,
               onSelect: (id: string) =>
                 onUpdateSettings({ catCafeTheme: id as AquariumSettings['catCafeTheme'] }),
             }
           : {
-              heading: 'Waterthema (Aquarium)',
               activeId: settings.waterTheme,
               activeBtnClass: 'bg-sky-600 text-white',
-              soundLabel: 'Zeegeluid',
-              volumeLabel: 'Volume zeegeluid',
               soundBtnActiveClass: 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100/70',
               soundIconActiveClass: 'text-sky-600',
               options: [
-                { id: 'tropisch', label: 'Tropisch' },
-                { id: 'diepzee', label: 'Diepzee' },
-                { id: 'zonsondergang', label: 'Avond' },
+                { id: 'tropisch', label: t.themes.tropisch },
+                { id: 'diepzee', label: t.themes.diepzee },
+                { id: 'zonsondergang', label: t.themes.zonsondergang },
               ] as const,
               onSelect: (id: string) =>
                 onUpdateSettings({ waterTheme: id as AquariumSettings['waterTheme'] }),
             };
 
         return (
-          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-4">
+            {/* Row 1: Theme, Interval/Volume, Behavior Toggles, Audio/Reset */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
               {/* Environment Theme Selector */}
               <div>
                 <span className="block text-xs font-semibold text-slate-700 mb-2">
-                  {themeConfig.heading}
+                  {t.deck.themeLabel} ({envCopy.shortLabel})
                 </span>
                 <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
                   {themeConfig.options.map((theme) => (
@@ -863,7 +871,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                       key={theme.id}
                       type="button"
                       onClick={() => themeConfig.onSelect(theme.id)}
-                      className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                      className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap truncate ${
                         themeConfig.activeId === theme.id
                           ? themeConfig.activeBtnClass
                           : 'text-slate-600 hover:text-slate-900'
@@ -873,14 +881,10 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     </button>
                   ))}
                 </div>
-                {sceneMode === 'aquarium' ? (
+                {sceneMode === 'aquarium' && (
                   <p className="text-[11px] text-slate-500 mt-2">
-                    Verzamelde parels in de schatkist:{' '}
+                    💎{' '}
                     <span className="font-mono font-semibold text-slate-700">{pearlsCollected}</span>
-                  </p>
-                ) : (
-                  <p className="text-[11px] text-slate-500 mt-2">
-                    Past licht, sfeer en achtergrondgeluid aan.
                   </p>
                 )}
               </div>
@@ -891,13 +895,9 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   htmlFor="reward-interval"
                   className="block text-xs font-semibold text-slate-700 mb-2"
                 >
-                  {isSanta
-                    ? 'Boom versieren na:'
-                    : isCatCafe
-                    ? 'Nieuwe kat na:'
-                    : `Nieuw ${envMeta.itemSingular} na:`}{' '}
+                  {t.deck.ruleSecondsLabel}:{' '}
                   <span className="font-mono tabular-nums text-slate-900">
-                    {settings.rewardIntervalSeconds} sec
+                    {settings.rewardIntervalSeconds}s
                   </span>
                 </label>
                 <input
@@ -906,11 +906,12 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   min={5}
                   max={180}
                   step={5}
+                  disabled={isCalmMode}
                   value={settings.rewardIntervalSeconds}
                   onChange={(e) =>
                     onUpdateSettings({ rewardIntervalSeconds: Number(e.target.value) })
                   }
-                  className="aquarium-slider w-full"
+                  className={`aquarium-slider w-full ${isCalmMode ? 'opacity-45' : ''}`}
                 />
                 {settings.ambientSound && (
                   <div className="mt-3">
@@ -918,7 +919,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                       htmlFor="ambient-vol"
                       className="block text-xs font-medium text-slate-600 mb-1"
                     >
-                      {themeConfig.volumeLabel}:{' '}
+                      {t.deck.ambientVolume}:{' '}
                       <span className="font-mono tabular-nums">
                         {Math.round(settings.ambientVolume * 100)}%
                       </span>
@@ -948,7 +949,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     onChange={(e) => onUpdateSettings({ pauseTimerOnNoise: e.target.checked })}
                     className="w-4 h-4 rounded accent-sky-600"
                   />
-                  <span>Timer pauzeren bij te veel geluid</span>
+                  <span>{t.deck.pauseOnNoise}</span>
                 </label>
 
                 <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -958,7 +959,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     onChange={(e) => onUpdateSettings({ enableSharkWarning: e.target.checked })}
                     className="w-4 h-4 rounded accent-sky-600"
                   />
-                  <span>Haai zwemt langs bij te luid (Aquarium)</span>
+                  <span>{t.deck.sharkWarning}</span>
                 </label>
 
                 <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -968,7 +969,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     onChange={(e) => onUpdateSettings({ showStudentNames: e.target.checked })}
                     className="w-4 h-4 rounded accent-sky-600"
                   />
-                  <span>Toon namen van leerlingen bij eigen tekeningen</span>
+                  <span>{t.deck.showNames}</span>
                 </label>
 
                 <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -978,7 +979,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                     onChange={(e) => onUpdateSettings({ soundEffects: e.target.checked })}
                     className="w-4 h-4 rounded accent-sky-600"
                   />
-                  <span>Zachte geluiden bij beloning en eindtijd</span>
+                  <span>{t.deck.soundEffects}</span>
                 </label>
               </div>
 
@@ -998,7 +999,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   ) : (
                     <VolumeX className="w-4 h-4 text-slate-500" />
                   )}
-                  {themeConfig.soundLabel}: {settings.ambientSound ? 'Aan' : 'Uit'}
+                  {settings.ambientSound ? t.deck.ambientOn : t.deck.ambientOff}
                 </button>
 
                 <button
@@ -1007,8 +1008,211 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50/50 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  {envMeta.shortLabel} opnieuw starten
+                  {envCopy.shortLabel} — {t.deck.resetTooltip}
                 </button>
+              </div>
+            </div>
+
+            {/* Row 2: Werkmodus, Taal & Kerstelfen, Bureaublad & Offline */}
+            <div className="pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+              {/* 1. Werkmodus (Groeien vs Sfeermodus) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <span className="block text-xs font-semibold text-slate-800">
+                  {t.deck.modeTitle}
+                </span>
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ progressMode: 'groeien' })}
+                    className={`text-left px-3 py-2 rounded-lg border transition-colors ${
+                      settings.progressMode === 'groeien'
+                        ? 'border-sky-500 bg-sky-50/80 text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{t.deck.modeGrowLabel}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      {t.deck.modeGrowDesc}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ progressMode: 'rustig' })}
+                    className={`text-left px-3 py-2 rounded-lg border transition-colors ${
+                      settings.progressMode === 'rustig'
+                        ? 'border-emerald-500 bg-emerald-50/80 text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{t.deck.modeCalmLabel}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      {t.deck.modeCalmDesc}
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* 2. Taal & Kerstelfen */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="language-select"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-sky-600" />
+                    {t.deck.languageTitle}
+                  </label>
+                  <select
+                    id="language-select"
+                    value={settings.language}
+                    onChange={(e) =>
+                      onUpdateSettings({ language: e.target.value as AppLanguage })
+                    }
+                    className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  >
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.nativeLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Pakjeshuis Elves toggle & count */}
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <span className="block text-xs font-semibold text-slate-800">
+                    {t.deck.elvesTitle}
+                  </span>
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.showElves}
+                      onChange={(e) => onUpdateSettings({ showElves: e.target.checked })}
+                      className="w-4 h-4 rounded accent-red-600"
+                    />
+                    <span>{t.deck.elvesShow}</span>
+                  </label>
+
+                  <div
+                    className={`flex items-center justify-between gap-2 ${
+                      settings.showElves ? '' : 'opacity-45 pointer-events-none'
+                    }`}
+                  >
+                    <span className="text-[11px] font-medium text-slate-600">
+                      {t.deck.elvesCount}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4].map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          disabled={!settings.showElves}
+                          onClick={() => onUpdateSettings({ elfCount: count })}
+                          className={`w-8 h-7 rounded-lg text-xs font-semibold transition-colors ${
+                            settings.elfCount === count
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {count}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Bureaublad-icoon & Offline opslaan */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5 md:col-span-2 lg:col-span-1">
+                <div className="flex items-start gap-2.5">
+                  <img
+                    src="/pwa-192x192.png"
+                    alt={t.appName}
+                    className="w-11 h-11 rounded-xl shrink-0 border border-slate-200 bg-sky-50"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-800 leading-tight">
+                        {t.deck.desktopOfflineTitle}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${
+                          isOnline
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}
+                      >
+                        {isOnline ? (
+                          <Wifi className="w-3 h-3" />
+                        ) : (
+                          <WifiOff className="w-3 h-3" />
+                        )}
+                        {isOnline ? t.deck.onlineLabel : t.deck.offlineLabel}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                      {t.deck.desktopOfflineDesc}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 pt-0.5">
+                  {isInstalled ? (
+                    <div className="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{t.deck.installedLabel}</span>
+                    </div>
+                  ) : isInstallable ? (
+                    <button
+                      type="button"
+                      onClick={() => void promptInstall()}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Laptop className="w-4 h-4 shrink-0" />
+                      <span>{t.deck.installDesktopBtn}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowInstallHelp((prev) => !prev)}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50/70 text-sky-900 hover:bg-sky-100/80 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Download className="w-4 h-4 shrink-0 text-sky-600" />
+                      <span>{t.deck.installDesktopBtn}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={isCaching}
+                    onClick={() => void cacheAllForOffline()}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      isOfflineReady && !isCaching
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70'
+                        : 'border-slate-200 bg-slate-900 text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    <HardDriveDownload className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {isCaching
+                        ? `${t.deck.offlineSaving} (${offlineProgress.done}/${offlineProgress.total})`
+                        : isOfflineReady
+                        ? `${t.deck.offlineSavedLabel} (${totalAssetsCount} ${t.deck.offlineFilesLabel})`
+                        : t.deck.offlineSaveBtn}
+                    </span>
+                  </button>
+                </div>
+
+                {showInstallHelp && !isInstalled && !isInstallable && (
+                  <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2 leading-relaxed">
+                    {installHelpText}
+                  </p>
+                )}
+
+                {offlineError && (
+                  <p className="text-[11px] text-red-600">{offlineError}</p>
+                )}
               </div>
             </div>
           </div>
@@ -1017,3 +1221,4 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
     </section>
   );
 };
+

@@ -4,6 +4,10 @@ export type AppTab = 'omgeving' | 'eigen-vis' | 'kleurplaten' | 'uitleg';
 
 export type NoiseStatus = 'stil' | 'rumoerig' | 'te-luid';
 
+export type AppLanguage = 'nl' | 'en' | 'de' | 'fr' | 'es' | 'uk' | 'it';
+
+export type ProgressMode = 'groeien' | 'rustig';
+
 export const ENVIRONMENT_LIMITS: Record<EnvironmentId, number> = {
   aquarium: 14,
   pakjeshuis: 18,
@@ -62,6 +66,8 @@ export interface CustomCreature {
   id: string;
   name: string;
   imageDataUrl: string;
+  /** Optional second pose (walking / flapping / swimming) keeping exact student coloring */
+  altImageDataUrl?: string;
   size: 'klein' | 'normaal' | 'groot';
   speed: 'rustig' | 'normaal' | 'vlot';
   facingLeft: boolean;
@@ -79,13 +85,17 @@ export type CatCafeTheme = 'ochtendlicht' | 'regenmiddag' | 'avondgloed';
 export type EnvironmentTheme = WaterTheme | SantaTheme | ForestTheme | CatCafeTheme;
 
 export interface AquariumSettings {
+  /** Interface language */
+  language: AppLanguage;
+  /** Reward progression mode: 'groeien' adds & cycles items; 'rustig' is calm ambient mode */
+  progressMode: ProgressMode;
   /** Noise threshold from 15 to 90 (lower = stricter classroom silence) */
   threshold: number;
   /** Seconds of continuous quiet work before a new reward joins */
   rewardIntervalSeconds: number;
   /** Pause the countdown timer automatically when noise exceeds threshold */
   pauseTimerOnNoise: boolean;
-  /** Show a playful shark cruising across when the classroom gets too loud */
+  /** Show a playful warning character when the classroom gets too loud */
   enableSharkWarning: boolean;
   /** Show pupil names beneath custom uploaded/drawn creatures */
   showStudentNames: boolean;
@@ -95,8 +105,12 @@ export interface AquariumSettings {
   ambientVolume: number;
   /** Play subtle chime on new reward & session completion */
   soundEffects: boolean;
-  /** Initial built-in fish count */
+  /** Initial built-in item count */
   startingFishCount: number;
+  /** Whether Christmas elves participate in Pakjeshuis */
+  showElves: boolean;
+  /** How many elves walk around in Pakjeshuis (1..4) */
+  elfCount: number;
   /** Ocean lighting theme */
   waterTheme: WaterTheme;
   /** Santa workshop lighting & winter mood theme */
@@ -108,6 +122,8 @@ export interface AquariumSettings {
 }
 
 export const DEFAULT_SETTINGS: AquariumSettings = {
+  language: 'nl',
+  progressMode: 'groeien',
   threshold: 55,
   rewardIntervalSeconds: 20,
   pauseTimerOnNoise: false,
@@ -117,6 +133,8 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   ambientVolume: 0.35,
   soundEffects: true,
   startingFishCount: 1,
+  showElves: true,
+  elfCount: 2,
   waterTheme: 'tropisch',
   santaTheme: 'haardvuur',
   forestTheme: 'ochtendzon',

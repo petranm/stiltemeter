@@ -13,16 +13,22 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  AppLanguage,
   CustomCreature,
   CustomPlacement,
   EnvironmentId,
 } from '../types/aquarium';
 import {
+  drawTemplateLines,
   getTemplatesForEnvironment,
   processUploadedDrawing,
+  renderAltPoseDataUrl,
+  tightCropCanvasDataUrl,
 } from '../utils/fishTemplates';
+import { getT } from '../utils/i18n';
 
 interface CustomFishStudioProps {
+  language?: AppLanguage;
   activeEnvironment: EnvironmentId;
   initialTemplateId?: string | null;
   customCreatures: CustomCreature[];
@@ -156,6 +162,7 @@ const ENV_STUDIO_CONFIG: Record<
 const ENV_ORDER: EnvironmentId[] = ['aquarium', 'pakjeshuis', 'betoverd-bos', 'kattencafe'];
 
 export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
+  language = 'nl',
   activeEnvironment,
   initialTemplateId,
   customCreatures,
@@ -164,10 +171,12 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
   onDeleteCreature,
   onGoToEnvironment,
 }) => {
+  const t = getT(language);
   const [selectedEnv, setSelectedEnv] = useState<EnvironmentId>(activeEnvironment);
   const [mode, setMode] = useState<'tekenen' | 'upload'>('tekenen');
 
   const envConfig = ENV_STUDIO_CONFIG[selectedEnv];
+  const envLabel = t.environments[selectedEnv].label;
   const envTemplates = getTemplatesForEnvironment(selectedEnv);
 
   // Shared creature metadata
@@ -179,7 +188,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
 
   // Drawing canvas state
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    initialTemplateId && envTemplates.some((t) => t.id === initialTemplateId)
+    initialTemplateId && envTemplates.some((tpl) => tpl.id === initialTemplateId)
       ? initialTemplateId
       : envTemplates[0]?.id || 'vrij'
   );
@@ -187,6 +196,8 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
   const [brushSize, setBrushSize] = useState<number>(14);
   const [isEraser, setIsEraser] = useState<boolean>(false);
   const [historyCount, setHistoryCount] = useState<number>(0);
+  const [posePreviewMode, setPosePreviewMode] = useState<'rest' | 'move'>('rest');
+  const [altPreviewUrl, setAltPreviewUrl] = useState<string | null>(null);
 
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -218,7 +229,22 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
     }
   }, [activeEnvironment, initialTemplateId]);
 
-  const activeTemplate = envTemplates.find((t) => t.id === selectedTemplateId) || null;
+  const activeTemplate = envTemplates.find((tpl) => tpl.id === selectedTemplateId) || null;
+
+  const refreshAltPreview = (tpl = activeTemplate) => {
+    const paintCanvas = drawCanvasRef.current;
+    if (!paintCanvas || !tpl?.altPose) {
+      setAltPreviewUrl(null);
+      return;
+    }
+    setAltPreviewUrl(renderAltPoseDataUrl(paintCanvas, tpl, 280));
+  };
+
+  useEffect(() => {
+    setPosePreviewMode('rest');
+    refreshAltPreview(activeTemplate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTemplateId, selectedEnv]);
 
   const handleSelectEnvironment = (env: EnvironmentId) => {
     setSelectedEnv(env);
@@ -236,7 +262,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
 
   const handleSelectTemplate = (tplId: string) => {
     setSelectedTemplateId(tplId);
-    const found = envTemplates.find((t) => t.id === tplId);
+    const found = envTemplates.find((tpl) => tpl.id === tplId);
     if (found) {
       setPlacement(found.placement);
     }
@@ -258,7 +284,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       })
       .catch(() => {
         if (!cancelled) {
-          setUploadError('Kon de afbeelding niet verwerken. Kies een JPG of PNG foto.');
+          setUploadError('JPG / PNG error');
           setIsProcessing(false);
         }
       });
@@ -277,6 +303,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
     historyRef.current = [];
     setHistoryCount(0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setAltPreviewUrl(null);
   };
 
   const pushHistory = () => {
@@ -301,6 +328,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
     if (prev) {
       ctx.putImageData(prev, 0, 0);
       setHistoryCount(historyRef.current.length);
+      refreshAltPreview();
     }
   };
 
@@ -315,6 +343,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (posePreviewMode !== 'rest') setPosePreviewMode('rest');
     pushHistory();
     isDrawingRef.current = true;
     const pos = getPointerPos(e);
@@ -353,91 +382,37 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
   };
 
   const handlePointerUp = () => {
+    if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
     lastPosRef.current = null;
+    refreshAltPreview();
   };
 
   /**
-   * Composites the painted color layer together with the crisp template line art
-   * (if a template is active) and tightly crops transparent edges.
+   * Composites Pose 1 (painted strokes + crisp template line art) AND optionally generates Pose 2
+   * preserving the exact student-painted colors in every moving body region.
    */
-  const buildDrawnCreatureDataUrl = (): string | null => {
+  const buildDrawnCreatureDataUrl = (): { imageDataUrl: string | null; altImageDataUrl?: string } => {
     const paintCanvas = drawCanvasRef.current;
-    if (!paintCanvas) return null;
+    if (!paintCanvas) return { imageDataUrl: null };
 
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = paintCanvas.width;
     exportCanvas.height = paintCanvas.height;
     const ectx = exportCanvas.getContext('2d');
-    if (!ectx) return null;
+    if (!ectx) return { imageDataUrl: null };
 
-    // 1. Draw the pupil's painted strokes
     ectx.drawImage(paintCanvas, 0, 0);
-
-    // 2. Overlay crisp cartoon template lines on top so outlines, eyes & noses stay super clear
     if (activeTemplate) {
-      ectx.save();
-      const scaleX = exportCanvas.width / 360;
-      const scaleY = exportCanvas.height / 240;
-      ectx.scale(scaleX, scaleY);
-      ectx.strokeStyle = '#0F172A';
-      ectx.lineCap = 'round';
-      ectx.lineJoin = 'round';
-      ectx.lineWidth = 3.4;
-      activeTemplate.svgPaths.forEach((d) => {
-        ectx.stroke(new Path2D(d));
-      });
-      ectx.lineWidth = 1.8;
-      (activeTemplate.detailPaths || []).forEach((d) => {
-        ectx.stroke(new Path2D(d));
-      });
-      ectx.fillStyle = '#0F172A';
-      (activeTemplate.fillPaths || []).forEach((d) => {
-        ectx.fill(new Path2D(d));
-      });
-      ectx.fillStyle = '#FFFFFF';
-      (activeTemplate.shinePaths || []).forEach((d) => {
-        ectx.fill(new Path2D(d));
-      });
-      ectx.restore();
+      drawTemplateLines(ectx, activeTemplate, exportCanvas.width, exportCanvas.height);
     }
 
-    // Tight crop around non-transparent pixels
-    const imgData = ectx.getImageData(0, 0, exportCanvas.width, exportCanvas.height);
-    const { data, width, height } = imgData;
-    let minX = width;
-    let minY = height;
-    let maxX = 0;
-    let maxY = 0;
-    let found = false;
+    const imageDataUrl = tightCropCanvasDataUrl(exportCanvas, 280);
+    if (!imageDataUrl) return { imageDataUrl: null };
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (data[(y * width + x) * 4 + 3] > 20) {
-          found = true;
-          if (x < minX) minX = x;
-          if (y < minY) minY = y;
-          if (x > maxX) maxX = x;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-
-    if (!found) return null;
-
-    const pad = 8;
-    const cx = Math.max(0, minX - pad);
-    const cy = Math.max(0, minY - pad);
-    const cw = Math.min(width - cx, maxX - minX + pad * 2);
-    const ch = Math.min(height - cy, maxY - minY + pad * 2);
-
-    const cropped = document.createElement('canvas');
-    cropped.width = cw;
-    cropped.height = ch;
-    const cctx = cropped.getContext('2d');
-    if (!cctx) return exportCanvas.toDataURL('image/png');
-    cctx.drawImage(exportCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
-    return cropped.toDataURL('image/png');
+    const altImageDataUrl =
+      activeTemplate?.altPose ? (renderAltPoseDataUrl(paintCanvas, activeTemplate, 280) ?? undefined) : undefined;
+    return { imageDataUrl, altImageDataUrl };
   };
 
   const envCreatures = customCreatures.filter(
@@ -446,11 +421,14 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
 
   const handleSubmitCreature = () => {
     const cleanName =
-      studentName.trim() || `${envConfig.defaultNamePrefix} ${envCreatures.length + 1}`;
+      studentName.trim() || `${t.environments[selectedEnv].singular} ${envCreatures.length + 1}`;
     let imageDataUrl: string | null = null;
+    let altImageDataUrl: string | undefined;
 
     if (mode === 'tekenen') {
-      imageDataUrl = buildDrawnCreatureDataUrl();
+      const built = buildDrawnCreatureDataUrl();
+      imageDataUrl = built.imageDataUrl;
+      altImageDataUrl = built.altImageDataUrl;
       if (!imageDataUrl) return;
     } else {
       imageDataUrl = processedPreview;
@@ -461,6 +439,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       id: `custom-${selectedEnv}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: cleanName,
       imageDataUrl,
+      altImageDataUrl,
       size: creatureSize,
       speed: creatureSpeed,
       facingLeft,
@@ -470,7 +449,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
     };
 
     onAddCreature(creature);
-    setAddedFeedback(`${cleanName} ${envConfig.addedSuffix}`);
+    setAddedFeedback(`${cleanName} (${envLabel})`);
     setStudentName('');
     if (mode === 'tekenen') {
       clearDrawing();
@@ -493,9 +472,9 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            {envConfig.heading}
+            {t.studio.title} — {envLabel}
           </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-2xl">{envConfig.subtitle}</p>
+          <p className="text-sm text-slate-600 mt-1 max-w-2xl">{t.studio.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start md:self-auto">
@@ -509,7 +488,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
             }`}
           >
             <Paintbrush className="w-4 h-4" />
-            Tekenen & inkleuren
+            {t.studio.brush}
           </button>
           <button
             type="button"
@@ -521,7 +500,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
             }`}
           >
             <Upload className="w-4 h-4" />
-            Foto uploaden
+            {t.studio.uploadPhoto}
           </button>
         </div>
       </div>
@@ -529,7 +508,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       {/* Environment Selector Tabs */}
       <div
         role="tablist"
-        aria-label="Kies doelomgeving"
+        aria-label={t.studio.step1Env}
         className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl"
       >
         {ENV_ORDER.map((envId) => {
@@ -553,7 +532,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
               }`}
             >
               <TabIcon className={`w-4 h-4 ${cfg.accentClass}`} />
-              <span>{cfg.label}</span>
+              <span>{t.environments[envId].shortLabel}</span>
               {count > 0 && (
                 <span className="font-mono tabular-nums text-[11px] text-slate-500">({count})</span>
               )}
@@ -594,7 +573,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
-                    Vrij tekenen
+                    {t.studio.freeDrawName}
                   </button>
                 </div>
 
@@ -606,19 +585,19 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                     className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Undo2 className="w-3.5 h-3.5" />
-                    Ongedaan maken
+                    ↺
                   </button>
                   <button
                     type="button"
                     onClick={clearDrawing}
                     className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                   >
-                    Wissen
+                    {t.studio.clear}
                   </button>
                 </div>
               </div>
 
-              {/* Interactive Drawing Surface with Template Line-Art Overlay */}
+              {/* Interactive Drawing Surface with Template Line-Art Overlay (plus Pose 2 preview) */}
               <div className="relative aspect-[3/2] w-full rounded-xl border border-slate-200 bg-white overflow-hidden touch-none">
                 <canvas
                   ref={drawCanvasRef}
@@ -628,15 +607,29 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerLeave={handlePointerUp}
-                  className="w-full h-full block cursor-crosshair"
+                  className={`w-full h-full block cursor-crosshair ${
+                    posePreviewMode === 'move' && activeTemplate?.altPose ? 'opacity-0 pointer-events-none' : ''
+                  }`}
                 />
-                {activeTemplate && (
+                {posePreviewMode === 'move' && activeTemplate?.altPose && altPreviewUrl && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 bg-white">
+                    <img
+                      src={altPreviewUrl}
+                      alt={t.studio.poseMove}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                )}
+                {activeTemplate && !(posePreviewMode === 'move' && activeTemplate.altPose && altPreviewUrl) && (
                   <svg
                     viewBox={activeTemplate.viewBox}
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 w-full h-full"
                   >
-                    {activeTemplate.svgPaths.map((d, idx) => (
+                    {(posePreviewMode === 'move' && activeTemplate.altPose
+                      ? activeTemplate.altPose.svgPaths
+                      : activeTemplate.svgPaths
+                    ).map((d, idx) => (
                       <path
                         key={`s-out-${idx}`}
                         d={d}
@@ -647,7 +640,10 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                         strokeLinejoin="round"
                       />
                     ))}
-                    {(activeTemplate.detailPaths || []).map((d, idx) => (
+                    {((posePreviewMode === 'move' && activeTemplate.altPose
+                      ? activeTemplate.altPose.detailPaths
+                      : activeTemplate.detailPaths) || []
+                    ).map((d, idx) => (
                       <path
                         key={`s-det-${idx}`}
                         d={d}
@@ -658,10 +654,16 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                         strokeLinejoin="round"
                       />
                     ))}
-                    {(activeTemplate.fillPaths || []).map((d, idx) => (
+                    {((posePreviewMode === 'move' && activeTemplate.altPose
+                      ? activeTemplate.altPose.fillPaths
+                      : activeTemplate.fillPaths) || []
+                    ).map((d, idx) => (
                       <path key={`s-fill-${idx}`} d={d} fill="#0F172A" stroke="none" />
                     ))}
-                    {(activeTemplate.shinePaths || []).map((d, idx) => (
+                    {((posePreviewMode === 'move' && activeTemplate.altPose
+                      ? activeTemplate.altPose.shinePaths
+                      : activeTemplate.shinePaths) || []
+                    ).map((d, idx) => (
                       <path key={`s-shine-${idx}`} d={d} fill="#FFFFFF" stroke="none" />
                     ))}
                   </svg>
@@ -677,7 +679,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                       <button
                         key={color}
                         type="button"
-                        aria-label={`Kleur ${color}`}
+                        aria-label={`Color ${color}`}
                         onClick={() => {
                           setIsEraser(false);
                           setBrushColor(color);
@@ -700,7 +702,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                     }`}
                   >
                     <Eraser className="w-3.5 h-3.5" />
-                    Gum
+                    {t.studio.eraser}
                   </button>
                 </div>
 
@@ -709,7 +711,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                     htmlFor="brush-size"
                     className="text-xs font-medium text-slate-600 whitespace-nowrap"
                   >
-                    Dikte:{' '}
+                    {t.studio.pencil}:{' '}
                     <span className="font-mono tabular-nums text-slate-900">{brushSize}px</span>
                   </label>
                   <input
@@ -723,6 +725,42 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                   />
                 </div>
               </div>
+
+              {activeTemplate?.altPose && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-800">{t.studio.poseLabel}</p>
+                    <p className="text-[11px] text-slate-500">{t.studio.poseAutoTip}</p>
+                  </div>
+                  <div className="flex items-center gap-1 p-1 bg-slate-200/75 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setPosePreviewMode('rest')}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        posePreviewMode === 'rest'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t.studio.poseRest}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        refreshAltPreview(activeTemplate);
+                        setPosePreviewMode('move');
+                      }}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        posePreviewMode === 'move'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t.studio.poseMove}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="space-y-4">
@@ -730,13 +768,9 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
               <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-sky-50/50 hover:border-sky-400 transition-colors p-8 text-center cursor-pointer">
                 <Upload className="w-7 h-7 text-sky-600" />
                 <span className="text-sm font-semibold text-slate-900">
-                  {uploadedFile
-                    ? uploadedFile.name
-                    : `Kies een foto van een ingekleurde tekening voor ${envConfig.label}`}
+                  {uploadedFile ? uploadedFile.name : `${t.studio.uploadPhoto} (${envLabel})`}
                 </span>
-                <span className="text-xs text-slate-500">
-                  JPG of PNG — het witte papier wordt automatisch weggehaald
-                </span>
+                <span className="text-xs text-slate-500">{t.studio.uploadHint}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -808,12 +842,8 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
         {/* Right: Creation Settings & Launch Action */}
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Eigenschappen van de tekening
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Geef de naam van de leerling op en plaats de tekening direct in {envConfig.label}.
-            </p>
+            <h2 className="text-base font-semibold text-slate-900">{envLabel}</h2>
+            <p className="text-xs text-slate-500 mt-1">{t.studio.subtitle}</p>
           </div>
 
           <div className="space-y-4">
@@ -822,13 +852,13 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                 htmlFor="student-name"
                 className="block text-xs font-semibold text-slate-700 mb-1.5"
               >
-                Naam van leerling of tekening
+                {t.studio.nameLabel}
               </label>
               <input
                 id="student-name"
                 type="text"
                 maxLength={24}
-                placeholder={envConfig.placeholder}
+                placeholder={t.studio.namePlaceholder}
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
@@ -838,7 +868,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
             {envConfig.placementOptions && (
               <div>
                 <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Plek in de omgeving
+                  {t.studio.step2Placement}
                 </span>
                 <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
                   {envConfig.placementOptions.map((opt) => (
@@ -852,7 +882,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {opt.label}
+                      {t.studio.placements[opt.value]}
                     </button>
                   ))}
                 </div>
@@ -860,20 +890,22 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
             )}
 
             <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-1.5">Grootte</span>
+              <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                {t.studio.sizeLabel}
+              </span>
               <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
                 {(['klein', 'normaal', 'groot'] as const).map((sz) => (
                   <button
                     key={sz}
                     type="button"
                     onClick={() => setCreatureSize(sz)}
-                    className={`flex-1 min-h-[36px] text-xs font-semibold capitalize rounded-lg transition-colors ${
+                    className={`flex-1 min-h-[36px] text-xs font-semibold rounded-lg transition-colors ${
                       creatureSize === sz
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {sz}
+                    {t.studio.sizes[sz]}
                   </button>
                 ))}
               </div>
@@ -882,7 +914,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
             {envConfig.showSpeedControl && (
               <div>
                 <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {selectedEnv === 'aquarium' ? 'Zwemsnelheid' : 'Beweging'}
+                  {t.studio.speedLabel}
                 </span>
                 <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
                   {(['rustig', 'normaal', 'vlot'] as const).map((sp) => (
@@ -890,15 +922,43 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                       key={sp}
                       type="button"
                       onClick={() => setCreatureSpeed(sp)}
-                      className={`flex-1 min-h-[36px] text-xs font-semibold capitalize rounded-lg transition-colors ${
+                      className={`flex-1 min-h-[36px] text-xs font-semibold rounded-lg transition-colors ${
                         creatureSpeed === sp
                           ? 'bg-white text-slate-900 shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {sp}
+                      {t.studio.speeds[sp]}
                     </button>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {selectedEnv !== 'pakjeshuis' && (
+              <div>
+                <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  {t.studio.facingLabel}
+                </span>
+                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setFacingLeft(false)}
+                    className={`flex-1 min-h-[36px] text-xs font-semibold rounded-lg transition-colors ${
+                      !facingLeft ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {t.studio.facingRight}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFacingLeft(true)}
+                    className={`flex-1 min-h-[36px] text-xs font-semibold rounded-lg transition-colors ${
+                      facingLeft ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {t.studio.facingLeft}
+                  </button>
                 </div>
               </div>
             )}
@@ -912,7 +972,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
               className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
               <Sparkles className="w-4 h-4" />
-              {envConfig.ctaLabel}
+              {t.studio.saveBtn}
             </button>
 
             {addedFeedback && (
@@ -923,7 +983,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                   onClick={() => onGoToEnvironment(selectedEnv)}
                   className="text-xs font-semibold text-emerald-900 underline underline-offset-2 whitespace-nowrap shrink-0"
                 >
-                  Bekijk nu
+                  {t.studio.backBtn}
                 </button>
               </div>
             )}
@@ -934,18 +994,14 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       {/* Saved Custom Student Creations for the Selected Environment */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-3">
-          <h2 className="text-lg font-semibold text-slate-900">{envConfig.listTitle}</h2>
-          <span className="text-xs text-slate-500 font-mono tabular-nums">
-            {envCreatures.length}{' '}
-            {envCreatures.length === 1 ? envConfig.itemSingular : envConfig.itemPlural}
-          </span>
+          <h2 className="text-lg font-semibold text-slate-900">
+            {t.studio.galleryTitle} — {envLabel}
+          </h2>
+          <span className="text-xs text-slate-500 font-mono tabular-nums">{envCreatures.length}</span>
         </div>
 
         {envCreatures.length === 0 ? (
-          <p className="text-sm text-slate-500 py-6">
-            Er zijn nog geen eigen tekeningen toegevoegd voor {envConfig.label}. Kleur hierboven een
-            sjabloon in of upload een foto van een kleurplaat.
-          </p>
+          <p className="text-sm text-slate-500 py-6">{t.studio.emptyGallery}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {envCreatures.map((creature) => (
@@ -958,7 +1014,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                 >
                   <img
                     src={creature.imageDataUrl}
-                    alt={`Tekening van ${creature.name}`}
+                    alt={creature.name}
                     referrerPolicy="no-referrer"
                     className="max-h-full max-w-full object-contain drop-shadow-xs"
                   />
@@ -966,23 +1022,19 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                 <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-900 truncate">{creature.name}</p>
-                    <p className="text-xs text-slate-500 capitalize">
-                      {creature.size}
-                      {creature.placement === 'tree'
-                        ? ' · kerstboom'
-                        : creature.placement === 'air'
-                        ? ' · lucht'
-                        : creature.placement === 'perch'
-                        ? ' · plank/bank'
+                    <p className="text-xs text-slate-500">
+                      {t.studio.sizes[creature.size]}
+                      {creature.placement && t.studio.placements[creature.placement]
+                        ? ` · ${t.studio.placements[creature.placement]}`
                         : envConfig.showSpeedControl
-                        ? ` · ${creature.speed}`
-                        : ' · vloer'}
+                          ? ` · ${t.studio.speeds[creature.speed]}`
+                          : ''}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onDeleteCreature(creature.id)}
-                    aria-label={`Verwijder ${creature.name}`}
+                    aria-label={`${t.studio.deleteBtn} ${creature.name}`}
                     className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
                   >
                     <Trash2 className="w-4 h-4" />
