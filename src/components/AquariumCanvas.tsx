@@ -9,6 +9,7 @@ import fishJellyfishUrl from '../assets/images/sprite_fish_jellyfish_17969944875
 import fishPufferUrl from '../assets/images/sprite_fish_puffer_1796994454066.jpg';
 import fishRayUrl from '../assets/images/sprite_fish_ray_1796994453273.jpg';
 import fishSharkUrl from '../assets/images/sprite_fish_shark_1796994388047.jpg';
+import aquariumChestUrl from '../assets/images/sprite_aquarium_chest_1797073924008.jpg';
 import {
   AquariumSettings,
   BuiltInSpecies,
@@ -378,6 +379,7 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
       loadCartoonSprite(fishPufferUrl).then((sp) => ['kogelvis', sp] as const),
       loadCartoonSprite(fishRayUrl).then((sp) => ['rog', sp] as const),
       loadCartoonSprite(fishSharkUrl).then((sp) => ['shark', sp] as const),
+      loadCartoonSprite(aquariumChestUrl).then((sp) => ['treasureChest', sp] as const),
     ];
     Promise.all(tasks).then((results) => {
       if (cancelled) return;
@@ -608,15 +610,20 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         }
         ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
 
-        // Apply subtle theme mood tinting on top of the painted coral reef
+        // Distinct theme mood tinting on top of the painted coral reef
         if (cfg.waterTheme === 'diepzee') {
-          ctx.fillStyle = 'rgba(7, 36, 68, 0.34)';
+          const deepGrad = ctx.createLinearGradient(0, 0, 0, h);
+          deepGrad.addColorStop(0, 'rgba(7, 36, 76, 0.44)');
+          deepGrad.addColorStop(0.55, 'rgba(8, 28, 66, 0.54)');
+          deepGrad.addColorStop(1, 'rgba(4, 15, 40, 0.68)');
+          ctx.fillStyle = deepGrad;
           ctx.fillRect(0, 0, w, h);
         } else if (cfg.waterTheme === 'zonsondergang') {
           const sunsetGrad = ctx.createLinearGradient(0, 0, 0, h);
-          sunsetGrad.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
-          sunsetGrad.addColorStop(0.55, 'rgba(14, 116, 144, 0.14)');
-          sunsetGrad.addColorStop(1, 'rgba(22, 78, 99, 0.22)');
+          sunsetGrad.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+          sunsetGrad.addColorStop(0.45, 'rgba(234, 88, 12, 0.22)');
+          sunsetGrad.addColorStop(0.75, 'rgba(14, 116, 144, 0.24)');
+          sunsetGrad.addColorStop(1, 'rgba(22, 78, 99, 0.36)');
           ctx.fillStyle = sunsetGrad;
           ctx.fillRect(0, 0, w, h);
         }
@@ -776,16 +783,17 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
       const activePearls = status === 'te-luid' ? 0 : pearls;
 
       if (chestSprite) {
-        const chestH = Math.max(58, Math.min(118, h * 0.17));
+        const chestH = Math.max(58, Math.min(116, h * 0.168));
         const chestW = chestH * chestSprite.aspect;
 
         ctx.save();
         ctx.translate(chestX, chestY);
 
-        // Soft sandy seabed contact shadow
-        ctx.fillStyle = 'rgba(7, 36, 56, 0.34)';
+        // Soft sandy seabed contact shadow & shallow sand trough so the chest sits nestled into the ocean floor
+        ctx.fillStyle =
+          cfg.waterTheme === 'diepzee' ? 'rgba(6, 20, 44, 0.42)' : 'rgba(12, 48, 72, 0.34)';
         ctx.beginPath();
-        ctx.ellipse(0, -chestH * 0.05, chestW * 0.42, Math.max(5, chestH * 0.09), 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -chestH * 0.04, chestW * 0.44, Math.max(5, chestH * 0.095), 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Warm pulsing golden pearl radiance rising from the painted chest when calm / complete
@@ -806,6 +814,45 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         // Subtle underwater wobble when loud
         const chestShake = status === 'te-luid' ? Math.sin(t * 28) * 1.8 : 0;
         ctx.drawImage(chestSprite.canvas, -chestW / 2 + chestShake, -chestH, chestW, chestH);
+
+        // Gentle water-depth tint & dancing caustic light band so the chest sits genuinely underwater
+        const waterTint =
+          cfg.waterTheme === 'diepzee'
+            ? 'rgba(14, 58, 110, 0.24)'
+            : cfg.waterTheme === 'zonsondergang'
+              ? 'rgba(217, 119, 6, 0.14)'
+              : 'rgba(14, 165, 233, 0.13)';
+        ctx.fillStyle = waterTint;
+        ctx.beginPath();
+        ctx.ellipse(chestShake, -chestH * 0.45, chestW * 0.38, chestH * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const causticOffset = Math.sin(t * 1.9) * (chestW * 0.12);
+        const causticGrad = ctx.createLinearGradient(
+          -chestW * 0.3 + causticOffset,
+          -chestH * 0.9,
+          chestW * 0.2 + causticOffset,
+          -chestH * 0.2
+        );
+        causticGrad.addColorStop(0, 'rgba(224, 247, 255, 0)');
+        causticGrad.addColorStop(0.5, 'rgba(224, 247, 255, 0.16)');
+        causticGrad.addColorStop(1, 'rgba(224, 247, 255, 0)');
+        ctx.fillStyle = causticGrad;
+        ctx.beginPath();
+        ctx.ellipse(chestShake, -chestH * 0.54, chestW * 0.34, chestH * 0.3, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Warm sand bank & small seabed stones cradling the bottom rim of the chest
+        const sandRimColor =
+          cfg.waterTheme === 'diepzee'
+            ? 'rgba(130, 128, 110, 0.85)'
+            : cfg.waterTheme === 'zonsondergang'
+              ? 'rgba(214, 168, 120, 0.88)'
+              : 'rgba(228, 194, 138, 0.9)';
+        ctx.fillStyle = sandRimColor;
+        ctx.beginPath();
+        ctx.ellipse(chestShake, -chestH * 0.03, chestW * 0.41, Math.max(4, chestH * 0.068), 0, 0, Math.PI * 2);
+        ctx.fill();
 
         // Twinkling pearl glints above the painted chest lid
         if (chestOpen || activePearls > 0) {
@@ -1091,10 +1138,23 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         ctx.restore();
       }
 
-      // 10b. Subtle translucent underwater caustic wash unifying fish, chest & coral reef light
-      if (stormBlend < 0.45) {
-        ctx.fillStyle = `rgba(56, 189, 248, ${0.048 * (1 - stormBlend)})`;
-        ctx.fillRect(0, 0, w, h);
+      // 10b. Theme-unified underwater glaze & subtle dappled caustics unifying fish, chest & coral reef light
+      if (stormBlend < 0.65) {
+        const calmWeight = 1 - stormBlend * 0.7;
+        if (cfg.waterTheme === 'diepzee') {
+          ctx.fillStyle = `rgba(12, 45, 92, ${0.18 * calmWeight})`;
+          ctx.fillRect(0, 0, w, h);
+        } else if (cfg.waterTheme === 'zonsondergang') {
+          const sunsetWash = ctx.createLinearGradient(0, 0, 0, h);
+          sunsetWash.addColorStop(0, `rgba(251, 146, 60, ${0.16 * calmWeight})`);
+          sunsetWash.addColorStop(0.65, `rgba(14, 116, 144, ${0.08 * calmWeight})`);
+          sunsetWash.addColorStop(1, `rgba(12, 74, 110, ${0.12 * calmWeight})`);
+          ctx.fillStyle = sunsetWash;
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.055 * calmWeight})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // 11. Rising Bubbles Foreground Layer (more chaotic bubbling when Te luid)

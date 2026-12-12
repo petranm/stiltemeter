@@ -285,7 +285,7 @@ function processWhiteBgSprite(
       const maxC = Math.max(r, g, b);
       const minC = Math.min(r, g, b);
       const sat = maxC - minC;
-      if (minC > 236 && sat < 14) {
+      if (minC > 242 && sat < 11) {
         removed[p] = 1;
       }
     }

@@ -406,8 +406,8 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       if (activeTheme === 'regenmiddag') {
         // Cool cozy slate-blue rainy afternoon room wash
         const rainWash = ctx.createLinearGradient(0, 0, 0, h);
-        rainWash.addColorStop(0, 'rgba(30, 58, 95, 0.30)');
-        rainWash.addColorStop(1, 'rgba(30, 41, 59, 0.22)');
+        rainWash.addColorStop(0, 'rgba(30, 58, 95, 0.38)');
+        rainWash.addColorStop(1, 'rgba(15, 23, 42, 0.30)');
         ctx.fillStyle = rainWash;
         ctx.fillRect(0, 0, w, h);
 
@@ -420,10 +420,10 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         ctx.beginPath();
         ctx.roundRect(wx, wy, ww, wh, [ww * 0.46, ww * 0.46, 6, 6]);
         ctx.clip();
-        ctx.fillStyle = 'rgba(51, 84, 122, 0.26)';
+        ctx.fillStyle = 'rgba(30, 58, 95, 0.42)';
         ctx.fillRect(wx, wy, ww, wh);
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.84)';
+        ctx.lineWidth = 1.6;
         ctx.lineCap = 'round';
         raindropsRef.current.forEach((rd) => {
           rd.v += rd.vy * dt * motionScale;
@@ -444,11 +444,11 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         ctx.restore();
 
         // Soft cool overcast window glow
-        const overcastAlpha = Math.max(0.06, (1 - stormBlend * 0.8) * 0.7);
+        const overcastAlpha = Math.max(0.06, (1 - stormBlend * 0.8) * 0.75);
         ctx.save();
         ctx.globalAlpha = overcastAlpha;
         const overcastGrad = ctx.createLinearGradient(sx(0.47), sy(0.12), sx(0.47), sy(0.88));
-        overcastGrad.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+        overcastGrad.addColorStop(0, 'rgba(186, 230, 253, 0.20)');
         overcastGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
         ctx.fillStyle = overcastGrad;
         ctx.beginPath();
@@ -460,7 +460,7 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         ctx.fill();
         ctx.restore();
       } else if (activeTheme === 'avondgloed') {
-        // Cozy golden-amber twilight interior with dusk indigo visible outside the arched window
+        // Cozy golden-amber twilight interior with deep indigo dusk outside the arched window
         const wx = sx(0.355);
         const wy = sy(0.085);
         const ww = stageRect.drawW * 0.245;
@@ -469,13 +469,13 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         ctx.beginPath();
         ctx.roundRect(wx, wy, ww, wh, [ww * 0.46, ww * 0.46, 6, 6]);
         ctx.clip();
-        ctx.fillStyle = 'rgba(23, 37, 84, 0.44)';
+        ctx.fillStyle = 'rgba(15, 23, 66, 0.68)';
         ctx.fillRect(wx, wy, ww, wh);
         ctx.restore();
 
         const duskGrad = ctx.createLinearGradient(0, 0, 0, h);
-        duskGrad.addColorStop(0, 'rgba(124, 45, 18, 0.26)');
-        duskGrad.addColorStop(1, 'rgba(69, 26, 3, 0.24)');
+        duskGrad.addColorStop(0, 'rgba(124, 45, 18, 0.34)');
+        duskGrad.addColorStop(1, 'rgba(42, 16, 4, 0.36)');
         ctx.fillStyle = duskGrad;
         ctx.fillRect(0, 0, w, h);
 
@@ -483,13 +483,13 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
         const lampHalo = ctx.createRadialGradient(
           sx(0.55),
           sy(0.38),
-          stageRect.drawH * 0.05,
+          stageRect.drawH * 0.04,
           sx(0.52),
           sy(0.52),
-          stageRect.drawW * 0.58
+          stageRect.drawW * 0.56
         );
-        lampHalo.addColorStop(0, `rgba(253, 224, 130, ${0.24 * (1 - stormBlend * 0.7)})`);
-        lampHalo.addColorStop(0.55, `rgba(245, 158, 11, ${0.10 * (1 - stormBlend * 0.7)})`);
+        lampHalo.addColorStop(0, `rgba(253, 224, 130, ${0.30 * (1 - stormBlend * 0.7)})`);
+        lampHalo.addColorStop(0.5, `rgba(245, 158, 11, ${0.14 * (1 - stormBlend * 0.7)})`);
         lampHalo.addColorStop(1, 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = lampHalo;
         ctx.fillRect(0, 0, w, h);
@@ -897,10 +897,10 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
       // 6c. Theme-unified café atmosphere glaze so all painted cats blend seamlessly with the room lighting
       if (stormBlend < 0.7) {
         if (activeTheme === 'regenmiddag') {
-          ctx.fillStyle = `rgba(30, 58, 95, ${0.14 * (1 - stormBlend * 0.7)})`;
+          ctx.fillStyle = `rgba(30, 58, 95, ${0.18 * (1 - stormBlend * 0.7)})`;
           ctx.fillRect(0, 0, w, h);
         } else if (activeTheme === 'avondgloed') {
-          ctx.fillStyle = `rgba(180, 83, 9, ${0.14 * (1 - stormBlend * 0.7)})`;
+          ctx.fillStyle = `rgba(180, 83, 9, ${0.18 * (1 - stormBlend * 0.7)})`;
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = `rgba(255, 232, 185, ${0.055 * (1 - stormBlend)})`;

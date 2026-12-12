@@ -8,7 +8,6 @@ import {
   ChevronDown,
   Eye,
   Fish,
-  Footprints,
   Gift,
   Leaf,
   Maximize2,
@@ -136,7 +135,6 @@ export default function App() {
   const [resetSignal, setResetSignal] = useState<number>(0);
 
   const [giftsCount, setGiftsCount] = useState<number>(0);
-  const [santaApproachSignal, setSantaApproachSignal] = useState<number>(0);
   const [santaPeekSignal, setSantaPeekSignal] = useState<number>(0);
   const [studioTemplateId, setStudioTemplateId] = useState<string | null>(null);
 
@@ -158,7 +156,8 @@ export default function App() {
   // Fullscreen, hearth closeup, dropdown & toast refs
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isHearthFullscreen, setIsHearthFullscreen] = useState<boolean>(false);
-  const [hearthAudioEnabled, setHearthAudioEnabled] = useState<boolean>(true);
+  const [hearthAudioEnabled, setHearthAudioEnabled] = useState<boolean>(settings.ambientSound);
+  const hearthMutedByUserRef = useRef<boolean>(false);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const envDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -210,18 +209,29 @@ export default function App() {
       ? settings.catCafeTheme
       : settings.waterTheme;
 
-  const isHearthSoundActive =
-    activeEnvironment === 'pakjeshuis' && isHearthFullscreen && hearthAudioEnabled;
+  const shouldPlayAmbient =
+    activeEnvironment === 'pakjeshuis' && isHearthFullscreen
+      ? hearthAudioEnabled
+      : settings.ambientSound;
 
   // Ambient soundscape lifecycle adapted to every environment and its selected theme
   useEffect(() => {
-    if (settings.ambientSound || isHearthSoundActive) {
-      const vol = isHearthSoundActive ? Math.max(0.55, settings.ambientVolume) : settings.ambientVolume;
+    if (shouldPlayAmbient) {
+      const vol =
+        activeEnvironment === 'pakjeshuis' && isHearthFullscreen
+          ? Math.max(0.55, settings.ambientVolume)
+          : settings.ambientVolume;
       audioEngine.startAmbient(vol, activeEnvironment, activeTheme);
     } else {
       audioEngine.stopAmbient();
     }
-  }, [settings.ambientSound, settings.ambientVolume, activeEnvironment, activeTheme, isHearthSoundActive]);
+  }, [
+    shouldPlayAmbient,
+    settings.ambientVolume,
+    activeEnvironment,
+    activeTheme,
+    isHearthFullscreen,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -648,6 +658,14 @@ export default function App() {
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+    if ('ambientSound' in patch) {
+      const enabled = Boolean(patch.ambientSound);
+      setHearthAudioEnabled(enabled);
+      hearthMutedByUserRef.current = !enabled;
+      if (!enabled) {
+        audioEngine.stopAmbient();
+      }
+    }
   };
 
   const handleAddCustomCreature = (creature: CustomCreature) => {
@@ -879,7 +897,6 @@ export default function App() {
                   noiseStatus={noiseStatus}
                   giftsCount={giftsCount}
                   isSessionComplete={isSessionComplete}
-                  approachSignal={santaApproachSignal}
                   peekSignal={santaPeekSignal}
                   isHearthFullscreen={isHearthFullscreen}
                   theme={settings.santaTheme}
@@ -891,8 +908,13 @@ export default function App() {
                   onSantaAction={(msg) => showNotice(msg)}
                   onOpenHearthFullscreen={() => {
                     setIsHearthFullscreen(true);
-                    setHearthAudioEnabled(true);
-                    audioEngine.playHearthCrackleBurst();
+                    if (!hearthMutedByUserRef.current) {
+                      setHearthAudioEnabled(true);
+                      audioEngine.playHearthCrackleBurst();
+                    } else {
+                      setHearthAudioEnabled(false);
+                      audioEngine.stopAmbient();
+                    }
                   }}
                 />
               )}
@@ -1028,7 +1050,7 @@ export default function App() {
               {!isFullscreen && !isHearthFullscreen && (
                 <div className="pointer-events-none absolute bottom-3 left-4 text-xs font-medium text-white/90 drop-shadow-xs">
                   {activeEnvironment === 'pakjeshuis'
-                    ? 'Als het stil is komen er versieringen bij · klik op het haardvuur voor een knisperend haardscherm'
+                    ? 'Klik op de kerstman of op het haardvuur · als het stil is komen er versieringen bij'
                     : activeEnvironment === 'betoverd-bos'
                     ? 'Tik op de open plek om eikels en besjes te strooien voor de bosdieren'
                     : activeEnvironment === 'kattencafe'
@@ -1045,7 +1067,13 @@ export default function App() {
                     onClick={() => {
                       const next = !hearthAudioEnabled;
                       setHearthAudioEnabled(next);
-                      if (next) audioEngine.playHearthCrackleBurst();
+                      hearthMutedByUserRef.current = !next;
+                      handleUpdateSettings({ ambientSound: next });
+                      if (next) {
+                        audioEngine.playHearthCrackleBurst();
+                      } else {
+                        audioEngine.stopAmbient();
+                      }
                     }}
                     className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                       hearthAudioEnabled
@@ -1099,15 +1127,6 @@ export default function App() {
 
                   {activeEnvironment === 'pakjeshuis' && (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => setSantaApproachSignal((s) => s + 1)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Footprints className="w-4 h-4 text-red-300" />
-                        Naar scherm
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => setSantaPeekSignal((s) => s + 1)}
@@ -1330,7 +1349,6 @@ export default function App() {
                 setStudioTemplateId(null);
                 setActiveTab('eigen-vis');
               }}
-              onSantaApproach={() => setSantaApproachSignal((s) => s + 1)}
               onSantaPeek={() => setSantaPeekSignal((s) => s + 1)}
               onAddGift={handleAddGift}
               onFeedForest={handleFeedForest}

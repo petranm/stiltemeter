@@ -4,7 +4,6 @@ import {
   Cat,
   CheckCircle2,
   Eye,
-  Footprints,
   Leaf,
   Mic,
   MicOff,
@@ -64,7 +63,6 @@ interface ControlDeckProps {
   onSpawnCreature: () => void;
   onResetEnvironment: () => void;
   onOpenCustomStudio: () => void;
-  onSantaApproach: () => void;
   onSantaPeek: () => void;
   onAddGift: () => void;
   onFeedForest: () => void;
@@ -117,7 +115,6 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
   onSpawnCreature,
   onResetEnvironment,
   onOpenCustomStudio,
-  onSantaApproach,
   onSantaPeek,
   onAddGift,
   onFeedForest,
@@ -582,17 +579,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           {/* Environment-specific action buttons (2 compact rows for single-window fit) */}
           {isSanta ? (
             <div className="space-y-1.5">
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  type="button"
-                  onClick={onSantaApproach}
-                  title="Kerstman loopt naar het scherm"
-                  className="min-h-[36px] px-2 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600"
-                >
-                  <Footprints className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                  Scherm
-                </button>
-
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={onSantaPeek}

@@ -513,6 +513,16 @@ class AquariumAudioEngine {
     this.ambientTimers.forEach((id) => window.clearTimeout(id));
     this.ambientTimers = [];
 
+    if (this.ambientGain && this.audioCtx) {
+      try {
+        const now = this.audioCtx.currentTime;
+        this.ambientGain.gain.cancelScheduledValues(now);
+        this.ambientGain.gain.setValueAtTime(0, now);
+      } catch {
+        // Ignore
+      }
+    }
+
     this.activeSources.forEach((src) => {
       try {
         src.stop();
@@ -559,7 +569,15 @@ class AquariumAudioEngine {
   }
 
   private playFireCrackle(): void {
-    if (!this.audioCtx || !this.ambientGain || this.audioCtx.state !== 'running') return;
+    if (
+      !this.isAmbientRunning ||
+      this.currentEnv !== 'pakjeshuis' ||
+      !this.audioCtx ||
+      !this.ambientGain ||
+      this.audioCtx.state !== 'running'
+    ) {
+      return;
+    }
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -595,7 +613,15 @@ class AquariumAudioEngine {
   }
 
   private playWarmWoodPop(): void {
-    if (!this.audioCtx || !this.ambientGain || this.audioCtx.state !== 'running') return;
+    if (
+      !this.isAmbientRunning ||
+      this.currentEnv !== 'pakjeshuis' ||
+      !this.audioCtx ||
+      !this.ambientGain ||
+      this.audioCtx.state !== 'running'
+    ) {
+      return;
+    }
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -982,6 +1008,8 @@ class AquariumAudioEngine {
       src.connect(bp);
       bp.connect(g);
       g.connect(ctx.destination);
+      this.activeSources.push(src);
+      this.activeNodes.push(src, bp, g);
       src.start(start);
     }
   }

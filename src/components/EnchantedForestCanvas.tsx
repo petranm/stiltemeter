@@ -377,16 +377,16 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       // 1b. Forest Theme Backdrop Mood Wash (Herfstgoud / Maanlicht)
       if (activeTheme === 'herfstgoud') {
         const autumnGrad = ctx.createLinearGradient(0, 0, 0, h);
-        autumnGrad.addColorStop(0, 'rgba(217, 119, 6, 0.24)');
-        autumnGrad.addColorStop(0.6, 'rgba(194, 65, 12, 0.16)');
-        autumnGrad.addColorStop(1, 'rgba(146, 64, 14, 0.18)');
+        autumnGrad.addColorStop(0, 'rgba(234, 88, 12, 0.30)');
+        autumnGrad.addColorStop(0.5, 'rgba(217, 119, 6, 0.24)');
+        autumnGrad.addColorStop(1, 'rgba(146, 64, 14, 0.22)');
         ctx.fillStyle = autumnGrad;
         ctx.fillRect(0, 0, w, h);
       } else if (activeTheme === 'maanlicht') {
         const nightGrad = ctx.createLinearGradient(0, 0, 0, h);
-        nightGrad.addColorStop(0, 'rgba(15, 23, 66, 0.48)');
-        nightGrad.addColorStop(0.55, 'rgba(23, 37, 84, 0.40)');
-        nightGrad.addColorStop(1, 'rgba(15, 23, 42, 0.46)');
+        nightGrad.addColorStop(0, 'rgba(12, 20, 62, 0.56)');
+        nightGrad.addColorStop(0.55, 'rgba(23, 37, 84, 0.48)');
+        nightGrad.addColorStop(1, 'rgba(10, 18, 42, 0.52)');
         ctx.fillStyle = nightGrad;
         ctx.fillRect(0, 0, w, h);
       }
@@ -706,10 +706,10 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
       // 5c. Theme-aware forest clearing glaze uniting all painted animals seamlessly with the canopy lighting
       if (stormBlend < 0.7) {
         if (activeTheme === 'herfstgoud') {
-          ctx.fillStyle = `rgba(251, 146, 60, ${0.11 * (1 - stormBlend * 0.7)})`;
+          ctx.fillStyle = `rgba(234, 88, 12, ${0.15 * (1 - stormBlend * 0.7)})`;
           ctx.fillRect(0, 0, w, h);
         } else if (activeTheme === 'maanlicht') {
-          ctx.fillStyle = `rgba(30, 58, 138, ${0.18 * (1 - stormBlend * 0.6)})`;
+          ctx.fillStyle = `rgba(23, 42, 108, ${0.24 * (1 - stormBlend * 0.6)})`;
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = `rgba(254, 243, 199, ${0.045 * (1 - stormBlend)})`;

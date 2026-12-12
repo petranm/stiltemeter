@@ -3,6 +3,7 @@ import { CustomCreature, ENVIRONMENT_LIMITS, NoiseStatus, SantaTheme } from '../
 import {
   getStageRect,
   loadCartoonSprite,
+  loadSpriteSheetCell,
   ProcessedSprite,
   StageRect,
 } from '../utils/spriteLoader';
@@ -13,9 +14,13 @@ import santaWalkUrl from '../assets/images/sprite_santa_walk_1796994313220.jpg';
 import santaDecorateUrl from '../assets/images/sprite_santa_decorate_1796998860479.jpg';
 import santaBumpUrl from '../assets/images/sprite_santa_bump_1796994313449.jpg';
 import santaPeekUrl from '../assets/images/sprite_santa_peek_1796994314630.jpg';
-import rudolphPeekUrl from '../assets/images/sprite_rudolph_peek_1797071210791.jpg';
 import elfPeekUrl from '../assets/images/sprite_elf_peek_1797071210759.jpg';
 import elfWalkUrl from '../assets/images/sprite_elf_walk_1797071213016.jpg';
+import rudolphWalkUrl from '../assets/images/sprite_rudolph_walk_1797073923200.jpg';
+import santaSleighUrl from '../assets/images/sprite_santa_sleigh_1797073924056.jpg';
+import santaPropsSheetUrl from '../assets/images/sprite_santa_props_sheet_1797073924430.jpg';
+import santaGiftsSheetUrl from '../assets/images/sprite_santa_gifts_sheet_1797073925678.jpg';
+import santaTableSheetUrl from '../assets/images/sprite_santa_table_sheet_1797073926533.jpg';
 
 export interface SantaMilestone {
   step: number;
@@ -158,7 +163,6 @@ interface SantaWorkshopCanvasProps {
   noiseStatus: NoiseStatus;
   giftsCount: number;
   isSessionComplete: boolean;
-  approachSignal: number;
   peekSignal: number;
   isHearthFullscreen?: boolean;
   theme?: SantaTheme;
@@ -183,10 +187,11 @@ type SantaState =
   | 'nose_bump'
   | 'backing_up'
   | 'walking_off_for_peek'
+  | 'off_screen_away'
   | 'peeking_corner';
 
 type PeekSide = 'left' | 'right' | 'bottom-left' | 'bottom-right';
-type PeekWho = 'santa' | 'rudolph' | 'elf';
+type PeekWho = 'santa' | 'elf';
 
 interface SnowParticle {
   x: number;
@@ -237,9 +242,22 @@ interface SantaSprites {
   decorate: ProcessedSprite | null;
   bump: ProcessedSprite | null;
   peek: ProcessedSprite | null;
-  rudolphPeek: ProcessedSprite | null;
   elfPeek: ProcessedSprite | null;
   elfWalk: ProcessedSprite | null;
+  rudolphWalk: ProcessedSprite | null;
+  santaSleigh: ProcessedSprite | null;
+  stable: ProcessedSprite | null;
+  rockingHorse: ProcessedSprite | null;
+  nutcrackerGlobe: ProcessedSprite | null;
+  kittenCushion: ProcessedSprite | null;
+  giftRed: ProcessedSprite | null;
+  giftGreen: ProcessedSprite | null;
+  giftBlue: ProcessedSprite | null;
+  giftStriped: ProcessedSprite | null;
+  lantern: ProcessedSprite | null;
+  cocoa: ProcessedSprite | null;
+  piek: ProcessedSprite | null;
+  rug: ProcessedSprite | null;
 }
 
 type GiftStyle = 'red' | 'green' | 'blue' | 'gold' | 'striped';
@@ -250,7 +268,6 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
   noiseStatus,
   giftsCount,
   isSessionComplete,
-  approachSignal,
   peekSignal,
   isHearthFullscreen = false,
   theme = 'haardvuur',
@@ -262,6 +279,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const lightCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgBareImgRef = useRef<HTMLImageElement | null>(null);
   const bgHearthImgRef = useRef<HTMLImageElement | null>(null);
   const customImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -270,14 +288,30 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     decorate: null,
     bump: null,
     peek: null,
-    rudolphPeek: null,
     elfPeek: null,
     elfWalk: null,
+    rudolphWalk: null,
+    santaSleigh: null,
+    stable: null,
+    rockingHorse: null,
+    nutcrackerGlobe: null,
+    kittenCushion: null,
+    giftRed: null,
+    giftGreen: null,
+    giftBlue: null,
+    giftStriped: null,
+    lantern: null,
+    cocoa: null,
+    piek: null,
+    rug: null,
   });
   const sizeRef = useRef<{ w: number; h: number }>({ w: 1200, h: 620 });
   const stageRectRef = useRef<StageRect>({ dx: 0, dy: 0, drawW: 1200, drawH: 620 });
+  const santaHitboxRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
   const [hoveredFireplace, setHoveredFireplace] = useState(false);
   const hoveredFireplaceRef = useRef(false);
+  const [hoveredSanta, setHoveredSanta] = useState(false);
+  const hoveredSantaRef = useRef(false);
 
   const propsRef = useRef({
     noiseStatus,
@@ -315,8 +349,10 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     carryingGiftStyle: null as GiftStyle | null,
     tripStep: 0,
     decorateSparkleDone: false,
-    nextSpecialCooldown: 8.5,
-    lastSpecialWasApproach: false,
+    nextSpecialCooldown: 15.5,
+    offScreenDuration: 12,
+    willPeekDuringAway: true,
+    didPeekThisAway: false,
     peekSide: 'left' as PeekSide,
     peekWho: 'santa' as PeekWho,
     peekProgress: 0,
@@ -325,19 +361,30 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     glassRippleAlpha: 0,
   });
 
-  // Independent surprise corner peek for Rudolph & Christmas Elf!
+  // Independent surprise corner peek for Christmas Elf ONLY (Rudolph now strolls outside the window!)
   const visitorPeekRef = useRef({
     active: false,
-    who: 'rudolph' as 'rudolph' | 'elf',
+    who: 'elf' as const,
     side: 'left' as PeekSide,
     timer: 0,
-    duration: 3.9,
+    duration: 4.2,
     progress: 0,
-    cooldown: 3.4,
-    nextIsRudolph: true,
+    cooldown: 9.5,
   });
 
-  // 2 lively Hanna-Barbera elves bustling around the workshop floor
+  // Outside-the-window animations: Rudolph walking past the snowy yard & sleigh flying (ONLY when Santa is off-screen!)
+  const windowAnimRef = useRef({
+    rudolphActive: false,
+    rudolphProgress: 0,
+    rudolphDir: 1 as 1 | -1,
+    rudolphCooldown: 6.5,
+    sleighActive: false,
+    sleighProgress: 0,
+    sleighDir: 1 as 1 | -1,
+    sleighCooldown: 3.0,
+  });
+
+  // 2 calm Hanna-Barbera elves moving unhurriedly around the workshop floor
   const elvesRef = useRef<ElfAgent[]>([
     {
       id: 0,
@@ -346,9 +393,9 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       targetU: 0.27,
       facing: 1,
       walkPhase: 0,
-      pauseTimer: 0,
-      speed: 0.21,
-      waypoints: [0.27, 0.52, -0.09, 0.44, 0.29],
+      pauseTimer: 1.0,
+      speed: 0.095,
+      waypoints: [0.27, 0.52, -0.10, 0.44, 0.29],
       waypointIndex: 0,
     },
     {
@@ -358,9 +405,9 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       targetU: 0.60,
       facing: -1,
       walkPhase: 1.8,
-      pauseTimer: 2.2,
-      speed: 0.24,
-      waypoints: [0.60, 0.37, 0.72, 1.11, 0.55],
+      pauseTimer: 3.4,
+      speed: 0.105,
+      waypoints: [0.60, 0.37, 0.72, 1.12, 0.55],
       waypointIndex: 0,
     },
   ]);
@@ -390,7 +437,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     });
   }, [customCreatures]);
 
-  // Preload backgrounds + all Hanna-Barbera cel sprites (Santa, Rudolph, Elves)
+  // Preload backgrounds + all Hanna-Barbera cel sprites & sheets
   useEffect(() => {
     const bareImg = new Image();
     bareImg.src = santaBgBareUrl;
@@ -406,22 +453,71 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       loadCartoonSprite(santaDecorateUrl),
       loadCartoonSprite(santaBumpUrl),
       loadCartoonSprite(santaPeekUrl),
-      loadCartoonSprite(rudolphPeekUrl),
       // Trim right cream wall strip from elfPeek cleanly along the ink edge
       loadCartoonSprite(elfPeekUrl, { region: { x: 0.04, y: 0.07, w: 0.672, h: 0.87 } }),
       loadCartoonSprite(elfWalkUrl),
-    ]).then(([walk, decorate, bump, peek, rudolphPeek, elfPeek, elfWalk]) => {
-      if (cancelled) return;
-      spritesRef.current = {
+      loadCartoonSprite(rudolphWalkUrl),
+      loadCartoonSprite(santaSleighUrl),
+      loadSpriteSheetCell(santaPropsSheetUrl, 0, 0, 2, 2, false),
+      loadSpriteSheetCell(santaPropsSheetUrl, 1, 0, 2, 2, true),
+      loadSpriteSheetCell(santaPropsSheetUrl, 0, 1, 2, 2, true),
+      loadSpriteSheetCell(santaPropsSheetUrl, 1, 1, 2, 2, false),
+      loadSpriteSheetCell(santaGiftsSheetUrl, 0, 0, 2, 2, false),
+      loadSpriteSheetCell(santaGiftsSheetUrl, 1, 0, 2, 2, false),
+      loadSpriteSheetCell(santaGiftsSheetUrl, 0, 1, 2, 2, false),
+      loadSpriteSheetCell(santaGiftsSheetUrl, 1, 1, 2, 2, false),
+      loadSpriteSheetCell(santaTableSheetUrl, 0, 0, 2, 2, true),
+      loadSpriteSheetCell(santaTableSheetUrl, 1, 0, 2, 2, false),
+      loadSpriteSheetCell(santaTableSheetUrl, 0, 1, 2, 2, false),
+      loadSpriteSheetCell(santaTableSheetUrl, 1, 1, 2, 2, false),
+    ]).then(
+      ([
         walk,
         decorate,
         bump,
         peek,
-        rudolphPeek,
         elfPeek,
         elfWalk,
-      };
-    });
+        rudolphWalk,
+        santaSleigh,
+        stable,
+        rockingHorse,
+        nutcrackerGlobe,
+        kittenCushion,
+        giftRed,
+        giftGreen,
+        giftBlue,
+        giftStriped,
+        lantern,
+        cocoa,
+        piek,
+        rug,
+      ]) => {
+        if (cancelled) return;
+        spritesRef.current = {
+          walk,
+          decorate,
+          bump,
+          peek,
+          elfPeek,
+          elfWalk,
+          rudolphWalk,
+          santaSleigh,
+          stable,
+          rockingHorse,
+          nutcrackerGlobe,
+          kittenCushion,
+          giftRed,
+          giftGreen,
+          giftBlue,
+          giftStriped,
+          lantern,
+          cocoa,
+          piek,
+          rug,
+        };
+      }
+    );
 
     return () => {
       cancelled = true;
@@ -463,7 +559,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       s.state === 'approaching_screen' ||
       s.state === 'nose_bump' ||
       s.state === 'backing_up' ||
-      s.state === 'peeking_corner';
+      s.state === 'peeking_corner' ||
+      s.state === 'off_screen_away';
     if (!isBusyWithGag) {
       s.carryingGiftStyle = null;
       s.decorateSparkleDone = false;
@@ -478,30 +575,14 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     }
   }, [giftsCount]);
 
-  // Trigger walk-to-screen + nose bump via button
-  const lastApproachSignalRef = useRef(approachSignal);
-  useEffect(() => {
-    if (approachSignal === lastApproachSignalRef.current) return;
-    lastApproachSignalRef.current = approachSignal;
-
-    const s = santaRef.current;
-    s.state = 'approaching_screen';
-    s.stateTimer = 0;
-    s.carryingGiftStyle = null;
-    s.bumpTriggeredSound = false;
-    s.peekProgress = 0;
-    if (s.u < 0.16 || s.u > 0.84) s.u = 0.5;
-    s.scale = Math.max(1, s.scale);
-  }, [approachSignal]);
-
-  // Trigger corner peek via button (cycles Santa -> Rudolph -> Elf!)
+  // Trigger corner peek via button (alternates Santa & Christmas Elf; Rudolph walks outside the window!)
   const lastPeekSignalRef = useRef(peekSignal);
   const peekCycleRef = useRef<number>(0);
   useEffect(() => {
     if (peekSignal === lastPeekSignalRef.current) return;
     lastPeekSignalRef.current = peekSignal;
 
-    const order: PeekWho[] = ['rudolph', 'elf', 'santa'];
+    const order: PeekWho[] = ['elf', 'santa'];
     const who = order[peekCycleRef.current % order.length];
     peekCycleRef.current += 1;
 
@@ -520,16 +601,12 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     } else {
       const vp = visitorPeekRef.current;
       vp.active = true;
-      vp.who = who;
+      vp.who = 'elf';
       vp.side = side;
       vp.timer = 0;
-      vp.duration = 4.0;
+      vp.duration = 4.2;
       vp.progress = 0;
-      propsRef.current.onSantaAction?.(
-        who === 'rudolph'
-          ? 'Kijk! Rudolph gluurt om het hoekje met zijn rode neus!'
-          : 'Kijk! Een vrolijke kerstelf gluurt om het hoekje!'
-      );
+      propsRef.current.onSantaAction?.('Kijk! Een vrolijke kerstelf gluurt om het hoekje!');
     }
   }, [peekSignal]);
 
@@ -684,19 +761,25 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       // Subtle background theme mood wash (Winternacht / Kaarslicht)
       if (activeTheme === 'winternacht') {
         const nightGrad = ctx.createLinearGradient(0, 0, 0, h);
-        nightGrad.addColorStop(0, 'rgba(15, 29, 68, 0.34)');
-        nightGrad.addColorStop(1, 'rgba(12, 22, 52, 0.22)');
+        nightGrad.addColorStop(0, 'rgba(10, 22, 58, 0.44)');
+        nightGrad.addColorStop(1, 'rgba(8, 16, 44, 0.32)');
         ctx.fillStyle = nightGrad;
         ctx.fillRect(0, 0, w, h);
       } else if (activeTheme === 'kaarslicht') {
         const candleBg = ctx.createLinearGradient(0, 0, 0, h);
-        candleBg.addColorStop(0, 'rgba(120, 48, 12, 0.20)');
-        candleBg.addColorStop(1, 'rgba(168, 72, 14, 0.14)');
+        candleBg.addColorStop(0, 'rgba(28, 12, 4, 0.34)');
+        candleBg.addColorStop(1, 'rgba(38, 16, 5, 0.26)');
         ctx.fillStyle = candleBg;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 2. Live Falling Snow + Dancing Crackling Hanna-Barbera Flames & Sparks at Fireplace
+      const santa = santaRef.current;
+      const isSantaOffScreen =
+        santa.state === 'off_screen_away' ||
+        (santa.state === 'peeking_corner' && santa.u < -0.05) ||
+        (santa.state === 'peeking_corner' && santa.u > 1.05);
+
+      // 2. Live Falling Snow + Outside Window Rudolph & Sleigh + Hearth Flames & Sparks
       drawWorkshopAtmosphereAndFire(
         ctx,
         w,
@@ -711,16 +794,21 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         stormBlend,
         done,
         activeTheme,
-        hoveredFireplaceRef.current
+        hoveredFireplaceRef.current,
+        sprites.rudolphWalk,
+        sprites.santaSleigh,
+        windowAnimRef.current,
+        status === 'stil',
+        isSantaOffScreen
       );
 
       // 3. Woven Cozy Floor Rug (Step 1)
       if (step1Anim > 0.01) {
-        drawWovenHolidayRug(ctx, rect, step1Anim);
+        drawWovenHolidayRug(ctx, rect, step1Anim, sprites.rug);
       }
 
       // 4. Workbench Additions
-      drawWorkbenchCozyProps(ctx, rect, stepAnims, t * motionScale, stormBlend, done);
+      drawWorkbenchCozyProps(ctx, rect, stepAnims, t * motionScale, stormBlend, done, sprites);
 
       // 5. Progressive Christmas Tree Ornaments, Lights Turning On 1-by-1, Garlands & Piek!
       drawProgressiveChristmasTree(
@@ -730,7 +818,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         t * motionScale,
         stormBlend,
         warnBlend,
-        done
+        done,
+        sprites.piek
       );
 
       // 6. Custom Student Tree Ornaments
@@ -743,18 +832,27 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
           customImgsRef.current,
           showNames,
           t * motionScale,
-          stormBlend
+          stormBlend,
+          activeTheme
         );
       }
 
       // 7. Progressive 6-Stage Kerststalletje
-      drawProgressiveNativityStable(ctx, rect, stepAnims, t * motionScale, stormBlend, done);
+      drawProgressiveNativityStable(
+        ctx,
+        rect,
+        stepAnims,
+        t * motionScale,
+        stormBlend,
+        done,
+        sprites.stable
+      );
 
       // 8. Growing Gift Mountain
-      drawProgressiveGiftMountain(ctx, rect, stepAnims, t * motionScale, done);
+      drawProgressiveGiftMountain(ctx, rect, stepAnims, t * motionScale, done, sprites);
 
       // 9. Cozy Floor Extras
-      drawWorkshopFloorExtras(ctx, rect, stepAnims, t * motionScale, stormBlend, done);
+      drawWorkshopFloorExtras(ctx, rect, stepAnims, t * motionScale, stormBlend, done, sprites);
 
       // 10. Custom Student Floor Drawings
       const floorStudentItems = studentItems.filter((item) => item.placement !== 'tree');
@@ -767,7 +865,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
           showNames,
           t * motionScale,
           stormBlend,
-          done
+          done,
+          activeTheme
         );
       }
 
@@ -786,8 +885,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         status
       );
 
-      // 12. Update Livelier Hanna-Barbera Santa Claus State Machine
-      const santa = santaRef.current;
+      // 12. Update Calm Hanna-Barbera Santa Claus State Machine
+      santaHitboxRef.current = null;
 
       if (isQuiet) {
         santa.stateTimer += dt * motionScale;
@@ -798,21 +897,21 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.targetU = 0.535;
             const du = santa.targetU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.22 * dt * motionScale;
+            const speed = 0.102 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.01) {
               santa.u = santa.targetU;
               santa.state = 'picking_gift';
               santa.stateTimer = 0;
             } else {
               santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 10.2 * motionScale;
+              santa.walkPhase += dt * 5.8 * motionScale;
             }
             santa.scale += (1 - santa.scale) * Math.min(1, dt * 5);
             break;
           }
 
           case 'picking_gift': {
-            if (santa.stateTimer > 0.45) {
+            if (santa.stateTimer > 1.25) {
               const step = santa.tripStep % 4;
               santa.tripStep += 1;
               if (step === 0) {
@@ -839,7 +938,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.targetU = 0.338;
             const du = santa.targetU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.22 * dt * motionScale;
+            const speed = 0.102 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.012) {
               santa.u = santa.targetU;
               santa.facing = -1;
@@ -848,7 +947,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
               santa.decorateSparkleDone = false;
             } else {
               santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 10.2 * motionScale;
+              santa.walkPhase += dt * 5.8 * motionScale;
             }
             santa.scale += (1 - santa.scale) * Math.min(1, dt * 5);
             break;
@@ -856,13 +955,13 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
 
           case 'decorating_tree': {
             santa.facing = -1;
-            if (!santa.decorateSparkleDone && santa.stateTimer > 0.72) {
+            if (!santa.decorateSparkleDone && santa.stateTimer > 1.1) {
               santa.decorateSparkleDone = true;
               const sx = rect.dx + rect.drawW * 0.24;
               const sy = rect.dy + rect.drawH * 0.46;
               spawnSparkles(sparklesRef.current, sx, sy, 10);
             }
-            if (santa.stateTimer > 1.55) {
+            if (santa.stateTimer > 2.6) {
               triggerNextSantaRoute(santa);
             }
             break;
@@ -872,7 +971,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.targetU = 0.745;
             const du = santa.targetU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.22 * dt * motionScale;
+            const speed = 0.10 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.012) {
               santa.u = santa.targetU;
               santa.facing = 1;
@@ -880,7 +979,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
               santa.stateTimer = 0;
             } else {
               santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 10.2 * motionScale;
+              santa.walkPhase += dt * 5.8 * motionScale;
             }
             santa.scale += (1 - santa.scale) * Math.min(1, dt * 5);
             break;
@@ -888,7 +987,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
 
           case 'warming_hands': {
             santa.facing = 1;
-            if (santa.stateTimer > 1.15) {
+            if (santa.stateTimer > 2.3) {
               triggerNextSantaRoute(santa);
             }
             break;
@@ -898,7 +997,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.targetU = 0.585;
             const du = santa.targetU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.21 * dt * motionScale;
+            const speed = 0.098 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.012) {
               santa.u = santa.targetU;
               santa.facing = 1;
@@ -906,7 +1005,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
               santa.stateTimer = 0;
             } else {
               santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 10.0 * motionScale;
+              santa.walkPhase += dt * 5.6 * motionScale;
             }
             santa.scale += (1 - santa.scale) * Math.min(1, dt * 5);
             break;
@@ -914,7 +1013,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
 
           case 'admiring_stable': {
             santa.facing = 1;
-            if (santa.stateTimer > 0.95) {
+            if (santa.stateTimer > 2.0) {
               triggerNextSantaRoute(santa);
             }
             break;
@@ -924,7 +1023,7 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.targetU = 0.318;
             const du = santa.targetU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.20 * dt * motionScale;
+            const speed = 0.095 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.01) {
               santa.u = santa.targetU;
               spawnSparkles(sparklesRef.current, rect.dx + rect.drawW * 0.23, floorY - 22, 10);
@@ -932,15 +1031,15 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
               triggerNextSantaRoute(santa);
             } else {
               santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 9.8 * motionScale;
+              santa.walkPhase += dt * 5.6 * motionScale;
             }
             break;
           }
 
           case 'approaching_screen': {
-            santa.u += (0.5 - santa.u) * Math.min(1, dt * 2.8);
-            santa.walkPhase += dt * 9.2 * motionScale;
-            const progress = Math.min(1, santa.stateTimer / 2.6);
+            santa.u += (0.5 - santa.u) * Math.min(1, dt * 2.2);
+            santa.walkPhase += dt * 7.2 * motionScale;
+            const progress = Math.min(1, santa.stateTimer / 2.2);
             const eased = progress * progress * (3 - 2 * progress);
             santa.scale = 1 + eased * 1.2;
 
@@ -973,8 +1072,8 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
           }
 
           case 'backing_up': {
-            santa.walkPhase += dt * 7.5 * motionScale;
-            const progress = Math.min(1, santa.stateTimer / 1.9);
+            santa.walkPhase += dt * 6.0 * motionScale;
+            const progress = Math.min(1, santa.stateTimer / 2.0);
             const eased = 1 - Math.pow(1 - progress, 2);
             santa.scale = 2.2 - eased * 1.2;
             if (progress >= 1) {
@@ -990,35 +1089,65 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             const offU = goLeft ? -0.14 : 1.14;
             const du = offU - santa.u;
             santa.facing = du >= 0 ? 1 : -1;
-            const speed = 0.28 * dt * motionScale;
+            const speed = 0.115 * dt * motionScale;
             if (Math.abs(du) <= speed + 0.02) {
               santa.u = offU;
+              santa.state = 'off_screen_away';
+              santa.stateTimer = 0;
+              santa.offScreenDuration = 10 + Math.random() * 5;
+              santa.willPeekDuringAway = Math.random() < 0.72;
+              santa.didPeekThisAway = false;
+            } else {
+              santa.u += Math.sign(du) * speed;
+              santa.walkPhase += dt * 6.0 * motionScale;
+            }
+            break;
+          }
+
+          case 'off_screen_away': {
+            if (
+              santa.willPeekDuringAway &&
+              !santa.didPeekThisAway &&
+              santa.stateTimer > santa.offScreenDuration * 0.42 &&
+              !visitorPeekRef.current.active
+            ) {
+              santa.didPeekThisAway = true;
               santa.state = 'peeking_corner';
               santa.stateTimer = 0;
               santa.peekProgress = 0;
               notifyAction?.('Kijk! De kerstman gluurt om het hoekje...');
-            } else {
-              santa.u += Math.sign(du) * speed;
-              santa.walkPhase += dt * 10.5 * motionScale;
+            } else if (
+              santa.stateTimer >= santa.offScreenDuration &&
+              !windowAnimRef.current.sleighActive
+            ) {
+              const fromLeft = santa.peekSide === 'left' || santa.peekSide === 'bottom-left';
+              santa.u = fromLeft ? -0.10 : 1.10;
+              santa.state = 'walking_to_tree';
+              santa.stateTimer = 0;
             }
             break;
           }
 
           case 'peeking_corner': {
-            if (santa.stateTimer < 0.65) {
-              const p = santa.stateTimer / 0.65;
+            if (santa.stateTimer < 0.75) {
+              const p = santa.stateTimer / 0.75;
               santa.peekProgress = 1 - Math.pow(1 - p, 3);
-            } else if (santa.stateTimer < 3.6) {
+            } else if (santa.stateTimer < 3.4) {
               santa.peekProgress = 1;
-            } else if (santa.stateTimer < 4.3) {
-              const p = (santa.stateTimer - 3.6) / 0.7;
+            } else if (santa.stateTimer < 4.15) {
+              const p = (santa.stateTimer - 3.4) / 0.75;
               santa.peekProgress = 1 - p * p;
             } else {
               santa.peekProgress = 0;
-              const fromLeft = santa.peekSide === 'left' || santa.peekSide === 'bottom-left';
-              santa.u = fromLeft ? -0.08 : 1.08;
-              santa.state = 'walking_to_tree';
-              santa.stateTimer = 0;
+              if (santa.didPeekThisAway && windowAnimRef.current.sleighActive) {
+                santa.state = 'off_screen_away';
+                santa.stateTimer = santa.offScreenDuration - 1;
+              } else {
+                const fromLeft = santa.peekSide === 'left' || santa.peekSide === 'bottom-left';
+                santa.u = fromLeft ? -0.10 : 1.10;
+                santa.state = 'walking_to_tree';
+                santa.stateTimer = 0;
+              }
             }
             break;
           }
@@ -1033,7 +1162,9 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
 
       // 13. Render Classic Hanna-Barbera Cel-Painted Santa Claus
       const santaBaseH = rect.drawH * 0.43;
-      if (santa.state === 'peeking_corner') {
+      if (santa.state === 'off_screen_away') {
+        // Santa is currently away from the workshop (ready for reindeer sleigh fly-by outside!)
+      } else if (santa.state === 'peeking_corner') {
         if (sprites.peek) {
           drawSantaPeekCelSprite(ctx, sprites.peek, w, h, santa.peekSide, santa.peekProgress, t, status);
         }
@@ -1051,10 +1182,18 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         );
       } else if (santa.state === 'decorating_tree' && sprites.decorate) {
         const treeStandX = rect.dx + rect.drawW * 0.338;
+        const drawH = santaBaseH * 1.05;
+        const drawW = drawH * sprites.decorate.aspect;
+        santaHitboxRef.current = {
+          x: treeStandX - drawW * 0.46,
+          y: floorY - drawH,
+          w: drawW * 0.92,
+          h: drawH,
+        };
         drawSantaDecorateCelSprite(ctx, sprites.decorate, {
           x: treeStandX,
           y: floorY,
-          targetHeight: santaBaseH * 1.05,
+          targetHeight: drawH,
           stateTimer: santa.stateTimer,
           noiseStatus: status,
           t,
@@ -1074,58 +1213,69 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
             santa.state === 'walking_off_for_peek');
         const happyBounce =
           isQuiet && (santa.state === 'warming_hands' || santa.state === 'admiring_stable')
-            ? Math.abs(Math.sin(t * 5.2)) * (rect.drawH * 0.012)
+            ? Math.abs(Math.sin(t * 2.8)) * (rect.drawH * 0.008)
             : 0;
         const stepBounce = isMoving
-          ? Math.abs(Math.sin(santa.walkPhase)) * (rect.drawH * 0.020) * (1 + approachFactor * 0.5)
+          ? Math.abs(Math.sin(santa.walkPhase)) * (rect.drawH * 0.016) * (1 + approachFactor * 0.4)
           : happyBounce;
         const squashY = isMoving
-          ? 1 - Math.cos(santa.walkPhase * 2) * 0.038
-          : 1 + Math.sin(t * 3.2) * 0.016;
+          ? 1 - Math.cos(santa.walkPhase * 2) * 0.032
+          : 1 + Math.sin(t * 2.4) * 0.012;
         const squashX = 1 / squashY;
         const santaScreenY = floorY + approachFactor * (h * 0.30) - stepBounce;
+        const drawH = santaBaseH * santa.scale;
+        const drawW = drawH * sprites.walk.aspect;
+
+        if (santa.u >= -0.02 && santa.u <= 1.02 && santa.state !== 'approaching_screen') {
+          santaHitboxRef.current = {
+            x: santaScreenX - drawW * 0.44,
+            y: santaScreenY - drawH,
+            w: drawW * 0.88,
+            h: drawH,
+          };
+        }
 
         drawSantaWalkCelSprite(ctx, sprites.walk, {
           x: santaScreenX,
           y: santaScreenY,
           floorY: floorY + approachFactor * (h * 0.30),
-          targetHeight: santaBaseH * santa.scale,
+          targetHeight: drawH,
           squashX,
           squashY,
           facing: santa.facing,
           walkPhase: santa.walkPhase,
           isMoving,
           carriedGiftStyle: santa.carryingGiftStyle,
+          carriedGiftSprite: getGiftSprite(sprites, santa.carryingGiftStyle),
           noiseStatus: status,
           t,
         });
       }
 
-      // 14. Surprise Corner Peeks from Rudolph & Kerstelf!
+      // 14. Surprise Corner Peeks from Kerstelf (Rudolph strolls outside the snowy window!)
       const vp = visitorPeekRef.current;
-      if (isQuiet) {
+      if (isQuiet && santa.state !== 'peeking_corner') {
         if (!vp.active) {
           vp.cooldown -= dt * motionScale;
           if (vp.cooldown <= 0) {
             vp.active = true;
-            vp.who = vp.nextIsRudolph ? 'rudolph' : 'elf';
-            vp.nextIsRudolph = !vp.nextIsRudolph;
+            vp.who = 'elf';
             const sides: PeekSide[] = ['left', 'right', 'bottom-left', 'bottom-right'];
             vp.side = sides[Math.floor(Math.random() * sides.length)];
             vp.timer = 0;
-            vp.duration = 3.9;
+            vp.duration = 4.2;
             vp.progress = 0;
-            vp.cooldown = 7.5 + Math.random() * 5.5;
+            vp.cooldown = 12.0 + Math.random() * 7.0;
           }
         } else {
           vp.timer += dt * motionScale;
-          if (vp.timer < 0.6) {
-            const p = vp.timer / 0.6;
+          if (vp.timer < 0.7) {
+            const p = vp.timer / 0.7;
             vp.progress = 1 - Math.pow(1 - p, 3);
-          } else if (vp.timer < vp.duration - 0.65) {
+          } else if (vp.timer < vp.duration - 0.7) {
             vp.progress = 1;
           } else if (vp.timer < vp.duration) {
-            const p = (vp.timer - (vp.duration - 0.65)) / 0.65;
+            const p = (vp.timer - (vp.duration - 0.7)) / 0.7;
             vp.progress = 1 - p * p;
           } else {
             vp.active = false;
@@ -1134,52 +1284,42 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         }
       }
 
-      if (vp.active && vp.progress > 0.01) {
-        if (vp.who === 'rudolph' && sprites.rudolphPeek) {
-          drawRudolphPeekCelSprite(
-            ctx,
-            sprites.rudolphPeek,
-            w,
-            h,
-            vp.side,
-            vp.progress,
-            t,
-            status
-          );
-        } else if (vp.who === 'elf' && sprites.elfPeek) {
-          drawElfPeekCelSprite(ctx, sprites.elfPeek, w, h, vp.side, vp.progress, t, status);
-        }
+      if (vp.active && vp.progress > 0.01 && sprites.elfPeek) {
+        drawElfPeekCelSprite(ctx, sprites.elfPeek, w, h, vp.side, vp.progress, t, status);
       }
 
       // 15. Foreground Cozy Velvet Cushion & Sleeping Workshop Kitten by the Hearth (Step 14)
       const kittenAnim = stepAnims[13] ?? 0;
       if (kittenAnim > 0.01) {
-        drawHearthCushionAndKitten(ctx, rect, kittenAnim, t * motionScale, stormBlend);
+        drawHearthCushionAndKitten(
+          ctx,
+          rect,
+          kittenAnim,
+          t * motionScale,
+          stormBlend,
+          sprites.kittenCushion
+        );
       }
 
-      // 16. Theme-Unified Cozy Atmosphere Wash
-      if (stormBlend < 0.85) {
+      // 16. Theme-Unified Cozy Atmosphere & Genuine Candlelit Pools in Kaarslicht
+      if (activeTheme === 'kaarslicht') {
+        drawKaarslichtCandlesAndLighting(
+          ctx,
+          lightCanvasRef,
+          w,
+          h,
+          rect,
+          t,
+          stormBlend,
+          stepAnims[3] ?? 0
+        );
+      } else if (stormBlend < 0.85) {
         if (activeTheme === 'winternacht') {
           const moonTint = ctx.createLinearGradient(0, 0, w, h);
-          moonTint.addColorStop(0, `rgba(30, 58, 138, ${0.18 * (1 - stormBlend * 0.7)})`);
-          moonTint.addColorStop(0.55, `rgba(191, 219, 254, ${0.07 * (1 - stormBlend * 0.7)})`);
-          moonTint.addColorStop(1, `rgba(15, 23, 42, ${0.18 * (1 - stormBlend * 0.7)})`);
+          moonTint.addColorStop(0, `rgba(15, 29, 78, ${0.26 * (1 - stormBlend * 0.7)})`);
+          moonTint.addColorStop(0.5, `rgba(147, 197, 253, ${0.09 * (1 - stormBlend * 0.7)})`);
+          moonTint.addColorStop(1, `rgba(9, 17, 42, ${0.28 * (1 - stormBlend * 0.7)})`);
           ctx.fillStyle = moonTint;
-          ctx.fillRect(0, 0, w, h);
-        } else if (activeTheme === 'kaarslicht') {
-          const flickerGlow = 0.92 + Math.sin(t * 7.5) * 0.06 + Math.cos(t * 11.3) * 0.04;
-          const candleGrad = ctx.createRadialGradient(
-            rect.dx + rect.drawW * 0.56,
-            rect.dy + rect.drawH * 0.54,
-            rect.drawH * 0.06,
-            rect.dx + rect.drawW * 0.52,
-            rect.dy + rect.drawH * 0.56,
-            rect.drawW * 0.78
-          );
-          candleGrad.addColorStop(0, `rgba(255, 212, 120, ${0.20 * flickerGlow * (1 - stormBlend * 0.7)})`);
-          candleGrad.addColorStop(0.5, `rgba(217, 119, 6, ${0.12 * flickerGlow * (1 - stormBlend * 0.7)})`);
-          candleGrad.addColorStop(1, `rgba(69, 26, 3, ${0.24 * (1 - stormBlend * 0.7)})`);
-          ctx.fillStyle = candleGrad;
           ctx.fillRect(0, 0, w, h);
         } else if (coziness > 0.01) {
           const warmAlpha = (0.04 + coziness * 0.075) * (1 - stormBlend * 0.8);
@@ -1199,9 +1339,11 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         }
       }
 
-      // 17. Fireplace hover invitation tooltip
+      // 17. Hover invitation tooltips (Fireplace close-up or Click on Santa)
       if (hoveredFireplaceRef.current) {
         drawFireplaceHoverHint(ctx, rect);
+      } else if (hoveredSantaRef.current && santaHitboxRef.current) {
+        drawSantaHoverHint(ctx, santaHitboxRef.current);
       }
 
       // 18. Sparkle Particles
@@ -1256,22 +1398,36 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     return u >= 0.78 && u <= 1.0 && v >= 0.36 && v <= 0.94;
   };
 
+  const isPointInSanta = (clientX: number, clientY: number, rectEl: DOMRect): boolean => {
+    const hb = santaHitboxRef.current;
+    if (!hb) return false;
+    const x = clientX - rectEl.left;
+    const y = clientY - rectEl.top;
+    return x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h;
+  };
+
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isHearthFullscreen) {
       if (hoveredFireplaceRef.current) {
         hoveredFireplaceRef.current = false;
         setHoveredFireplace(false);
       }
+      if (hoveredSantaRef.current) {
+        hoveredSantaRef.current = false;
+        setHoveredSanta(false);
+      }
       return;
     }
-    const over = isPointInFireplace(
-      e.clientX,
-      e.clientY,
-      e.currentTarget.getBoundingClientRect()
-    );
-    if (over !== hoveredFireplaceRef.current) {
-      hoveredFireplaceRef.current = over;
-      setHoveredFireplace(over);
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const overFire = isPointInFireplace(e.clientX, e.clientY, bounds);
+    const overSanta = !overFire && isPointInSanta(e.clientX, e.clientY, bounds);
+    if (overFire !== hoveredFireplaceRef.current) {
+      hoveredFireplaceRef.current = overFire;
+      setHoveredFireplace(overFire);
+    }
+    if (overSanta !== hoveredSantaRef.current) {
+      hoveredSantaRef.current = overSanta;
+      setHoveredSanta(overSanta);
     }
   };
 
@@ -1279,6 +1435,10 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
     if (hoveredFireplaceRef.current) {
       hoveredFireplaceRef.current = false;
       setHoveredFireplace(false);
+    }
+    if (hoveredSantaRef.current) {
+      hoveredSantaRef.current = false;
+      setHoveredSanta(false);
     }
   };
 
@@ -1288,6 +1448,25 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
       hoveredFireplaceRef.current = false;
       setHoveredFireplace(false);
       onOpenHearthFullscreen?.();
+      return;
+    }
+    if (!isHearthFullscreen && isPointInSanta(e.clientX, e.clientY, bounds)) {
+      const s = santaRef.current;
+      const canTriggerBump =
+        s.state !== 'approaching_screen' &&
+        s.state !== 'nose_bump' &&
+        s.state !== 'backing_up' &&
+        s.state !== 'off_screen_away' &&
+        s.state !== 'peeking_corner';
+      if (canTriggerBump) {
+        s.state = 'approaching_screen';
+        s.stateTimer = 0;
+        s.carryingGiftStyle = null;
+        s.bumpTriggeredSound = false;
+        s.peekProgress = 0;
+        if (s.u < 0.16 || s.u > 0.84) s.u = 0.5;
+        s.scale = Math.max(1, s.scale);
+      }
       return;
     }
     spawnSparkles(sparklesRef.current, e.clientX - bounds.left, e.clientY - bounds.top, 14);
@@ -1303,40 +1482,43 @@ export const SantaWorkshopCanvas: React.FC<SantaWorkshopCanvasProps> = ({
         aria-label={
           isHearthFullscreen
             ? 'Gezellig knisperend kersthaardje met flakkerend vuur.'
-            : 'Interactief pakjeshuis van de kerstman dat stap voor stap gezelliger wordt. Klik op het haardvuur om het scherm te vullen.'
+            : 'Interactief pakjeshuis van de kerstman dat stap voor stap gezelliger wordt. Klik op de kerstman of op het haardvuur.'
         }
-        className={`block w-full h-full ${hoveredFireplace ? 'cursor-zoom-in' : 'cursor-pointer'}`}
+        className={`block w-full h-full ${
+          hoveredFireplace ? 'cursor-zoom-in' : hoveredSanta ? 'cursor-pointer' : 'cursor-pointer'
+        }`}
       />
     </div>
   );
 };
 
 /* ============================================================================
- * Helpers: Santa Routing, Bustling Elves, Rudolph/Elf Peeks & Crackling Fires
+ * Helpers: Santa Routing, Bustling Elves, Window Rudolph/Sleigh & Fires
  * ============================================================================ */
+
+function getGiftSprite(
+  sprites: SantaSprites,
+  style: GiftStyle | null
+): ProcessedSprite | null {
+  if (!style) return null;
+  if (style === 'red') return sprites.giftRed;
+  if (style === 'green') return sprites.giftGreen;
+  if (style === 'blue' || style === 'gold') return sprites.giftBlue;
+  return sprites.giftStriped;
+}
 
 function triggerNextSantaRoute(santa: {
   state: SantaState;
   stateTimer: number;
   nextSpecialCooldown: number;
-  lastSpecialWasApproach: boolean;
   peekSide: PeekSide;
-  bumpTriggeredSound: boolean;
 }) {
   if (santa.nextSpecialCooldown <= 0) {
-    santa.nextSpecialCooldown = 8.5 + Math.random() * 5;
-    if (!santa.lastSpecialWasApproach) {
-      santa.lastSpecialWasApproach = true;
-      santa.state = 'approaching_screen';
-      santa.stateTimer = 0;
-      santa.bumpTriggeredSound = false;
-    } else {
-      santa.lastSpecialWasApproach = false;
-      const sides: PeekSide[] = ['left', 'right', 'bottom-left', 'bottom-right'];
-      santa.peekSide = sides[Math.floor(Math.random() * sides.length)];
-      santa.state = 'walking_off_for_peek';
-      santa.stateTimer = 0;
-    }
+    santa.nextSpecialCooldown = 16 + Math.random() * 8;
+    const sides: PeekSide[] = ['left', 'right', 'bottom-left', 'bottom-right'];
+    santa.peekSide = sides[Math.floor(Math.random() * sides.length)];
+    santa.state = 'walking_off_for_peek';
+    santa.stateTimer = 0;
   } else {
     santa.state = 'walking_to_bench';
     santa.stateTimer = 0;
@@ -1464,55 +1646,75 @@ function drawFullScreenCozyHearthEffects(
     ctx.fill();
   }
 
-  // 3. Roaring Hearth Fire centered on stacked oak logs (u: 0.50, v: 0.725)
-  const fx = dx + drawW * 0.50;
-  const fy = dy + drawH * 0.725;
-  const flicker = 1 + Math.sin(t * 9.5) * 0.09 + Math.cos(t * 15.2) * 0.06;
+  // 3. Roaring Hearth Fire fitted cleanly on the stacked oak logs & glowing ember bed
+  const fx = dx + drawW * 0.502;
+  const fy = dy + drawH * 0.708;
+  const flicker = 1 + Math.sin(t * 9.5) * 0.085 + Math.cos(t * 15.2) * 0.055;
 
   // Deep warm hearth glow washing across the bricks & woven rug
   const bigGlow = ctx.createRadialGradient(
     fx,
-    fy - drawH * 0.08,
-    drawH * 0.04,
-    fx,
     fy - drawH * 0.04,
+    drawH * 0.03,
+    fx,
+    fy - drawH * 0.02,
     drawW * 0.44 * flicker
   );
-  bigGlow.addColorStop(0, `rgba(254, 240, 138, ${0.42 * calm})`);
+  bigGlow.addColorStop(0, `rgba(254, 240, 138, ${0.44 * calm})`);
   bigGlow.addColorStop(0.35, `rgba(249, 115, 22, ${0.24 * calm})`);
   bigGlow.addColorStop(0.7, `rgba(234, 88, 12, ${0.10 * calm})`);
   bigGlow.addColorStop(1, 'rgba(234, 88, 12, 0)');
   ctx.fillStyle = bigGlow;
   ctx.fillRect(0, 0, w, h);
 
-  // Hand-inked multi-tongue Hanna-Barbera cartoon flames leaping around the firewood logs
+  // Glowing coal bed underneath the cast-iron grate logs (v ~ 0.752)
+  const emberBed = ctx.createRadialGradient(
+    fx,
+    dy + drawH * 0.750,
+    drawW * 0.01,
+    fx,
+    dy + drawH * 0.750,
+    drawW * 0.095 * flicker
+  );
+  emberBed.addColorStop(0, `rgba(254, 249, 195, ${0.58 * calm})`);
+  emberBed.addColorStop(0.55, `rgba(249, 115, 22, ${0.32 * calm})`);
+  emberBed.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = emberBed;
+  ctx.beginPath();
+  ctx.ellipse(fx, dy + drawH * 0.750, drawW * 0.095, drawH * 0.032, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hand-inked Hanna-Barbera flames licking directly out from the log clefts
+  ctx.save();
+  ctx.globalAlpha = 0.90;
   drawHannaBarberaFlames(
     ctx,
     fx,
-    fy,
-    drawW * 0.098,
-    drawH * 0.215 * flicker,
+    dy + drawH * 0.678,
+    drawW * 0.056,
+    drawH * 0.145 * flicker,
     t,
-    Math.max(2.0, drawH * 0.004)
+    Math.max(1.8, drawH * 0.0036)
   );
   drawHannaBarberaFlames(
     ctx,
-    fx - drawW * 0.055,
-    fy + drawH * 0.01,
-    drawW * 0.058,
-    drawH * 0.145 * (1 + Math.cos(t * 11) * 0.10),
+    dx + drawW * 0.456,
+    dy + drawH * 0.715,
+    drawW * 0.038,
+    drawH * 0.105 * (1 + Math.cos(t * 11) * 0.09),
     t + 1.4,
-    Math.max(1.8, drawH * 0.0034)
+    Math.max(1.6, drawH * 0.003)
   );
   drawHannaBarberaFlames(
     ctx,
-    fx + drawW * 0.055,
-    fy + drawH * 0.01,
-    drawW * 0.062,
-    drawH * 0.155 * (1 + Math.sin(t * 12.4) * 0.10),
+    dx + drawW * 0.546,
+    dy + drawH * 0.718,
+    drawW * 0.040,
+    drawH * 0.112 * (1 + Math.sin(t * 12.4) * 0.09),
     t + 2.7,
-    Math.max(1.8, drawH * 0.0034)
+    Math.max(1.6, drawH * 0.003)
   );
+  ctx.restore();
 
   // 4. Crackling Embers & Popping Spark Flashes
   burstTimerRef.current -= dt;
@@ -1653,8 +1855,8 @@ function drawHannaBarberaFlames(
 }
 
 /**
- * Live falling snow clipped inside the snowy window panes +
- * lively crackling Hanna-Barbera flames & popping sparks over the workshop fireplace!
+ * Live falling snow + Rudolph walking & Santa's sleigh (only when Santa is off-screen)
+ * clipped behind the wooden window muntins + crackling flames fitted onto fireplace logs!
  */
 function drawWorkshopAtmosphereAndFire(
   ctx: CanvasRenderingContext2D,
@@ -1670,23 +1872,155 @@ function drawWorkshopAtmosphereAndFire(
   stormBlend: number,
   done: boolean,
   theme: SantaTheme,
-  hoveredFireplace: boolean
+  hoveredFireplace: boolean,
+  rudolphSprite: ProcessedSprite | null,
+  sleighSprite: ProcessedSprite | null,
+  winAnim: {
+    rudolphActive: boolean;
+    rudolphProgress: number;
+    rudolphDir: 1 | -1;
+    rudolphCooldown: number;
+    sleighActive: boolean;
+    sleighProgress: number;
+    sleighDir: 1 | -1;
+    sleighCooldown: number;
+  },
+  isQuiet: boolean,
+  isSantaOffScreen: boolean
 ) {
-  // 1. Live falling snow clipped cleanly inside the painted wooden window panes
-  const winX = rect.dx + rect.drawW * 0.398;
-  const winY = rect.dy + rect.drawH * 0.158;
-  const winW = rect.drawW * 0.216;
-  const winH = rect.drawH * 0.330;
+  // 1. Window Clip (Rudolph walking outside, Sleigh flying when Santa is away, falling snow, redrawn muntins)
+  const winX = rect.dx + rect.drawW * 0.402;
+  const winY = rect.dy + rect.drawH * 0.162;
+  const winW = rect.drawW * 0.210;
+  const winH = rect.drawH * 0.324;
   const snowSpeed = theme === 'winternacht' ? 1.55 : theme === 'kaarslicht' ? 0.75 : 1;
+
+  if (isQuiet) {
+    // Rudolph strolling calmly past the snowy yard outside the window
+    if (!winAnim.rudolphActive) {
+      winAnim.rudolphCooldown -= dt;
+      if (winAnim.rudolphCooldown <= 0) {
+        winAnim.rudolphActive = true;
+        winAnim.rudolphProgress = 0;
+        winAnim.rudolphDir = Math.random() > 0.45 ? 1 : -1;
+        winAnim.rudolphCooldown = 12 + Math.random() * 9;
+      }
+    } else {
+      winAnim.rudolphProgress += dt * 0.14;
+      if (winAnim.rudolphProgress >= 1) {
+        winAnim.rudolphActive = false;
+        winAnim.rudolphProgress = 0;
+      }
+    }
+
+    // Santa's sleigh with reindeer flying across the night sky ONLY when Santa is off-screen!
+    if (!winAnim.sleighActive) {
+      if (isSantaOffScreen) {
+        winAnim.sleighCooldown -= dt;
+        if (winAnim.sleighCooldown <= 0) {
+          winAnim.sleighActive = true;
+          winAnim.sleighProgress = 0;
+          winAnim.sleighDir = Math.random() > 0.35 ? 1 : -1;
+          winAnim.sleighCooldown = 6.5;
+        }
+      } else {
+        winAnim.sleighCooldown = 1.6;
+      }
+    } else {
+      winAnim.sleighProgress += dt * 0.21;
+      if (winAnim.sleighProgress >= 1) {
+        winAnim.sleighActive = false;
+        winAnim.sleighProgress = 0;
+      }
+    }
+  }
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(winX, winY, winW, winH);
   ctx.clip();
+
   if (theme === 'winternacht') {
-    ctx.fillStyle = 'rgba(15, 35, 85, 0.32)';
+    ctx.fillStyle = 'rgba(15, 35, 85, 0.36)';
+    ctx.fillRect(winX, winY, winW, winH);
+  } else if (theme === 'kaarslicht') {
+    ctx.fillStyle = 'rgba(10, 18, 42, 0.42)';
     ctx.fillRect(winX, winY, winW, winH);
   }
+
+  // Santa's sleigh & reindeer silhouette in the starry sky (upper window panes)
+  if (winAnim.sleighActive && sleighSprite) {
+    const p = winAnim.sleighProgress;
+    const sleighH = rect.drawH * 0.068;
+    const sleighW = sleighH * sleighSprite.aspect;
+    const startX = winAnim.sleighDir === 1 ? winX - sleighW * 0.7 : winX + winW + sleighW * 0.7;
+    const endX = winAnim.sleighDir === 1 ? winX + winW + sleighW * 0.7 : winX - sleighW * 0.7;
+    const sx = startX + (endX - startX) * p;
+    const arcY = winY + winH * 0.24 - Math.sin(p * Math.PI) * (winH * 0.09);
+
+    ctx.save();
+    ctx.translate(sx, arcY);
+    ctx.scale(winAnim.sleighDir, 1);
+    ctx.rotate(-0.06 * Math.cos(p * Math.PI));
+    ctx.drawImage(sleighSprite.canvas, -sleighW / 2, -sleighH / 2, sleighW, sleighH);
+
+    // Twinkling red nose beacon on lead reindeer
+    const noseGlow = ctx.createRadialGradient(
+      sleighW * 0.42,
+      -sleighH * 0.08,
+      1,
+      sleighW * 0.42,
+      -sleighH * 0.08,
+      sleighH * 0.22
+    );
+    noseGlow.addColorStop(0, 'rgba(254, 202, 202, 0.9)');
+    noseGlow.addColorStop(0.45, 'rgba(239, 68, 68, 0.5)');
+    noseGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = noseGlow;
+    ctx.beginPath();
+    ctx.arc(sleighW * 0.42, -sleighH * 0.08, sleighH * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Rudolph strolling along the snowy ridge outside the lower window panes
+  if (winAnim.rudolphActive && rudolphSprite) {
+    const p = winAnim.rudolphProgress;
+    const rH = rect.drawH * 0.118;
+    const rW = rH * rudolphSprite.aspect;
+    const startX = winAnim.rudolphDir === 1 ? winX - rW * 0.7 : winX + winW + rW * 0.7;
+    const endX = winAnim.rudolphDir === 1 ? winX + winW + rW * 0.7 : winX - rW * 0.7;
+    const rx = startX + (endX - startX) * p;
+    const ry = rect.dy + rect.drawH * 0.483;
+    const walkBob = Math.abs(Math.sin(t * 5.2)) * (rH * 0.045);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(rx, ry - 1, rW * 0.34, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(rx, ry - walkBob);
+    ctx.scale(winAnim.rudolphDir, 1);
+    ctx.rotate(Math.sin(t * 5.2) * 0.03);
+    ctx.drawImage(rudolphSprite.canvas, -rW / 2, -rH, rW, rH);
+
+    // Soft glowing cherry-red nose outside in the snow!
+    const pulse = 0.72 + 0.28 * Math.sin(t * 6.5);
+    const nx = rW * 0.34;
+    const ny = -rH * 0.63;
+    const nGlow = ctx.createRadialGradient(nx, ny, 1, nx, ny, rH * 0.16 * pulse);
+    nGlow.addColorStop(0, `rgba(254, 202, 202, ${0.85 * pulse})`);
+    nGlow.addColorStop(0.5, `rgba(239, 68, 68, ${0.48 * pulse})`);
+    nGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = nGlow;
+    ctx.beginPath();
+    ctx.arc(nx, ny, rH * 0.16 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Falling snowflakes outside the window
   ctx.fillStyle = theme === 'winternacht' ? '#E0F2FE' : '#FFFFFF';
   for (let i = 0; i < snow.length; i++) {
     const fl = snow[i];
@@ -1709,6 +2043,25 @@ function drawWorkshopAtmosphereAndFire(
     );
     ctx.fill();
   }
+
+  // Redraw painted wooden window mullions & muntins cleanly on TOP of Rudolph, sleigh & snow!
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1.5, rect.drawH * 0.0028);
+  const centerBarW = rect.drawW * 0.017;
+  const centerBarX = rect.dx + rect.drawW * 0.507 - centerBarW / 2;
+  ctx.fillStyle = '#5C3116';
+  ctx.fillRect(centerBarX, winY, centerBarW, winH);
+  ctx.strokeRect(centerBarX, winY, centerBarW, winH);
+
+  const muntinH = rect.drawH * 0.011;
+  [0.270, 0.378].forEach((mv) => {
+    const my = rect.dy + rect.drawH * mv - muntinH / 2;
+    ctx.fillStyle = '#6B391A';
+    ctx.fillRect(winX, my, winW, muntinH);
+    ctx.strokeRect(winX, my, winW, muntinH);
+  });
+
   ctx.restore();
 
   // 1b. Silvery-blue moonlight shaft pouring through the snowy window in Winternacht theme
@@ -1720,8 +2073,8 @@ function drawWorkshopAtmosphereAndFire(
       rect.dx + rect.drawW * 0.36,
       rect.dy + rect.drawH * 0.92
     );
-    moonGrad.addColorStop(0, `rgba(186, 230, 253, ${0.24 * (1 - stormBlend * 0.8)})`);
-    moonGrad.addColorStop(0.55, `rgba(147, 197, 253, ${0.10 * (1 - stormBlend * 0.8)})`);
+    moonGrad.addColorStop(0, `rgba(186, 230, 253, ${0.28 * (1 - stormBlend * 0.8)})`);
+    moonGrad.addColorStop(0.55, `rgba(147, 197, 253, ${0.12 * (1 - stormBlend * 0.8)})`);
     moonGrad.addColorStop(1, 'rgba(147, 197, 253, 0)');
     ctx.fillStyle = moonGrad;
     ctx.beginPath();
@@ -1734,12 +2087,12 @@ function drawWorkshopAtmosphereAndFire(
     ctx.restore();
   }
 
-  // 2. Animated Hanna-Barbera crackling flames + popping sparks right on the workshop hearth!
-  const fx = rect.dx + rect.drawW * 0.905;
-  const fy = rect.dy + rect.drawH * 0.728;
-  const hoverBoost = hoveredFireplace ? 1.28 : 1;
+  // 2. Animated Hanna-Barbera crackling flames fitted directly onto the firewood logs!
+  const fx = rect.dx + rect.drawW * 0.903;
+  const fy = rect.dy + rect.drawH * 0.774;
+  const hoverBoost = hoveredFireplace ? 1.24 : 1;
   const fireStrength = (0.55 + step1Anim * 0.45) * (1 - stormBlend * 0.45) * hoverBoost;
-  const flicker = 1 + Math.sin(t * 10.5) * 0.08 + Math.cos(t * 16.2) * 0.06;
+  const flicker = 1 + Math.sin(t * 10.5) * 0.08 + Math.cos(t * 16.2) * 0.055;
 
   const hearthGlow = ctx.createRadialGradient(
     fx,
@@ -1749,7 +2102,7 @@ function drawWorkshopAtmosphereAndFire(
     fy - rect.drawH * 0.04,
     rect.drawH * 0.30 * flicker * hoverBoost
   );
-  hearthGlow.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.7, 0.48 * fireStrength)})`);
+  hearthGlow.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.72, 0.50 * fireStrength)})`);
   hearthGlow.addColorStop(0.45, `rgba(249, 115, 22, ${0.26 * fireStrength})`);
   hearthGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
   ctx.fillStyle = hearthGlow;
@@ -1757,23 +2110,53 @@ function drawWorkshopAtmosphereAndFire(
   ctx.arc(fx, fy - rect.drawH * 0.04, rect.drawH * 0.30 * flicker * hoverBoost, 0, Math.PI * 2);
   ctx.fill();
 
+  // Glowing ember bed under the logs
+  const coalBed = ctx.createRadialGradient(fx, rect.dy + rect.drawH * 0.794, 2, fx, rect.dy + rect.drawH * 0.794, rect.drawW * 0.042);
+  coalBed.addColorStop(0, `rgba(254, 240, 138, ${0.55 * fireStrength})`);
+  coalBed.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = coalBed;
+  ctx.beginPath();
+  ctx.ellipse(fx, rect.dy + rect.drawH * 0.794, rect.drawW * 0.042, rect.drawH * 0.016, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.globalAlpha = 0.92;
   drawHannaBarberaFlames(
     ctx,
     fx,
     fy,
-    rect.drawW * 0.042,
-    rect.drawH * (0.115 + step1Anim * 0.03) * flicker,
+    rect.drawW * 0.026,
+    rect.drawH * (0.102 + step1Anim * 0.025) * flicker,
     t,
-    Math.max(1.4, rect.drawH * 0.0026)
+    Math.max(1.3, rect.drawH * 0.0024)
   );
+  drawHannaBarberaFlames(
+    ctx,
+    rect.dx + rect.drawW * 0.886,
+    rect.dy + rect.drawH * 0.782,
+    rect.drawW * 0.016,
+    rect.drawH * 0.068 * (1 + Math.cos(t * 11.4) * 0.09),
+    t + 1.5,
+    Math.max(1.1, rect.drawH * 0.002)
+  );
+  drawHannaBarberaFlames(
+    ctx,
+    rect.dx + rect.drawW * 0.920,
+    rect.dy + rect.drawH * 0.782,
+    rect.drawW * 0.017,
+    rect.drawH * 0.072 * (1 + Math.sin(t * 12.1) * 0.09),
+    t + 2.8,
+    Math.max(1.1, rect.drawH * 0.002)
+  );
+  ctx.restore();
 
   // Crackling popping sparks flying upward in the workshop hearth
   if (Math.random() < dt * 7.5 && embers.length < 24) {
     embers.push({
-      uOffset: (Math.random() - 0.5) * 0.045,
+      uOffset: (Math.random() - 0.5) * 0.042,
       vOffset: -0.02 - Math.random() * 0.02,
       vy: 0.14 + Math.random() * 0.14,
-      vx: (Math.random() - 0.5) * 0.035,
+      vx: (Math.random() - 0.5) * 0.032,
       life: 0,
       maxLife: 0.55 + Math.random() * 0.55,
       size: Math.max(1.6, rect.drawH * 0.0034),
@@ -1817,10 +2200,10 @@ function drawWorkshopAtmosphereAndFire(
       (done ? 1.25 : 1);
     const floorGlow = ctx.createRadialGradient(
       fx - rect.drawW * 0.05,
-      fy + rect.drawH * 0.05,
+      fy + rect.drawH * 0.03,
       10,
       fx - rect.drawW * 0.14,
-      fy + rect.drawH * 0.06,
+      fy + rect.drawH * 0.04,
       rect.drawW * 0.44
     );
     floorGlow.addColorStop(0, `rgba(251, 146, 60, ${spillStrength * 1.45})`);
@@ -1828,6 +2211,132 @@ function drawWorkshopAtmosphereAndFire(
     floorGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
     ctx.fillStyle = floorGlow;
     ctx.fillRect(0, 0, w, h);
+  }
+}
+
+/**
+ * Kaarslicht theme: dims the whole room into intimate evening dusk and carves out
+ * warm flickering candlelight pools around real wax candles placed across the workshop.
+ */
+function drawKaarslichtCandlesAndLighting(
+  ctx: CanvasRenderingContext2D,
+  lightCanvasRef: { current: HTMLCanvasElement | null },
+  w: number,
+  h: number,
+  rect: StageRect,
+  t: number,
+  stormBlend: number,
+  lanternAnim: number
+) {
+  const { dx, dy, drawW, drawH } = rect;
+  const inkW = Math.max(1.2, drawH * 0.0024);
+
+  const candles: { u: number; v: number; hFrac: number; rFrac: number; hasWax: boolean }[] = [
+    { u: 0.295, v: 0.256, hFrac: 0.052, rFrac: 0.24, hasWax: true }, // Left shelf
+    { u: 0.432, v: 0.496, hFrac: 0.058, rFrac: 0.26, hasWax: true }, // Window sill left
+    { u: 0.580, v: 0.496, hFrac: 0.050, rFrac: 0.24, hasWax: true }, // Window sill right
+    { u: 0.715, v: 0.354, hFrac: 0.052, rFrac: 0.24, hasWax: true }, // Right shelf
+    { u: 0.382, v: 0.562, hFrac: 0.056, rFrac: 0.27, hasWax: true }, // Workbench left
+    { u: 0.798, v: 0.355, hFrac: 0.058, rFrac: 0.27, hasWax: true }, // Fireplace mantel left
+    { u: 0.848, v: 0.340, hFrac: 0.050, rFrac: 0.23, hasWax: true }, // Fireplace mantel right
+    { u: 0.903, v: 0.740, hFrac: 0, rFrac: 0.36, hasWax: false }, // Hearth fire pool
+  ];
+  if (lanternAnim > 0.1) {
+    candles.push({ u: 0.528, v: 0.510, hFrac: 0, rFrac: 0.26, hasWax: false });
+  }
+
+  // 1. Offscreen darkness mask with carved destination-out candlelight pools
+  if (!lightCanvasRef.current) {
+    lightCanvasRef.current = document.createElement('canvas');
+  }
+  const lc = lightCanvasRef.current;
+  if (lc.width !== w || lc.height !== h) {
+    lc.width = w;
+    lc.height = h;
+  }
+  const lctx = lc.getContext('2d');
+  if (lctx) {
+    lctx.clearRect(0, 0, w, h);
+    const dimAlpha = 0.76 * (1 - stormBlend * 0.45);
+    lctx.fillStyle = `rgba(12, 6, 3, ${dimAlpha})`;
+    lctx.fillRect(0, 0, w, h);
+
+    lctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < candles.length; i++) {
+      const c = candles[i];
+      const cx = dx + c.u * drawW;
+      const cy = dy + c.v * drawH - (c.hasWax ? drawH * c.hFrac * 0.95 : 0);
+      const flick = 0.94 + Math.sin(t * 7.2 + i * 1.9) * 0.05 + Math.cos(t * 11.4 + i) * 0.03;
+      const rad = drawH * c.rFrac * flick;
+      const hole = lctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+      hole.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      hole.addColorStop(0.55, 'rgba(0, 0, 0, 0.72)');
+      hole.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      lctx.fillStyle = hole;
+      lctx.beginPath();
+      lctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      lctx.fill();
+    }
+    lctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(lc, 0, 0);
+  }
+
+  // 2. Render dripping Hanna-Barbera wax candles & warm amber flame halos on top
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const cx = dx + c.u * drawW;
+    const by = dy + c.v * drawH;
+    const flick = 0.92 + Math.sin(t * 8.6 + i * 2.1) * 0.08;
+
+    if (c.hasWax) {
+      const ch = drawH * c.hFrac;
+      const cw = ch * 0.34;
+      const fy = by - ch * 1.05;
+
+      // Brass saucer holder
+      ctx.save();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = inkW;
+      ctx.fillStyle = '#B45309';
+      ctx.beginPath();
+      ctx.ellipse(cx, by, cw * 0.95, cw * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ivory wax pillar with wax drips
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.roundRect(cx - cw / 2, by - ch, cw, ch, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFBEB';
+      ctx.beginPath();
+      ctx.ellipse(cx - cw * 0.16, by - ch * 0.75, cw * 0.14, ch * 0.18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing teardrop flame
+      const haloR = drawH * 0.085 * flick;
+      const glow = ctx.createRadialGradient(cx, fy, 1, cx, fy, haloR);
+      glow.addColorStop(0, `rgba(254, 240, 138, ${0.68 * (1 - stormBlend * 0.5)})`);
+      glow.addColorStop(0.45, `rgba(245, 158, 11, ${0.28 * (1 - stormBlend * 0.5)})`);
+      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, fy, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#F97316';
+      ctx.beginPath();
+      ctx.ellipse(cx, fy, cw * 0.28 * flick, ch * 0.24 * flick, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FEF9C3';
+      ctx.beginPath();
+      ctx.ellipse(cx, fy + ch * 0.03, cw * 0.14 * flick, ch * 0.13 * flick, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 }
 
@@ -1857,8 +2366,36 @@ function drawFireplaceHoverHint(ctx: CanvasRenderingContext2D, rect: StageRect) 
   ctx.restore();
 }
 
+function drawSantaHoverHint(
+  ctx: CanvasRenderingContext2D,
+  hb: { x: number; y: number; w: number; h: number }
+) {
+  const hx = hb.x + hb.w * 0.5;
+  const hy = Math.max(24, hb.y - 14);
+  ctx.save();
+  ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+  const label = 'Klik op Kerstman';
+  const tw = ctx.measureText(label).width;
+  const bw = tw + 22;
+  const bh = 26;
+
+  ctx.fillStyle = '#FFFDF7';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(hx - bw / 2, hy - bh / 2, bw, bh, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, hx, hy + 0.5);
+  ctx.restore();
+}
+
 /**
- * Updates & renders 2 nimble Hanna-Barbera elves bustling across the workshop floor.
+ * Updates & renders 2 calm Hanna-Barbera elves moving unhurriedly across the workshop floor.
  */
 function updateAndDrawWorkshopElves(
   ctx: CanvasRenderingContext2D,
@@ -1887,11 +2424,10 @@ function updateAndDrawWorkshopElves(
           elf.u = elf.targetU;
           elf.waypointIndex = (elf.waypointIndex + 1) % elf.waypoints.length;
           elf.targetU = elf.waypoints[elf.waypointIndex];
-          // Longer pause if waiting offscreen, quick cheerful hop at workshop stops
-          elf.pauseTimer = elf.u < -0.02 || elf.u > 1.02 ? 2.4 + Math.random() * 3.0 : 0.55;
+          elf.pauseTimer = elf.u < -0.02 || elf.u > 1.02 ? 4.5 + Math.random() * 4.0 : 1.6;
         } else {
           elf.u += Math.sign(du) * step;
-          elf.walkPhase += dt * 13.5;
+          elf.walkPhase += dt * 7.2;
           isMoving = true;
         }
       }
@@ -1906,14 +2442,14 @@ function updateAndDrawWorkshopElves(
     const drawW = targetH * elfSprite.aspect;
 
     const hop = isMoving
-      ? Math.abs(Math.sin(elf.walkPhase)) * (rect.drawH * 0.016)
+      ? Math.abs(Math.sin(elf.walkPhase)) * (rect.drawH * 0.010)
       : isQuiet
-        ? Math.abs(Math.sin(t * 4.5 + i)) * (rect.drawH * 0.006)
+        ? Math.abs(Math.sin(t * 2.4 + i)) * (rect.drawH * 0.003)
         : 0;
     const startledJump =
       noiseStatus === 'te-luid' ? Math.abs(Math.sin(t * 15 + i)) * (targetH * 0.08) : 0;
     const startledShake = noiseStatus === 'te-luid' ? Math.sin(t * 36 + i) * 3 : 0;
-    const tilt = isMoving ? Math.sin(elf.walkPhase) * 0.065 : 0;
+    const tilt = isMoving ? Math.sin(elf.walkPhase) * 0.042 : 0;
 
     ctx.save();
     ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
@@ -1944,53 +2480,6 @@ function updateAndDrawWorkshopElves(
 }
 
 /**
- * Draws Rudolph peeking playfully around any corner with a softly twinkling cherry-red nose!
- */
-function drawRudolphPeekCelSprite(
-  ctx: CanvasRenderingContext2D,
-  sprite: ProcessedSprite,
-  w: number,
-  h: number,
-  side: PeekSide,
-  progress: number,
-  t: number,
-  noiseStatus: NoiseStatus
-) {
-  const isLeft = side === 'left' || side === 'bottom-left';
-  const isBottom = side === 'bottom-left' || side === 'bottom-right';
-  const drawH = h * (isBottom ? 0.38 : 0.42);
-  const drawW = drawH * sprite.aspect;
-  const sway = Math.sin(t * 3.1) * 0.04;
-  const tremble = noiseStatus === 'te-luid' ? Math.sin(t * 32) * 4 : 0;
-
-  ctx.save();
-  const anchorX = isLeft ? -2 : w + 2;
-  const anchorY = isBottom ? h * 0.74 : h * 0.44;
-  ctx.translate(anchorX, anchorY + tremble);
-  if (!isLeft) ctx.scale(-1, 1);
-  ctx.rotate((isBottom ? -0.10 : 0.04) + sway);
-
-  // Rudolph's body cut edge is on the left (x = 0) of the sprite, looking right
-  const slideX = -drawW * (1 - progress * 0.94);
-  ctx.drawImage(sprite.canvas, slideX, -drawH * 0.5, drawW, drawH);
-
-  // Subtle glowing shimmer right on Rudolph's shiny red nose!
-  const noseX = slideX + drawW * 0.85;
-  const noseY = -drawH * 0.5 + drawH * 0.56;
-  const pulse = 0.7 + 0.3 * Math.sin(t * 7.5);
-  const glowR = drawH * 0.14 * pulse;
-  const noseGlow = ctx.createRadialGradient(noseX, noseY, 2, noseX, noseY, glowR);
-  noseGlow.addColorStop(0, `rgba(254, 202, 202, ${0.75 * pulse})`);
-  noseGlow.addColorStop(0.45, `rgba(239, 68, 68, ${0.42 * pulse})`);
-  noseGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-  ctx.fillStyle = noseGlow;
-  ctx.beginPath();
-  ctx.arc(noseX, noseY, glowR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
  * Draws a cheerful Hanna-Barbera Christmas Elf peeking playfully around a corner!
  */
 function drawElfPeekCelSprite(
@@ -2007,7 +2496,7 @@ function drawElfPeekCelSprite(
   const isBottom = side === 'bottom-left' || side === 'bottom-right';
   const drawH = h * (isBottom ? 0.38 : 0.42);
   const drawW = drawH * sprite.aspect;
-  const sway = Math.sin(t * 3.4) * 0.045;
+  const sway = Math.sin(t * 2.6) * 0.038;
   const tremble = noiseStatus === 'te-luid' ? Math.sin(t * 32) * 4 : 0;
 
   ctx.save();
@@ -2025,84 +2514,51 @@ function drawElfPeekCelSprite(
 }
 
 /**
- * Step 1: Hand-inked woven festive oval holiday rug lying cleanly on the floorboards.
+ * Step 1: Painted Hanna-Barbera braided holiday rug lying cleanly on the floorboards.
  */
-function drawWovenHolidayRug(ctx: CanvasRenderingContext2D, rect: StageRect, anim: number) {
+function drawWovenHolidayRug(
+  ctx: CanvasRenderingContext2D,
+  rect: StageRect,
+  anim: number,
+  rugSprite: ProcessedSprite | null
+) {
   const sc = easeOutBack(anim);
   const rx = rect.dx + 0.515 * rect.drawW;
-  const ry = rect.dy + 0.878 * rect.drawH;
+  const ry = rect.dy + 0.922 * rect.drawH;
+
+  if (rugSprite) {
+    const rh = rect.drawH * 0.135 * sc;
+    const rw = rh * rugSprite.aspect;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, anim * 1.3);
+    ctx.fillStyle = 'rgba(24, 10, 4, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(rx, ry - rh * 0.28, rw * 0.48, rh * 0.32, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(rugSprite.canvas, rx - rw / 2, ry - rh, rw, rh);
+    ctx.restore();
+    return;
+  }
+
   const rw = rect.drawW * 0.165 * sc;
   const rh = rect.drawH * 0.068 * sc;
   const inkW = Math.max(1.8, rect.drawH * 0.0036);
-
   ctx.save();
   ctx.globalAlpha = Math.min(1, anim * 1.3);
-  ctx.translate(rx, ry);
-
-  ctx.fillStyle = 'rgba(24, 10, 4, 0.24)';
-  ctx.beginPath();
-  ctx.ellipse(0, 4, rw * 1.02, rh * 1.04, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#F5E6C8';
+  ctx.translate(rx, ry - rh);
+  ctx.fillStyle = '#B91C1C';
   ctx.strokeStyle = INK;
   ctx.lineWidth = inkW;
   ctx.beginPath();
   ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-
-  ctx.fillStyle = '#1D5B34';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rw * 0.86, rh * 0.83, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#B91C1C';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rw * 0.69, rh * 0.64, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.strokeStyle = '#FACC15';
-  ctx.lineWidth = Math.max(1.4, inkW * 0.72);
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rw * 0.50, rh * 0.44, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = '#FDE047';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rw * 0.14, rh * 0.18, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Golden braided tassels at left & right ends of the woven holiday rug
-  [-1, 1].forEach((side) => {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
-    [-0.18, 0, 0.18].forEach((offset) => {
-      ctx.beginPath();
-      ctx.moveTo(side * rw * 0.96, rh * offset);
-      ctx.lineTo(side * rw * 1.09, rh * (offset * 1.4));
-      ctx.stroke();
-      ctx.strokeStyle = '#FDE68A';
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
-    });
-  });
-
   ctx.restore();
 }
 
 /**
  * Step 4 (Brass lantern) & Step 8 (Cocoa mug & gingerbread cookies) placed cleanly
- * on the open center surface of the wooden workbench.
+ * on the open center surface of the wooden workbench using painted Hanna-Barbera cel sprites.
  */
 function drawWorkbenchCozyProps(
   ctx: CanvasRenderingContext2D,
@@ -2110,190 +2566,67 @@ function drawWorkbenchCozyProps(
   stepAnims: number[],
   t: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  sprites: SantaSprites
 ) {
   const { dx, dy, drawW, drawH } = rect;
   const calmGlow = Math.max(0.25, 1 - stormBlend * 0.65);
-  const inkW = Math.max(1.6, drawH * 0.0032);
 
-  // Step 4 (index 3): Vintage Brass Candle Lantern on open workbench spot (u: 0.525, v: 0.562)
+  // Step 4 (index 3): Vintage Brass Candle Lantern on open workbench spot (u: 0.534, v: 0.562)
   const lanternAnim = stepAnims[3] ?? 0;
-  if (lanternAnim > 0.01) {
+  if (lanternAnim > 0.01 && sprites.lantern) {
     const sc = easeOutBack(lanternAnim);
-    const lx = dx + 0.525 * drawW;
+    const lx = dx + 0.534 * drawW;
     const ly = dy + 0.562 * drawH;
-    const lh = drawH * 0.095 * sc;
-    const lw = lh * 0.62;
+    const lh = drawH * 0.105 * sc;
+    const lw = lh * sprites.lantern.aspect;
     const flicker = 0.92 + Math.sin(t * 7.8) * 0.08;
 
-    const haloR = drawH * 0.13 * flicker;
-    const glow = ctx.createRadialGradient(lx, ly - lh * 0.46, 2, lx, ly - lh * 0.46, haloR);
-    glow.addColorStop(0, `rgba(254, 240, 138, ${0.55 * lanternAnim * calmGlow * (done ? 1.2 : 1)})`);
-    glow.addColorStop(0.5, `rgba(251, 191, 36, ${0.20 * lanternAnim * calmGlow})`);
+    const haloR = drawH * 0.135 * flicker;
+    const glow = ctx.createRadialGradient(lx, ly - lh * 0.45, 2, lx, ly - lh * 0.45, haloR);
+    glow.addColorStop(0, `rgba(254, 240, 138, ${0.58 * lanternAnim * calmGlow * (done ? 1.2 : 1)})`);
+    glow.addColorStop(0.5, `rgba(251, 191, 36, ${0.22 * lanternAnim * calmGlow})`);
     glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(lx, ly - lh * 0.46, haloR, 0, Math.PI * 2);
+    ctx.arc(lx, ly - lh * 0.45, haloR, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
-    ctx.translate(lx, ly);
-    ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
+    ctx.globalAlpha = Math.min(1, lanternAnim * 1.2);
+    ctx.fillStyle = 'rgba(24, 10, 4, 0.30)';
     ctx.beginPath();
-    ctx.ellipse(0, 1, lw * 0.62, Math.max(2.5, lh * 0.07), 0, 0, Math.PI * 2);
+    ctx.ellipse(lx, ly, lw * 0.46, Math.max(2.5, lh * 0.07), 0, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.beginPath();
-    ctx.arc(0, -lh * 0.95, lw * 0.20, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = '#FEF3C7';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.beginPath();
-    ctx.roundRect(-lw * 0.42, -lh * 0.72, lw * 0.84, lh * 0.58, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hand-inked dripping wax candle inside lantern
-    ctx.fillStyle = '#FFFDF7';
-    ctx.beginPath();
-    ctx.roundRect(-lw * 0.14, -lh * 0.44, lw * 0.28, lh * 0.29, 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F59E0B';
-    ctx.beginPath();
-    ctx.ellipse(0, -lh * 0.53, lw * 0.11 * flicker, lh * 0.12 * flicker, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FEF9C3';
-    ctx.beginPath();
-    ctx.ellipse(0, -lh * 0.52, lw * 0.055, lh * 0.065, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cel glass shine streaks on lantern pane
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = Math.max(1.2, inkW * 0.65);
-    ctx.beginPath();
-    ctx.moveTo(-lw * 0.28, -lh * 0.64);
-    ctx.lineTo(-lw * 0.20, -lh * 0.46);
-    ctx.stroke();
-
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.fillStyle = '#D97706';
-    ctx.beginPath();
-    ctx.roundRect(-lw * 0.52, -lh * 0.14, lw * 1.04, lh * 0.14, 3);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#F59E0B';
-    ctx.beginPath();
-    ctx.moveTo(-lw * 0.55, -lh * 0.72);
-    ctx.lineTo(0, -lh * 0.90);
-    ctx.lineTo(lw * 0.55, -lh * 0.72);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Brass cap cel highlight & center frame bar
-    ctx.fillStyle = '#FEF08A';
-    ctx.beginPath();
-    ctx.moveTo(-lw * 0.34, -lh * 0.74);
-    ctx.lineTo(0, -lh * 0.86);
-    ctx.lineTo(-lw * 0.08, -lh * 0.74);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(0, -lh * 0.72);
-    ctx.lineTo(0, -lh * 0.14);
-    ctx.stroke();
+    ctx.drawImage(sprites.lantern.canvas, lx - lw / 2, ly - lh, lw, lh);
     ctx.restore();
   }
 
-  // Step 8 (index 7): Wooden Cocoa Tray with whipped-cream mug & gingerbread cookies
+  // Step 8 (index 7): Wooden Cocoa Tray with whipped-cream mug & gingerbread cookie
   const cocoaAnim = stepAnims[7] ?? 0;
-  if (cocoaAnim > 0.01) {
+  if (cocoaAnim > 0.01 && sprites.cocoa) {
     const sc = easeOutBack(cocoaAnim);
-    const cx = dx + 0.480 * drawW;
+    const cx = dx + 0.474 * drawW;
     const cy = dy + 0.568 * drawH;
-    const ch = drawH * 0.068 * sc;
-    const cw = ch * 1.45;
+    const ch = drawH * 0.088 * sc;
+    const cw = ch * sprites.cocoa.aspect;
 
     ctx.save();
-    ctx.translate(cx, cy);
-
+    ctx.globalAlpha = Math.min(1, cocoaAnim * 1.2);
     ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(0, 1, cw * 0.52, Math.max(2, ch * 0.10), 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, cw * 0.45, Math.max(2.2, ch * 0.08), 0, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = '#FDE68A';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.beginPath();
-    ctx.ellipse(0, -ch * 0.06, cw * 0.48, ch * 0.14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#B45309';
-    ctx.beginPath();
-    ctx.ellipse(cw * 0.22, -ch * 0.18, cw * 0.14, ch * 0.16, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Cute gingerbread icing rim & comic smile/buttons
-    ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = Math.max(1.2, inkW * 0.72);
-    ctx.beginPath();
-    ctx.arc(cw * 0.22, -ch * 0.18, cw * 0.08, 0.2, Math.PI - 0.2);
-    ctx.stroke();
-    ctx.fillStyle = '#FFFDF7';
-    ctx.beginPath();
-    ctx.arc(cw * 0.19, -ch * 0.22, cw * 0.018, 0, Math.PI * 2);
-    ctx.arc(cw * 0.25, -ch * 0.22, cw * 0.018, 0, Math.PI * 2);
-    ctx.fill();
-
-    const mugW = cw * 0.34;
-    const mugH = ch * 0.62;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.beginPath();
-    ctx.arc(-cw * 0.02, -mugH * 0.55, mugW * 0.36, -Math.PI * 0.5, Math.PI * 0.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#DC2626';
-    ctx.beginPath();
-    ctx.roundRect(-cw * 0.34, -mugH - ch * 0.08, mugW, mugH, 4);
-    ctx.fill();
-    ctx.stroke();
-    // Gloss highlight on mug
-    ctx.fillStyle = 'rgba(255,255,255,0.42)';
-    ctx.beginPath();
-    ctx.roundRect(-cw * 0.29, -mugH, mugW * 0.18, mugH * 0.72, 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#FFFBEB';
-    ctx.beginPath();
-    ctx.ellipse(-cw * 0.17, -mugH - ch * 0.10, mugW * 0.44, ch * 0.14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Fluffy marshmallow puff on whipped cream
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.roundRect(-cw * 0.21, -mugH - ch * 0.22, mugW * 0.24, ch * 0.14, 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.drawImage(sprites.cocoa.canvas, cx - cw / 2, cy - ch, cw, ch);
 
     if (stormBlend < 0.6) {
       ctx.strokeStyle = `rgba(255, 251, 235, ${0.65 * cocoaAnim})`;
-      ctx.lineWidth = Math.max(1.2, inkW * 0.75);
+      ctx.lineWidth = Math.max(1.2, drawH * 0.0022);
       for (let s = 0; s < 2; s++) {
         const phase = (t * 0.9 + s * 0.5) % 1;
-        const sx = -cw * 0.22 + s * (cw * 0.10) + Math.sin(t * 3 + s * 2) * 2.5;
-        const sy = -mugH - ch * 0.25 - phase * ch * 0.55;
-        ctx.globalAlpha = (1 - phase) * 0.7;
+        const sx = cx - cw * 0.04 + s * (cw * 0.09) + Math.sin(t * 3 + s * 2) * 2.5;
+        const sy = cy - ch * 0.94 - phase * ch * 0.38;
+        ctx.globalAlpha = (1 - phase) * 0.68;
         ctx.beginPath();
         ctx.arc(sx, sy, 2.2, 0, Math.PI);
         ctx.stroke();
@@ -2375,7 +2708,8 @@ function drawProgressiveChristmasTree(
   t: number,
   stormBlend: number,
   warnBlend: number,
-  done: boolean
+  done: boolean,
+  piekSprite: ProcessedSprite | null = null
 ) {
   const { dx, dy, drawW, drawH } = rect;
   const calmGlow = Math.max(0.22, 1 - stormBlend * 0.72 - warnBlend * 0.22);
@@ -2524,9 +2858,9 @@ function drawProgressiveChristmasTree(
     const px = dx + 0.203 * drawW;
     const py = dy + 0.114 * drawH;
     const sc = easeOutBack(piekAnim);
-    const ph = drawH * 0.112 * sc;
+    const ph = drawH * 0.118 * sc;
 
-    const glowR = drawH * 0.13 * (0.9 + Math.sin(t * 3.5) * 0.1);
+    const glowR = drawH * 0.135 * (0.9 + Math.sin(t * 3.5) * 0.1);
     const halo = ctx.createRadialGradient(px, py - ph * 0.5, 4, px, py - ph * 0.5, glowR);
     halo.addColorStop(0, `rgba(255, 251, 235, ${0.88 * calmGlow * piekAnim})`);
     halo.addColorStop(0.5, `rgba(250, 204, 21, ${0.38 * calmGlow * piekAnim})`);
@@ -2539,7 +2873,12 @@ function drawProgressiveChristmasTree(
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(Math.sin(t * 2.1) * 0.022);
-    drawDutchGoldenPiek(ctx, ph);
+    if (piekSprite) {
+      const pw = ph * piekSprite.aspect;
+      ctx.drawImage(piekSprite.canvas, -pw / 2, -ph, pw, ph);
+    } else {
+      drawDutchGoldenPiek(ctx, ph);
+    }
     ctx.restore();
   }
 }
@@ -2842,7 +3181,8 @@ function drawProgressiveNativityStable(
   stepAnims: number[],
   t: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  stableSprite: ProcessedSprite | null = null
 ) {
   const sStable = stepAnims[5] ?? 0;
   const sManger = stepAnims[9] ?? 0;
@@ -2854,11 +3194,122 @@ function drawProgressiveNativityStable(
 
   const { dx, dy, drawW, drawH } = rect;
   const calmGlow = Math.max(0.22, 1 - stormBlend * 0.68);
-  const cx = dx + 0.668 * drawW;
+  const cx = dx + 0.665 * drawW;
   const baseY = dy + 0.806 * drawH;
-  const stableH = drawH * 0.215 * easeOutBack(sStable);
-  const stableW = stableH * 1.25;
+  const stableSc = easeOutBack(sStable);
   const inkW = Math.max(1.8, drawH * 0.0034);
+
+  if (stableSprite) {
+    const stableH = drawH * 0.228 * stableSc;
+    const stableW = stableH * stableSprite.aspect;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, sStable * 1.25);
+
+    ctx.fillStyle = 'rgba(24, 10, 4, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 2, stableW * 0.46, Math.max(5, stableH * 0.075), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (sManger > 0.01) {
+      const innerGlow = ctx.createRadialGradient(
+        cx,
+        baseY - stableH * 0.24,
+        3,
+        cx,
+        baseY - stableH * 0.24,
+        stableW * 0.48
+      );
+      innerGlow.addColorStop(
+        0,
+        `rgba(254, 240, 138, ${0.56 * sManger * calmGlow * (done ? 1.25 : 1)})`
+      );
+      innerGlow.addColorStop(0.55, `rgba(251, 191, 36, ${0.20 * sManger * calmGlow})`);
+      innerGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = innerGlow;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - stableH * 0.24, stableW * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.drawImage(stableSprite.canvas, cx - stableW / 2, baseY - stableH + 2, stableW, stableH);
+
+    // Before Step 10 (Kribbe met kindje Jezus), veil the inner cradle with a cozy golden hay mound
+    if (sManger < 0.99) {
+      const hayAlpha = Math.max(0, 1 - sManger);
+      ctx.save();
+      ctx.globalAlpha *= hayAlpha;
+      ctx.fillStyle = '#3F200E';
+      ctx.beginPath();
+      ctx.ellipse(cx + stableW * 0.02, baseY - stableH * 0.20, stableW * 0.16, stableH * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#CA8A04';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = Math.max(1.4, inkW * 0.8);
+      ctx.beginPath();
+      ctx.ellipse(cx + stableW * 0.02, baseY - stableH * 0.13, stableW * 0.14, stableH * 0.075, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (sMJ > 0.01) {
+      const sc = easeOutBack(sMJ);
+      drawNativityMaryAndJoseph(ctx, cx, baseY + stableH * 0.02, stableH * 0.46 * sc, inkW);
+    }
+
+    if (sOx > 0.01) {
+      const sc = easeOutBack(sOx);
+      drawNativityOxAndDonkey(
+        ctx,
+        cx + stableW * 0.48,
+        baseY + stableH * 0.04,
+        stableH * 0.39 * sc,
+        inkW
+      );
+    }
+
+    if (sFinal > 0.01) {
+      const sc = easeOutBack(sFinal);
+      drawNativityShepherdAndSheep(
+        ctx,
+        cx - stableW * 0.48,
+        baseY + stableH * 0.04,
+        stableH * 0.46 * sc,
+        inkW
+      );
+
+      const starY = baseY - stableH * 1.14;
+      const twinkle = 0.86 + 0.14 * Math.sin(t * 3.1);
+      const starR = stableH * 0.14 * sc * twinkle;
+
+      const beam = ctx.createLinearGradient(cx, starY, cx, baseY - stableH * 0.15);
+      beam.addColorStop(0, `rgba(254, 249, 195, ${0.44 * calmGlow * sFinal})`);
+      beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, starY);
+      ctx.lineTo(cx + 4, starY);
+      ctx.lineTo(cx + stableW * 0.34, baseY - stableH * 0.12);
+      ctx.lineTo(cx - stableW * 0.34, baseY - stableH * 0.12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#FEF08A';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = Math.max(1.4, inkW * 0.8);
+      drawFourPointStar(ctx, cx, starY, starR);
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      drawFourPointStar(ctx, cx, starY, starR * 0.45);
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  const stableH = drawH * 0.215 * stableSc;
+  const stableW = stableH * 1.25;
 
   ctx.save();
   ctx.fillStyle = 'rgba(24, 10, 4, 0.30)';
@@ -3413,7 +3864,8 @@ function drawProgressiveGiftMountain(
   rect: StageRect,
   stepAnims: number[],
   t: number,
-  done: boolean
+  done: boolean,
+  sprites?: SantaSprites
 ) {
   const { dx, dy, drawW, drawH } = rect;
   for (let i = 0; i < GIFT_SLOTS.length; i++) {
@@ -3424,17 +3876,29 @@ function drawProgressiveGiftMountain(
     const sc = easeOutBack(anim);
     const px = dx + slot.u * drawW;
     const py = dy + slot.v * drawH;
-    const gh = drawH * slot.hFrac * sc;
     const bounce = done ? Math.abs(Math.sin(t * 4.5 + i * 0.9)) * 4 : 0;
+    const giftSprite = sprites ? getGiftSprite(sprites, slot.style) : null;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(px, py + 1, gh * 0.56, Math.max(3, gh * 0.10), 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.translate(px, py - bounce);
-    drawCartoonGiftBox(ctx, gh * 1.15, gh, slot.style);
+    if (giftSprite) {
+      const gh = drawH * slot.hFrac * 1.24 * sc;
+      const gw = gh * giftSprite.aspect;
+      ctx.globalAlpha = Math.min(1, anim * 1.25);
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 1, gw * 0.42, Math.max(3, gh * 0.08), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(px, py - bounce);
+      ctx.drawImage(giftSprite.canvas, -gw / 2, -gh, gw, gh);
+    } else {
+      const gh = drawH * slot.hFrac * sc;
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 1, gh * 0.56, Math.max(3, gh * 0.10), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(px, py - bounce);
+      drawCartoonGiftBox(ctx, gh * 1.15, gh, slot.style);
+    }
     ctx.restore();
   }
 }
@@ -3527,7 +3991,8 @@ function drawWorkshopFloorExtras(
   stepAnims: number[],
   t: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  sprites?: SantaSprites
 ) {
   const { dx, dy, drawW, drawH } = rect;
   const inkW = Math.max(1.7, drawH * 0.0033);
@@ -3537,27 +4002,42 @@ function drawWorkshopFloorExtras(
     const sc = easeOutBack(horseAnim);
     const hx = dx + 0.392 * drawW;
     const hy = dy + 0.868 * drawH;
-    const hh = drawH * 0.132 * sc;
-    const hw = hh * 1.15;
     const rock =
       stormBlend > 0.25
-        ? Math.sin(t * 16) * 0.05
-        : Math.sin(t * (done ? 3.8 : 1.7)) * (done ? 0.075 : 0.038);
+        ? Math.sin(t * 16) * 0.045
+        : Math.sin(t * (done ? 3.4 : 1.55)) * (done ? 0.065 : 0.032);
 
-    ctx.save();
-    ctx.fillStyle = 'rgba(24, 10, 4, 0.26)';
-    ctx.beginPath();
-    ctx.ellipse(hx, hy + 2, hw * 0.45, Math.max(3.5, hh * 0.07), 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (sprites?.rockingHorse) {
+      const hh = drawH * 0.152 * sc;
+      const hw = hh * sprites.rockingHorse.aspect;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, horseAnim * 1.25);
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(hx, hy + 2, hw * 0.42, Math.max(3.5, hh * 0.06), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(hx, hy);
+      ctx.rotate(rock);
+      ctx.drawImage(sprites.rockingHorse.canvas, -hw / 2, -hh, hw, hh);
+      ctx.restore();
+    } else {
+      const hh = drawH * 0.132 * sc;
+      const hw = hh * 1.15;
 
-    ctx.translate(hx, hy);
-    ctx.rotate(rock);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = inkW;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
+      ctx.save();
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(hx, hy + 2, hw * 0.45, Math.max(3.5, hh * 0.07), 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.strokeStyle = '#B91C1C';
+      ctx.translate(hx, hy);
+      ctx.rotate(rock);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = inkW;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.strokeStyle = '#B91C1C';
     ctx.lineWidth = Math.max(3, hh * 0.065);
     ctx.beginPath();
     ctx.arc(0, -hh * 0.65, hh * 0.68, Math.PI * 0.26, Math.PI * 0.74);
@@ -3670,11 +4150,39 @@ function drawWorkshopFloorExtras(
     ctx.arc(-hw * 0.41, -hh * 0.70, hh * 0.05, 0.2, Math.PI * 0.9);
     ctx.stroke();
     ctx.restore();
+    }
   }
 
   const nutAnim = stepAnims[10] ?? 0;
   if (nutAnim > 0.01) {
     const sc = easeOutBack(nutAnim);
+    if (sprites?.nutcrackerGlobe) {
+      const nx = dx + 0.562 * drawW;
+      const ny = dy + 0.818 * drawH;
+      const nh = drawH * 0.145 * sc;
+      const nw = nh * sprites.nutcrackerGlobe.aspect;
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, nutAnim * 1.25);
+      ctx.fillStyle = 'rgba(24, 10, 4, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(nx, ny + 1, nw * 0.44, Math.max(3.5, nh * 0.065), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(sprites.nutcrackerGlobe.canvas, nx - nw / 2, ny - nh, nw, nh);
+
+      // Animated snow glints drifting softly inside the painted snow globe dome
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      for (let f = 0; f < 3; f++) {
+        const fx = nx + nw * (0.20 + f * 0.06) + Math.sin(t * 2.1 + f * 2) * 1.8;
+        const fy = ny - nh * (0.34 - (f % 2) * 0.08) + ((t * 7 + f * 4) % 9) - 4;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
     const nx = dx + 0.558 * drawW;
     const ny = dy + 0.818 * drawH;
     const nh = drawH * 0.115 * sc;
@@ -3844,11 +4352,43 @@ function drawHearthCushionAndKitten(
   rect: StageRect,
   anim: number,
   t: number,
-  stormBlend: number
+  stormBlend: number,
+  kittenSprite: ProcessedSprite | null = null
 ) {
   const sc = easeOutBack(anim);
   const kx = rect.dx + 0.785 * rect.drawW;
-  const ky = rect.dy + 0.902 * rect.drawH;
+  const ky = rect.dy + 0.908 * rect.drawH;
+
+  if (kittenSprite) {
+    const kh = rect.drawH * 0.112 * sc;
+    const kw = kh * kittenSprite.aspect;
+    const breathe = stormBlend > 0.35 ? 1 : 1 + Math.sin(t * 2.1) * 0.022;
+    const shakeX = stormBlend > 0.35 ? Math.sin(t * 26) * 2.2 : 0;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, anim * 1.25);
+    ctx.fillStyle = 'rgba(24, 10, 4, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(kx, ky + 1, kw * 0.44, Math.max(4, kh * 0.08), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(kx + shakeX, ky);
+    ctx.scale(1 / breathe, breathe);
+    ctx.drawImage(kittenSprite.canvas, -kw / 2, -kh, kw, kh);
+
+    if (stormBlend > 0.35) {
+      ctx.font = `800 ${Math.max(15, Math.round(kh * 0.28))}px "Outfit", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FEF08A';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.strokeText('!', 0, -kh - 6);
+      ctx.fillText('!', 0, -kh - 6);
+    }
+    ctx.restore();
+    return;
+  }
+
   const cw = rect.drawW * 0.088 * sc;
   const ch = rect.drawH * 0.044 * sc;
   const inkW = Math.max(1.7, rect.drawH * 0.0033);
@@ -4031,7 +4571,8 @@ function drawCustomTreeOrnaments(
   imgMap: Map<string, HTMLImageElement>,
   showNames: boolean,
   t: number,
-  stormBlend: number
+  stormBlend: number,
+  theme: SantaTheme = 'haardvuur'
 ) {
   const { dx, dy, drawW, drawH } = rect;
   items.forEach((item, idx) => {
@@ -4055,7 +4596,7 @@ function drawCustomTreeOrnaments(
     ctx.translate(ox, oy);
     ctx.rotate(sway);
 
-    ctx.strokeStyle = '#FDE047';
+    ctx.strokeStyle = theme === 'winternacht' ? '#E2E8F0' : '#FDE047';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, -drawImgH * 0.5 - 7);
@@ -4082,7 +4623,8 @@ function drawCustomFloorCreations(
   showNames: boolean,
   t: number,
   stormBlend: number,
-  done: boolean
+  done: boolean,
+  theme: SantaTheme = 'haardvuur'
 ) {
   const { dx, dy, drawW, drawH } = rect;
   const floorSpots = [0.46, 0.56, 0.34, 0.62, 0.11, 0.51, 0.42, 0.59];
@@ -4105,7 +4647,8 @@ function drawCustomFloorCreations(
     const shakeX = stormBlend > 0.2 ? Math.sin(t * 30 + idx) * 2.5 * stormBlend : 0;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(24, 12, 5, 0.28)';
+    ctx.fillStyle =
+      theme === 'winternacht' ? 'rgba(12, 18, 38, 0.32)' : 'rgba(24, 12, 5, 0.28)';
     ctx.beginPath();
     ctx.ellipse(px, py - 1, drawImgW * 0.38, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -4236,6 +4779,7 @@ function drawSantaWalkCelSprite(
     walkPhase: number;
     isMoving: boolean;
     carriedGiftStyle: GiftStyle | null;
+    carriedGiftSprite?: ProcessedSprite | null;
     noiseStatus: NoiseStatus;
     t: number;
   }
@@ -4251,6 +4795,7 @@ function drawSantaWalkCelSprite(
     walkPhase,
     isMoving,
     carriedGiftStyle,
+    carriedGiftSprite,
     noiseStatus,
     t,
   } = p;
@@ -4278,7 +4823,13 @@ function drawSantaWalkCelSprite(
   if (carriedGiftStyle && noiseStatus === 'stil') {
     ctx.save();
     ctx.translate(drawW * 0.24, -drawH * 0.36);
-    drawCartoonGiftBox(ctx, drawH * 0.24, drawH * 0.21, carriedGiftStyle);
+    if (carriedGiftSprite) {
+      const gh = drawH * 0.235;
+      const gw = gh * carriedGiftSprite.aspect;
+      ctx.drawImage(carriedGiftSprite.canvas, -gw / 2, -gh * 0.85, gw, gh);
+    } else {
+      drawCartoonGiftBox(ctx, drawH * 0.24, drawH * 0.21, carriedGiftStyle);
+    }
     ctx.restore();
   }
   ctx.restore();
