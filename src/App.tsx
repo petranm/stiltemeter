@@ -21,6 +21,8 @@ import {
   Sparkles,
   Trees,
   Utensils,
+  Volume2,
+  VolumeX,
   Waves,
   X,
 } from 'lucide-react';
@@ -153,8 +155,10 @@ export default function App() {
     pearlsCollected: 0,
   });
 
-  // Fullscreen, dropdown & toast refs
+  // Fullscreen, hearth closeup, dropdown & toast refs
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isHearthFullscreen, setIsHearthFullscreen] = useState<boolean>(false);
+  const [hearthAudioEnabled, setHearthAudioEnabled] = useState<boolean>(true);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const envDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -206,14 +210,18 @@ export default function App() {
       ? settings.catCafeTheme
       : settings.waterTheme;
 
+  const isHearthSoundActive =
+    activeEnvironment === 'pakjeshuis' && isHearthFullscreen && hearthAudioEnabled;
+
   // Ambient soundscape lifecycle adapted to every environment and its selected theme
   useEffect(() => {
-    if (settings.ambientSound) {
-      audioEngine.startAmbient(settings.ambientVolume, activeEnvironment, activeTheme);
+    if (settings.ambientSound || isHearthSoundActive) {
+      const vol = isHearthSoundActive ? Math.max(0.55, settings.ambientVolume) : settings.ambientVolume;
+      audioEngine.startAmbient(vol, activeEnvironment, activeTheme);
     } else {
       audioEngine.stopAmbient();
     }
-  }, [settings.ambientSound, settings.ambientVolume, activeEnvironment, activeTheme]);
+  }, [settings.ambientSound, settings.ambientVolume, activeEnvironment, activeTheme, isHearthSoundActive]);
 
   useEffect(() => {
     return () => {
@@ -464,19 +472,24 @@ export default function App() {
       } else if (e.key.toLowerCase() === 'f' && activeTab === 'omgeving') {
         e.preventDefault();
         void toggleFullscreen();
-      } else if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement) {
-        setIsFullscreen(false);
+      } else if (e.key === 'Escape') {
+        if (isHearthFullscreen) {
+          setIsHearthFullscreen(false);
+        } else if (isFullscreen && !document.fullscreenElement) {
+          setIsFullscreen(false);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isFullscreen, toggleFullscreen]);
+  }, [activeTab, isFullscreen, isHearthFullscreen, toggleFullscreen]);
 
   const handleSelectEnvironment = (envId: EnvironmentId) => {
     setActiveEnvironment(envId);
     setActiveTab('omgeving');
     setEnvMenuOpen(false);
     setQuietStreakSeconds(0);
+    setIsHearthFullscreen(false);
     setStageNotice(null);
   };
 
@@ -799,6 +812,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     if (item.id === 'eigen-vis') setStudioTemplateId(null);
+                    setIsHearthFullscreen(false);
                     setActiveTab(item.id);
                     setEnvMenuOpen(false);
                   }}
@@ -843,7 +857,7 @@ export default function App() {
             <div
               ref={stageWrapperRef}
               className={
-                isFullscreen
+                isFullscreen || (activeEnvironment === 'pakjeshuis' && isHearthFullscreen)
                   ? `fixed inset-0 z-50 ${stageFullscreenBgClass} flex flex-col transition-shadow duration-200 ${
                       noiseStatus === 'te-luid'
                         ? 'ring-8 ring-inset ring-red-500'
@@ -867,6 +881,7 @@ export default function App() {
                   isSessionComplete={isSessionComplete}
                   approachSignal={santaApproachSignal}
                   peekSignal={santaPeekSignal}
+                  isHearthFullscreen={isHearthFullscreen}
                   theme={settings.santaTheme}
                   customCreatures={santaCustomCreatures}
                   showStudentNames={settings.showStudentNames}
@@ -874,6 +889,11 @@ export default function App() {
                     if (settings.soundEffects) audioEngine.playNoseBumpBoink();
                   }}
                   onSantaAction={(msg) => showNotice(msg)}
+                  onOpenHearthFullscreen={() => {
+                    setIsHearthFullscreen(true);
+                    setHearthAudioEnabled(true);
+                    audioEngine.playHearthCrackleBurst();
+                  }}
                 />
               )}
 
@@ -988,7 +1008,7 @@ export default function App() {
                   </div>
                 )}
 
-                {(isFullscreen || isTimerRunning) && (
+                {(isFullscreen || isHearthFullscreen || isTimerRunning) && (
                   <div className="bg-slate-950/70 backdrop-blur-xs text-white px-4 py-2 rounded-xl flex items-center gap-3 shadow-sm">
                     <span className="font-mono tabular-nums text-lg sm:text-xl font-semibold tracking-tight">
                       {formatTime(remainingSeconds)}
@@ -1005,10 +1025,10 @@ export default function App() {
               )}
 
               {/* Subtle Bottom-Left Tip (no environment switcher button inside stage!) */}
-              {!isFullscreen && (
+              {!isFullscreen && !isHearthFullscreen && (
                 <div className="pointer-events-none absolute bottom-3 left-4 text-xs font-medium text-white/90 drop-shadow-xs">
                   {activeEnvironment === 'pakjeshuis'
-                    ? 'Als het stil is komen er steeds kerstballen, lampjes, cadeautjes, een kerststalletje en een piek bij'
+                    ? 'Als het stil is komen er versieringen bij · klik op het haardvuur voor een knisperend haardscherm'
                     : activeEnvironment === 'betoverd-bos'
                     ? 'Tik op de open plek om eikels en besjes te strooien voor de bosdieren'
                     : activeEnvironment === 'kattencafe'
@@ -1017,8 +1037,43 @@ export default function App() {
                 </div>
               )}
 
+              {/* Cozy Fireplace Fullscreen Controls */}
+              {activeEnvironment === 'pakjeshuis' && isHearthFullscreen && (
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-stone-950/80 backdrop-blur-md text-amber-50 px-3.5 py-2 rounded-2xl flex items-center gap-2.5 shadow-xl border border-amber-300/25">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !hearthAudioEnabled;
+                      setHearthAudioEnabled(next);
+                      if (next) audioEngine.playHearthCrackleBurst();
+                    }}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                      hearthAudioEnabled
+                        ? 'bg-amber-500/25 text-amber-200 hover:bg-amber-500/35'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {hearthAudioEnabled ? (
+                      <Volume2 className="w-4 h-4 text-amber-300" />
+                    ) : (
+                      <VolumeX className="w-4 h-4" />
+                    )}
+                    {hearthAudioEnabled ? 'Knisperen aan' : 'Knisperen uit'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsHearthFullscreen(false)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Minimize2 className="w-4 h-4" />
+                    Terug naar pakjeshuis
+                  </button>
+                </div>
+              )}
+
               {/* Fullscreen Digibord Floating Control Strip */}
-              {isFullscreen && (
+              {isFullscreen && !isHearthFullscreen && (
                 <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-slate-950/75 backdrop-blur-md text-white px-3 py-2 rounded-2xl flex items-center gap-2 shadow-lg border border-white/15">
                   <button
                     type="button"

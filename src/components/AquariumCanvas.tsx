@@ -881,8 +881,15 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
 
         ctx.save();
         ctx.fillStyle = flake.color;
+        ctx.strokeStyle = '#241108';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.ellipse(flake.x, flake.y, flake.size, flake.size * 0.65, t + i, 0, Math.PI * 2);
+        ctx.ellipse(flake.x, flake.y, flake.size * 1.05, flake.size * 0.65, t + i, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(flake.x - flake.size * 0.25, flake.y - flake.size * 0.15, flake.size * 0.22, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -1110,18 +1117,23 @@ export const AquariumCanvas: React.FC<AquariumCanvasProps> = ({
         b.x += Math.sin(t * 2.2 + b.wobblePhase) * 0.35;
 
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${b.alpha})`;
-        ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * 0.25})`;
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(36, 17, 8, ${b.alpha * 0.52})`;
+        ctx.fillStyle = `rgba(224, 242, 254, ${b.alpha * 0.34})`;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Crisp specular highlight dot
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.9, b.alpha + 0.3)})`;
+        // Crisp cel rim highlight & dot
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, b.alpha + 0.38)})`;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.26, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, Math.max(1, b.r * 0.68), Math.PI * 1.08, Math.PI * 1.48);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, b.alpha + 0.4)})`;
+        ctx.beginPath();
+        ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.24, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -1303,26 +1315,43 @@ function drawSeabedDetails(
 
   pebbles.forEach((p) => {
     ctx.fillStyle = p.c;
+    ctx.strokeStyle = '#241108';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.ellipse(w * p.x, Math.min(h - 10, sandTop + p.y), p.rx, p.ry, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(w * p.x - p.rx * 0.26, Math.min(h - 10, sandTop + p.y) - p.ry * 0.34, p.rx * 0.36, p.ry * 0.22, -0.2, 0, Math.PI * 2);
+    ctx.fill();
   });
 
-  // Cute coral starfish resting on sand
+  // Expressive Hanna-Barbera coral starfish resting on sand
   const sx = w * 0.24;
   const sy = Math.min(h - 18, sandTop + 26);
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(-0.18);
-  ctx.fillStyle = '#F43F5E';
+  ctx.fillStyle = '#FB7185';
+  ctx.strokeStyle = '#241108';
+  ctx.lineWidth = 2.1;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   for (let i = 0; i < 5; i++) {
     const outerA = (i * Math.PI * 2) / 5 - Math.PI / 2;
     const innerA = outerA + Math.PI / 5;
-    ctx.lineTo(Math.cos(outerA) * 14, Math.sin(outerA) * 9);
-    ctx.lineTo(Math.cos(innerA) * 6, Math.sin(innerA) * 4);
+    ctx.lineTo(Math.cos(outerA) * 16, Math.sin(outerA) * 10);
+    ctx.lineTo(Math.cos(innerA) * 6.5, Math.sin(innerA) * 4.5);
   }
   ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Cute tiny comic eyes on starfish
+  ctx.fillStyle = '#241108';
+  ctx.beginPath();
+  ctx.arc(-2.5, -1.2, 1.3, 0, Math.PI * 2);
+  ctx.arc(2.5, -1.2, 1.3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -1337,20 +1366,23 @@ function drawTreasureChest(
   isOpen: boolean,
   t: number
 ) {
+  const INK = '#241108';
   ctx.save();
   ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   // Soft shadow on sand
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  ctx.fillStyle = 'rgba(24, 10, 4, 0.26)';
   ctx.beginPath();
-  ctx.ellipse(0, 12, 34, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 13, 38, 9, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Golden celebration glow when open or pearls collected
   if (isOpen || pearls > 0) {
-    const glowRadius = isOpen ? 68 + Math.sin(t * 3) * 6 : 36;
+    const glowRadius = isOpen ? 76 + Math.sin(t * 3) * 7 : 40;
     const glow = ctx.createRadialGradient(0, -10, 4, 0, -10, glowRadius);
-    glow.addColorStop(0, isOpen ? 'rgba(253, 224, 71, 0.55)' : 'rgba(253, 224, 71, 0.22)');
+    glow.addColorStop(0, isOpen ? 'rgba(253, 224, 71, 0.58)' : 'rgba(253, 224, 71, 0.26)');
     glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
@@ -1358,62 +1390,128 @@ function drawTreasureChest(
     ctx.fill();
   }
 
-  // Chest base
-  ctx.fillStyle = '#78350F';
-  ctx.strokeStyle = '#451A03';
-  ctx.lineWidth = 2;
+  // Chest base with warm cartoon wood + lower cel shadow
+  ctx.fillStyle = '#92400E';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(-28, -12, 56, 24, 4);
+  ctx.roundRect(-30, -12, 60, 26, 5);
   ctx.fill();
+
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(-29, 3, 58, 10);
+
+  // Horizontal plank ink line
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-29, -1);
+  ctx.lineTo(29, -1);
   ctx.stroke();
 
-  // Gold straps on chest base
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(-19, -12, 5, 24);
-  ctx.fillRect(14, -12, 5, 24);
+  // Re-stroke chest base border
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(-30, -12, 60, 26, 5);
+  ctx.stroke();
 
-  // Peeking pearls / golden coins inside chest
-  const visibleGems = Math.min(7, pearls + (isOpen ? 4 : 0));
-  for (let i = 0; i < visibleGems; i++) {
-    const gx = -16 + (i % 5) * 8;
-    const gy = -13 - Math.floor(i / 5) * 5;
-    ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FACC15';
+  // Gold straps with ink outlines & brass studs on chest base
+  ctx.fillStyle = '#FACC15';
+  ctx.lineWidth = 2;
+  [-21, 15].forEach((sx) => {
     ctx.beginPath();
-    ctx.arc(gx, gy, 4.2, 0, Math.PI * 2);
+    ctx.roundRect(sx, -12, 6.5, 26, 1.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(sx + 3.2, -5, 1.3, 0, Math.PI * 2);
+    ctx.arc(sx + 3.2, 8, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FACC15';
+  });
+
+  // Peeking gleaming pearls & gold coins inside chest
+  const visibleGems = Math.min(8, pearls + (isOpen ? 5 : 0));
+  for (let i = 0; i < visibleGems; i++) {
+    const gx = -18 + (i % 5) * 9;
+    const gy = -14 - Math.floor(i / 5) * 5.5;
+    ctx.fillStyle = i % 2 === 0 ? '#FFFBEB' : '#FACC15';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(gx - 1.3, gy - 1.3, 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Chest lid (opens slightly with pearls, opens wide when complete)
-  const lidTilt = isOpen ? -0.52 : pearls > 0 ? -0.14 - Math.min(0.18, pearls * 0.03) : 0;
+  // Hinged cartoon dome lid
+  const lidTilt = isOpen ? -0.56 : pearls > 0 ? -0.16 - Math.min(0.20, pearls * 0.03) : 0;
   ctx.save();
-  ctx.translate(-28, -12);
+  ctx.translate(-30, -12);
   ctx.rotate(lidTilt);
-  ctx.fillStyle = '#92400E';
-  ctx.strokeStyle = '#451A03';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = '#B45309';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(0, -8);
-  ctx.quadraticCurveTo(28, -20, 56, -8);
-  ctx.lineTo(56, 0);
+  ctx.lineTo(0, -9);
+  ctx.quadraticCurveTo(30, -23, 60, -9);
+  ctx.lineTo(60, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Lid gold bands
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(9, -12, 5, 12);
-  ctx.fillRect(42, -12, 5, 12);
+  // Lid cel top gloss
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(30, -13, 18, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lid gold bands with ink edges
+  ctx.fillStyle = '#FACC15';
+  ctx.lineWidth = 2;
+  [9, 44.5].forEach((bx) => {
+    ctx.fillRect(bx, -13.5, 6.5, 13.5);
+    ctx.strokeRect(bx, -13.5, 6.5, 13.5);
+  });
   ctx.restore();
 
-  // Center lock clasp
-  ctx.fillStyle = '#FBBF24';
-  ctx.strokeStyle = '#78350F';
-  ctx.lineWidth = 1.5;
+  // Center golden lock clasp with keyhole
+  ctx.fillStyle = '#FDE047';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(-5, -15, 10, 11, 2);
+  ctx.roundRect(-6, -16, 12, 12, 3);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(0, -11.5, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Twinkling 4-point cartoon sparkles around chest when open or holding pearls
+  if (isOpen || pearls > 0) {
+    const spPulse = 0.65 + 0.35 * Math.sin(t * 5.2);
+    [[-22, -26], [24, -22], [2, -32]].forEach(([sx, sy], idx) => {
+      const r = (isOpen ? 5.5 : 3.8) * (idx % 2 === 0 ? spPulse : 1.15 - spPulse * 0.3);
+      ctx.fillStyle = '#FFFBEB';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.quadraticCurveTo(sx, sy, sx + r, sy);
+      ctx.quadraticCurveTo(sx, sy, sx, sy + r);
+      ctx.quadraticCurveTo(sx, sy, sx - r, sy);
+      ctx.quadraticCurveTo(sx, sy, sx, sy - r);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
 
   ctx.restore();
 }
@@ -1675,22 +1773,30 @@ function drawBuiltInSpecies(
 
 function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, startled: boolean) {
   ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#241108';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(x, y, startled ? r * 1.3 : r, 0, Math.PI * 2);
+  ctx.arc(x, y, startled ? r * 1.32 : r, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#241108';
   ctx.beginPath();
   ctx.arc(x + r * 0.2, y, startled ? r * 0.45 : r * 0.56, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(x + r * 0.35, y - r * 0.25, r * 0.2, 0, Math.PI * 2);
+  ctx.arc(x + r * 0.35, y - r * 0.25, r * 0.24, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawClownfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  const INK = '#241108';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+
   // Tail
   ctx.fillStyle = '#EA580C';
   ctx.beginPath();
@@ -1699,15 +1805,18 @@ function drawClownfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.quadraticCurveTo(-s * 1.05, wag * 0.5, -s * 1.22, s * 0.42 + wag);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Dorsal & ventral fins
   ctx.fillStyle = '#F97316';
   ctx.beginPath();
   ctx.ellipse(-s * 0.05, -s * 0.48, s * 0.42, s * 0.2, -0.1, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.beginPath();
   ctx.ellipse(-s * 0.15, s * 0.45, s * 0.28, s * 0.14, 0.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Main body
   ctx.fillStyle = '#FB923C';
@@ -1715,15 +1824,15 @@ function drawClownfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.ellipse(0, 0, s * 0.84, s * 0.52, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Crisp white clownfish bands with subtle dark outline
+  // Crisp white clownfish bands with comic ink border
   ctx.save();
   ctx.beginPath();
   ctx.ellipse(0, 0, s * 0.84, s * 0.52, 0, 0, Math.PI * 2);
   ctx.clip();
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = '#1E293B';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
   [-0.36, 0.18].forEach((bx) => {
     ctx.beginPath();
     ctx.roundRect(s * bx - s * 0.11, -s * 0.6, s * 0.22, s * 1.2, 4);
@@ -1732,16 +1841,35 @@ function drawClownfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   });
   ctx.restore();
 
+  // Outer ink contour + cel sheen
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.84, s * 0.52, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
   // Pectoral fin
   ctx.fillStyle = '#F97316';
   ctx.beginPath();
   ctx.ellipse(s * 0.04, s * 0.14, s * 0.22, s * 0.12, 0.35 + wag * 0.02, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  drawEye(ctx, s * 0.48, -s * 0.1, s * 0.14, startled);
+  // Cute smile
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(s * 0.64, s * 0.1, s * 0.12, 0.2, Math.PI * 0.85);
+  ctx.stroke();
+
+  drawEye(ctx, s * 0.48, -s * 0.1, s * 0.15, startled);
 }
 
 function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  const INK = '#241108';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.lineJoin = 'round';
+
   // Bright yellow tail
   ctx.fillStyle = '#FACC15';
   ctx.beginPath();
@@ -1750,12 +1878,14 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.lineTo(-s * 1.18, s * 0.4 + wag);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Royal blue body
   ctx.fillStyle = '#2563EB';
   ctx.beginPath();
   ctx.ellipse(0, 0, s * 0.88, s * 0.54, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Signature navy palette stripe
   ctx.fillStyle = '#0F172A';
@@ -1771,13 +1901,19 @@ function drawBlueTang(ctx: CanvasRenderingContext2D, s: number, wag: number, sta
   ctx.beginPath();
   ctx.ellipse(s * 0.02, s * 0.14, s * 0.24, s * 0.11, 0.4 + wag * 0.02, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  drawEye(ctx, s * 0.52, -s * 0.12, s * 0.13, startled);
+  drawEye(ctx, s * 0.52, -s * 0.12, s * 0.14, startled);
 }
 
 function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  const INK = '#241108';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.lineJoin = 'round';
+
   // Sweeping top & bottom fins
-  ctx.fillStyle = '#E2E8F0';
+  ctx.fillStyle = '#FFFDF7';
   ctx.beginPath();
   ctx.moveTo(s * 0.72, 0);
   ctx.quadraticCurveTo(s * 0.05, -s * 1.05, -s * 0.68, -s * 0.96 + wag * 0.6);
@@ -1787,7 +1923,6 @@ function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.closePath();
   ctx.fill();
 
-  // Golden stripes
   ctx.save();
   ctx.clip();
   ctx.fillStyle = '#F59E0B';
@@ -1798,23 +1933,30 @@ function drawAngelfish(ctx: CanvasRenderingContext2D, s: number, wag: number, st
   ctx.fillRect(s * 0.36, -s, s * 0.14, s * 2);
   ctx.restore();
 
-  drawEye(ctx, s * 0.42, -s * 0.08, s * 0.11, startled);
+  ctx.stroke();
+  drawEye(ctx, s * 0.42, -s * 0.08, s * 0.12, startled);
 }
 
 function drawSeaTurtle(ctx: CanvasRenderingContext2D, s: number, phase: number, startled: boolean) {
+  const INK = '#241108';
   const paddle = Math.sin(phase * 0.9) * 0.32;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
 
   // Back flipper
   ctx.fillStyle = '#15803D';
   ctx.beginPath();
   ctx.ellipse(-s * 0.58, s * 0.32, s * 0.3, s * 0.13, -0.4 - paddle * 0.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Head
   ctx.fillStyle = '#22C55E';
   ctx.beginPath();
   ctx.ellipse(s * 0.78, -s * 0.04, s * 0.28, s * 0.2, -0.1, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Domed shell
   ctx.fillStyle = '#166534';
@@ -1822,24 +1964,21 @@ function drawSeaTurtle(ctx: CanvasRenderingContext2D, s: number, phase: number, 
   ctx.ellipse(-s * 0.02, 0, s * 0.66, s * 0.44, 0, Math.PI, Math.PI * 2);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Belly plate
   ctx.fillStyle = '#BEF264';
   ctx.beginPath();
   ctx.ellipse(-s * 0.02, s * 0.06, s * 0.62, s * 0.18, 0, 0, Math.PI);
   ctx.fill();
+  ctx.stroke();
 
   // Hexagonal shell accents
   ctx.fillStyle = '#15803D';
   ctx.beginPath();
   ctx.ellipse(-s * 0.02, -s * 0.18, s * 0.22, s * 0.14, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(-s * 0.34, -s * 0.12, s * 0.16, s * 0.11, -0.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(s * 0.3, -s * 0.12, s * 0.16, s * 0.11, 0.2, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.stroke();
 
   // Front rowing flipper
   ctx.fillStyle = '#22C55E';
@@ -1849,57 +1988,74 @@ function drawSeaTurtle(ctx: CanvasRenderingContext2D, s: number, phase: number, 
   ctx.beginPath();
   ctx.ellipse(s * 0.12, s * 0.22, s * 0.16, s * 0.38, -0.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.restore();
 
-  drawEye(ctx, s * 0.88, -s * 0.1, s * 0.08, startled);
+  drawEye(ctx, s * 0.88, -s * 0.1, s * 0.09, startled);
 }
 
 function drawSeahorse(ctx: CanvasRenderingContext2D, s: number, phase: number, startled: boolean) {
+  const INK = '#241108';
   const finFlutter = Math.sin(phase * 3) * 0.25;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
+  ctx.lineCap = 'round';
 
   // Tiny dorsal fin
   ctx.fillStyle = '#FDBA74';
   ctx.beginPath();
   ctx.ellipse(-s * 0.36, s * 0.05, s * 0.2, s * 0.12, finFlutter, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  // Curved S-shaped body
-  ctx.strokeStyle = '#F59E0B';
-  ctx.lineWidth = s * 0.42;
-  ctx.lineCap = 'round';
+  // Curved S-shaped body with dark outer stroke + amber fill stroke
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.48;
   ctx.beginPath();
   ctx.moveTo(s * 0.08, -s * 0.55);
   ctx.bezierCurveTo(-s * 0.24, -s * 0.12, s * 0.32, s * 0.35, -s * 0.08, s * 0.85);
   ctx.stroke();
 
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = s * 0.36;
+  ctx.stroke();
+
   // Curled tail tip
-  ctx.lineWidth = s * 0.2;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.24;
   ctx.beginPath();
   ctx.arc(-s * 0.22, s * 0.86, s * 0.16, 0, Math.PI * 1.4);
   ctx.stroke();
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = s * 0.15;
+  ctx.stroke();
 
   // Snout & head
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
   ctx.fillStyle = '#FBBF24';
   ctx.beginPath();
   ctx.arc(s * 0.1, -s * 0.58, s * 0.28, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.beginPath();
   ctx.roundRect(s * 0.26, -s * 0.64, s * 0.34, s * 0.14, 4);
   ctx.fill();
+  ctx.stroke();
 
-  drawEye(ctx, s * 0.16, -s * 0.62, s * 0.09, startled);
+  drawEye(ctx, s * 0.16, -s * 0.62, s * 0.095, startled);
 }
 
 function drawJellyfish(ctx: CanvasRenderingContext2D, s: number, pulse: number, phase: number) {
+  const INK = '#241108';
   const bellW = s * (0.68 + pulse * 0.09);
   const bellH = s * (0.56 - pulse * 0.07);
 
-  // Flowing translucent tentacles
-  ctx.strokeStyle = 'rgba(244, 114, 182, 0.72)';
-  ctx.lineWidth = 2.4;
   ctx.lineCap = 'round';
   for (let i = -2; i <= 2; i++) {
     const startX = i * (bellW * 0.28);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.8;
     ctx.beginPath();
     ctx.moveTo(startX, 0);
     ctx.bezierCurveTo(
@@ -1911,24 +2067,37 @@ function drawJellyfish(ctx: CanvasRenderingContext2D, s: number, pulse: number, 
       s * 1.2
     );
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.88)';
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
   }
 
-  // Translucent dome bell
   const bellGrad = ctx.createRadialGradient(0, -bellH * 0.4, 2, 0, -bellH * 0.2, bellW);
-  bellGrad.addColorStop(0, 'rgba(253, 242, 248, 0.92)');
-  bellGrad.addColorStop(0.65, 'rgba(244, 114, 182, 0.74)');
-  bellGrad.addColorStop(1, 'rgba(192, 132, 252, 0.82)');
+  bellGrad.addColorStop(0, 'rgba(253, 242, 248, 0.96)');
+  bellGrad.addColorStop(0.65, 'rgba(244, 114, 182, 0.82)');
+  bellGrad.addColorStop(1, 'rgba(192, 132, 252, 0.90)');
   ctx.fillStyle = bellGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.arc(0, 0, bellW, Math.PI, 0);
   ctx.quadraticCurveTo(bellW * 0.5, bellH * 0.22, 0, bellH * 0.08);
   ctx.quadraticCurveTo(-bellW * 0.5, bellH * 0.22, -bellW, 0);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
+
+  // Friendly cartoon eyes on jellyfish dome
+  drawEye(ctx, -bellW * 0.28, -bellH * 0.25, s * 0.1, false);
+  drawEye(ctx, bellW * 0.28, -bellH * 0.25, s * 0.1, false);
 }
 
 function drawPufferfish(ctx: CanvasRenderingContext2D, s: number, wag: number, startled: boolean) {
+  const INK = '#241108';
   const puff = startled ? 1.26 : 1;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.lineJoin = 'round';
 
   // Tiny tail
   ctx.fillStyle = '#D97706';
@@ -1938,12 +2107,14 @@ function drawPufferfish(ctx: CanvasRenderingContext2D, s: number, wag: number, s
   ctx.lineTo(-s * 0.98 * puff, s * 0.28 + wag);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Round spotted body
   ctx.fillStyle = '#FBBF24';
   ctx.beginPath();
   ctx.ellipse(0, 0, s * 0.7 * puff, s * 0.62 * puff, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Cream belly
   ctx.fillStyle = '#FEF3C7';
@@ -1964,27 +2135,27 @@ function drawPufferfish(ctx: CanvasRenderingContext2D, s: number, wag: number, s
     ctx.fill();
   });
 
-  // Little spikes visible when startled!
   if (startled) {
-    ctx.strokeStyle = '#B45309';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) {
       ctx.beginPath();
       ctx.moveTo(Math.cos(a) * s * 0.72 * puff, Math.sin(a) * s * 0.64 * puff);
-      ctx.lineTo(Math.cos(a) * s * 0.88 * puff, Math.sin(a) * s * 0.8 * puff);
+      ctx.lineTo(Math.cos(a) * s * 0.9 * puff, Math.sin(a) * s * 0.82 * puff);
       ctx.stroke();
     }
   }
 
-  drawEye(ctx, s * 0.36 * puff, -s * 0.14 * puff, s * 0.14, startled);
+  drawEye(ctx, s * 0.36 * puff, -s * 0.14 * puff, s * 0.15, startled);
 }
 
 function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
+  const INK = '#241108';
   const wingFlap = Math.sin(phase * 0.8) * s * 0.24;
 
   // Long graceful tail
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.moveTo(-s * 0.55, 0);
   ctx.quadraticCurveTo(-s * 1.1, wingFlap * 0.3, -s * 1.5, -wingFlap * 0.2);
@@ -1992,6 +2163,9 @@ function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
 
   // Sweeping wings
   ctx.fillStyle = '#334155';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(s * 0.72, 0);
   ctx.quadraticCurveTo(s * 0.1, -s * 0.65 + wingFlap, -s * 0.55, -s * 0.16);
@@ -2000,16 +2174,13 @@ function drawMantaRay(ctx: CanvasRenderingContext2D, s: number, phase: number) {
   ctx.quadraticCurveTo(s * 0.1, s * 0.65 - wingFlap, s * 0.72, 0);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Soft pale underside sheen
-  ctx.fillStyle = '#94A3B8';
+  ctx.fillStyle = '#CBD5E1';
   ctx.beginPath();
   ctx.ellipse(s * 0.12, 0, s * 0.42, s * 0.14, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle eye
-  ctx.fillStyle = '#F8FAFC';
-  ctx.beginPath();
-  ctx.arc(s * 0.52, -s * 0.08, 2.2, 0, Math.PI * 2);
-  ctx.fill();
+  drawEye(ctx, s * 0.48, -s * 0.08, s * 0.09, false);
 }

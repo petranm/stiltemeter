@@ -14,96 +14,141 @@ export interface ColoringTemplate {
   subtitle: string;
   viewBox: string;
   svgPaths: string[];
+  detailPaths?: string[];
+  fillPaths?: string[];
+  shinePaths?: string[];
 }
 
 export const COLORING_TEMPLATES: ColoringTemplate[] = [
   // =========================================================================
-  // 1. AQUARIUM (5 templates)
+  // 1. AQUARIUM (5 Hanna-Barbera cartoon templates)
   // =========================================================================
   {
     id: 'tropische-vis',
     environment: 'aquarium',
     placement: 'swim',
     title: 'Tropische Vis',
-    subtitle: 'Met vrolijke strepen en golvende staart',
+    subtitle: 'Vrolijke cartoonvis met grote ogen, wapperende vinnen & belletjes',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Body
-      'M 95 120 C 125 60, 235 60, 275 120 C 235 180, 125 180, 95 120 Z',
-      // Tail fin
-      'M 100 120 L 42 74 C 54 102, 54 138, 42 166 Z',
-      // Top dorsal fin
-      'M 148 76 C 170 40, 215 44, 228 80',
-      // Bottom fin
-      'M 156 164 C 174 190, 206 188, 218 162',
-      // Pectoral fin
-      'M 178 130 C 194 114, 216 122, 208 144 C 196 148, 184 142, 178 130 Z',
-      // Decorative stripes
-      'M 145 78 C 136 108, 136 132, 145 162',
-      'M 186 73 C 176 105, 176 135, 186 167',
-      'M 224 81 C 216 106, 216 134, 224 159',
-      // Eye outer & smile
-      'M 246 108 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      'M 248 108 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0',
-      'M 255 132 C 263 134, 269 130, 273 123',
+      // Bouncy curved cartoon fish body
+      'M 94 124 C 118 56, 224 52, 276 112 C 288 124, 286 142, 266 146 C 218 184, 126 178, 94 124 Z',
+      // Big fluffy cartoon tail fin
+      'M 96 124 C 72 94, 44 68, 34 78 C 50 104, 54 120, 46 130 C 54 140, 48 156, 36 174 C 52 182, 76 154, 96 124 Z',
+      // Wavy top dorsal fin
+      'M 136 74 C 148 36, 178 32, 188 46 C 198 34, 224 44, 228 74',
+      // Bottom ventral fin
+      'M 152 168 C 166 196, 198 198, 212 164',
+      // Expressive side pectoral fin
+      'M 176 128 C 196 110, 222 120, 212 146 C 198 154, 182 144, 176 128 Z',
+      // Bold cartoon stripes
+      'M 138 74 C 126 106, 128 138, 140 165',
+      'M 178 65 C 166 100, 168 140, 178 168',
+      'M 218 72 C 208 104, 210 138, 218 160',
+      // Oversized Hanna-Barbera cartoon eye
+      'M 244 102 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+      // Big smiling cartoon lips
+      'M 278 126 C 266 138, 248 138, 238 126',
     ],
+    detailPaths: [
+      // Eyebrow & cheek dimple
+      'M 230 82 C 242 74, 256 76, 264 84',
+      'M 236 124 C 240 120, 244 122, 244 126',
+      // Fin ray lines
+      'M 68 104 L 46 88 M 70 124 L 52 128 M 68 144 L 46 162',
+      'M 164 68 L 166 44 M 192 68 L 198 46',
+      'M 186 132 L 204 128 M 186 138 L 204 140',
+      // Playful rising cartoon bubbles
+      'M 304 96 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+      'M 320 66 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      'M 308 42 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+    ],
+    fillPaths: ['M 248 102 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0'],
+    shinePaths: ['M 250 99 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0'],
   },
   {
     id: 'zeeschildpad',
     environment: 'aquarium',
     placement: 'swim',
     title: 'Zeeschildpad',
-    subtitle: 'Met een mooi schild om in te kleuren',
+    subtitle: 'Blije zeeschildpad met cartoonschild, vinnen & belletjes',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Shell dome
-      'M 95 135 C 95 72, 225 72, 232 135 Z',
-      // Belly line
-      'M 95 135 C 135 152, 198 152, 232 135',
-      // Head & neck
-      'M 226 116 C 248 96, 286 92, 294 114 C 300 132, 280 144, 256 140 L 232 135',
-      // Front flipper
-      'M 206 142 C 220 176, 250 192, 260 182 C 266 172, 248 154, 230 142',
-      // Back flipper
-      'M 116 142 C 92 162, 72 178, 84 184 C 98 188, 122 166, 134 146',
-      // Tail
-      'M 96 134 L 74 140 L 96 142',
-      // Shell hexagons / segments
-      'M 132 104 L 164 90 L 196 104 L 196 128 L 164 136 L 132 128 Z',
-      'M 164 90 L 164 78',
-      'M 132 104 L 112 106',
-      'M 196 104 L 216 106',
-      'M 132 128 L 106 134',
-      'M 196 128 L 222 134',
-      // Eye & smile
-      'M 272 112 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 274 128 C 282 130, 288 128, 292 124',
+      // Domed shell rim
+      'M 86 138 C 86 64, 232 62, 240 134 C 202 152, 124 154, 86 138 Z',
+      // Scalloped shell skirt band
+      'M 90 130 C 128 144, 198 144, 236 126',
+      // Expressive cartoon head & neck
+      'M 232 114 C 248 86, 294 80, 306 106 C 314 128, 292 146, 260 138 L 236 134',
+      // Big cartoon eye
+      'M 278 106 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      // Front rowing flipper
+      'M 206 142 C 214 182, 250 202, 264 190 C 274 180, 254 152, 232 140',
+      // Back flipper & cute little tail
+      'M 114 144 C 86 164, 62 184, 78 192 C 94 196, 122 170, 134 148',
+      'M 88 134 L 62 142 L 88 144',
+      // Shell cartoon plates
+      'M 134 102 L 166 86 L 198 102 L 196 126 L 164 134 L 132 126 Z',
     ],
+    detailPaths: [
+      // Shell spokes & spots
+      'M 166 86 L 166 72 M 134 102 L 106 106 M 198 102 L 224 104 M 132 126 L 104 132 M 196 126 L 224 132',
+      // Joyful grin, cheek & eyebrow
+      'M 268 90 C 276 84, 288 85, 294 92',
+      'M 274 128 C 286 132, 298 126, 304 118',
+      'M 270 124 C 273 122, 276 124, 276 128',
+      // Flipper spots & bubbles
+      'M 232 164 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      'M 244 178 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0',
+      'M 324 88 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      'M 332 62 m -4.5 0 a 4.5 4.5 0 1 0 9 0 a 4.5 4.5 0 1 0 -9 0',
+    ],
+    fillPaths: ['M 281 106 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
+    shinePaths: ['M 283 103 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
   },
   {
     id: 'kwal',
     environment: 'aquarium',
     placement: 'swim',
     title: 'Vrolijke Kwal',
-    subtitle: 'Met lange kronkelende tentakels',
+    subtitle: 'Swingt door het water met grote cartoonogen & krultentakels',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Bell dome
-      'M 105 112 C 105 44, 255 44, 255 112 C 242 124, 224 114, 210 122 C 196 130, 180 116, 165 122 C 150 128, 132 114, 118 122 C 110 124, 105 118, 105 112 Z',
-      // Decorative spots on bell
-      'M 145 78 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
-      'M 215 74 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
-      'M 180 62 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
-      // Eyes & smile
-      'M 158 98 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 202 98 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 170 105 C 176 112, 184 112, 190 105',
-      // Tentacles
-      'M 124 122 C 112 152, 138 174, 120 208',
-      'M 150 124 C 164 156, 140 182, 156 214',
-      'M 180 122 C 168 158, 194 184, 180 218',
-      'M 210 124 C 224 156, 198 182, 214 214',
-      'M 236 120 C 248 150, 224 176, 240 206',
+      // Bouncy bell dome with ruffled cartoon skirt
+      'M 98 112 C 98 36, 262 36, 262 112 C 254 126, 234 114, 220 124 C 206 134, 194 116, 180 124 C 166 132, 152 116, 138 124 C 124 132, 106 122, 98 112 Z',
+      // Oversized Tom & Jerry style eyes
+      'M 154 96 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      'M 206 96 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      // Happy wide grin
+      'M 168 108 C 174 118, 186 118, 192 108',
+      // Curving cartoon tentacles (double outline on outer ones for coloring!)
+      'M 116 122 C 98 154, 134 176, 108 212',
+      'M 146 124 C 166 156, 136 184, 154 218',
+      'M 180 124 C 162 158, 198 186, 180 222',
+      'M 214 124 C 232 156, 196 184, 214 218',
+      'M 244 120 C 262 152, 228 176, 250 210',
+    ],
+    detailPaths: [
+      // Raised cheerful brows & rosy cheeks
+      'M 140 76 C 148 68, 160 68, 166 76',
+      'M 194 76 C 200 68, 212 68, 220 76',
+      'M 134 108 C 138 104, 144 106, 144 110',
+      'M 216 110 C 216 106, 222 104, 226 108',
+      // Fun polka dots on dome
+      'M 132 68 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      'M 180 54 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+      'M 228 68 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      // Rising bubbles
+      'M 76 74 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+      'M 290 62 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+    ],
+    fillPaths: [
+      'M 157 96 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      'M 203 96 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+    ],
+    shinePaths: [
+      'M 159 93 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+      'M 205 93 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
     ],
   },
   {
@@ -111,22 +156,45 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'aquarium',
     placement: 'swim',
     title: 'Blije Octopus',
-    subtitle: 'Met acht grappige armen en zuignappen',
+    subtitle: 'Grappige octopus met acht krullende armen en zuignappen',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Head
-      'M 128 118 C 118 54, 242 54, 232 118 C 230 132, 218 142, 180 142 C 142 142, 130 132, 128 118 Z',
-      // Eyes & mouth
-      'M 158 106 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      'M 202 106 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      'M 170 122 C 176 130, 184 130, 190 122',
-      // Arms curving outward
-      'M 134 130 C 98 134, 68 122, 62 144 C 58 158, 86 164, 118 148',
-      'M 142 138 C 106 160, 82 184, 96 196 C 110 206, 132 178, 154 148',
-      'M 164 142 C 154 178, 142 204, 158 210 C 172 214, 178 184, 180 144',
-      'M 196 142 C 206 178, 218 204, 202 210 C 188 214, 182 184, 180 144',
-      'M 218 138 C 254 160, 278 184, 264 196 C 250 206, 228 178, 206 148',
-      'M 226 130 C 262 134, 292 122, 298 144 C 302 158, 274 164, 242 148',
+      // Bulbous Hanna-Barbera cartoon head
+      'M 122 114 C 110 40, 250 40, 238 114 C 234 132, 218 140, 180 140 C 142 140, 126 132, 122 114 Z',
+      // Big expressive cartoon eyes
+      'M 156 102 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      'M 204 102 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      // Big cheeky smirk
+      'M 164 120 C 174 132, 190 132, 198 118',
+      // Curving tentacles
+      'M 128 128 C 90 130, 56 112, 48 138 C 42 158, 78 168, 114 146',
+      'M 138 136 C 98 158, 72 188, 88 202 C 104 214, 130 182, 152 146',
+      'M 162 140 C 150 180, 136 210, 156 216 C 172 220, 178 186, 180 142',
+      'M 198 140 C 210 180, 224 210, 204 216 C 188 220, 182 186, 180 142',
+      'M 222 136 C 262 158, 288 188, 272 202 C 256 214, 230 182, 208 146',
+      'M 232 128 C 270 130, 304 112, 312 138 C 318 158, 282 168, 246 146',
+    ],
+    detailPaths: [
+      // Eyebrows & spots on head
+      'M 142 82 C 150 74, 162 76, 168 84',
+      'M 192 84 C 198 76, 210 74, 218 82',
+      'M 180 58 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+      'M 212 66 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      // Cute suction cup rings along bottom arms
+      'M 76 148 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 94 144 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 104 188 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 256 188 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 266 144 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 284 148 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+    ],
+    fillPaths: [
+      'M 159 102 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      'M 201 102 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+    ],
+    shinePaths: [
+      'M 161 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
+      'M 203 99 m -2.3 0 a 2.3 2.3 0 1 0 4.6 0 a 2.3 2.3 0 1 0 -4.6 0',
     ],
   },
   {
@@ -134,57 +202,76 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'aquarium',
     placement: 'swim',
     title: 'Kleine Walvis',
-    subtitle: 'Met een waterfontein en brede glimlach',
+    subtitle: 'Vrolijke cartoonwalvis met waterfontein & sterrenspetters',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Body
-      'M 94 142 C 94 74, 240 66, 286 116 C 302 134, 296 166, 258 170 C 194 176, 126 172, 94 142 Z',
-      // Tail fluke
-      'M 96 142 C 74 136, 56 112, 40 100 C 50 124, 58 138, 72 146 C 54 156, 46 170, 42 184 C 66 178, 82 162, 96 146',
-      // Belly curve
-      'M 176 169 C 208 152, 254 148, 292 150',
-      // Flipper
-      'M 206 154 C 216 178, 236 186, 242 174 C 244 164, 232 154, 222 150',
-      // Eye & smile
-      'M 254 128 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
-      'M 254 152 C 272 150, 284 144, 293 136',
-      // Water spout
-      'M 222 82 C 220 56, 206 42, 192 48',
-      'M 222 82 C 224 54, 240 42, 254 48',
+      // Chubby squash-and-stretch cartoon whale body
+      'M 86 148 C 86 68, 244 62, 296 116 C 314 136, 306 172, 260 176 C 192 182, 120 178, 86 148 Z',
+      // Big expressive tail fluke
+      'M 88 148 C 66 140, 46 110, 30 98 C 42 126, 52 142, 66 150 C 46 160, 38 176, 34 192 C 60 186, 78 168, 88 152',
+      // Curved ribbed belly section
+      'M 162 175 C 198 152, 250 146, 298 152',
+      // Happy flipper
+      'M 202 158 C 214 188, 240 196, 248 180 C 250 168, 236 156, 222 152',
+      // Big joyful cartoon eye
+      'M 252 124 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
+      // Wide cartoon whale smile
+      'M 248 156 C 272 154, 288 146, 300 134',
+      // Splashy water fountain plumes
+      'M 218 82 C 216 52, 198 34, 180 44 C 194 48, 206 58, 212 82',
+      'M 224 82 C 228 50, 246 34, 264 44 C 250 48, 238 58, 230 82',
     ],
+    detailPaths: [
+      // Eyebrow & smile dimple
+      'M 240 106 C 248 98, 260 98, 268 106',
+      'M 244 150 C 248 146, 252 150, 250 156',
+      // Belly ribs
+      'M 188 164 L 194 176 M 214 158 L 220 174 M 242 154 L 246 172 M 268 152 L 270 168',
+      // Splash droplets around fountain
+      'M 170 54 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 274 54 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+      'M 222 30 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+    ],
+    fillPaths: ['M 255 124 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0'],
+    shinePaths: ['M 257 121 m -2.1 0 a 2.1 2.1 0 1 0 4.2 0 a 2.1 2.1 0 1 0 -4.2 0'],
   },
 
   // =========================================================================
-  // 2. KERSTMAN PAKJESHUIS (5 templates)
+  // 2. KERSTMAN PAKJESHUIS (5 Hanna-Barbera cartoon templates)
   // =========================================================================
   {
     id: 'kerstbal',
     environment: 'pakjeshuis',
     placement: 'tree',
     title: 'Kerstbal',
-    subtitle: 'Hangt straks echt te glanzen in de kerstboom',
+    subtitle: 'Feestelijke cartoonkerstbal met hulstblaadjes & sterrenband',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Hanging ring
-      'M 180 34 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
-      // Ornament cap
-      'M 162 62 L 166 44 L 194 44 L 198 62 Z',
-      'M 172 44 L 172 62',
-      'M 188 44 L 188 62',
-      // Bauble sphere
-      'M 180 140 m -78 0 a 78 78 0 1 0 156 0 a 78 78 0 1 0 -156 0',
-      // Top decorative wave band
-      'M 110 106 C 128 96, 144 114, 162 104 C 178 94, 194 114, 212 104 C 228 96, 240 104, 250 106',
-      // Center zigzag stripe
-      'M 103 142 L 122 126 L 142 146 L 162 126 L 180 146 L 198 126 L 218 146 L 238 126 L 257 142',
-      // Bottom decorative band
-      'M 113 176 C 145 190, 215 190, 247 176',
-      // Little decorative dots
-      'M 145 86 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 180 80 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 215 86 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 155 166 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 205 166 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      // Hanging ring & scalloped cap
+      'M 180 30 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      'M 158 62 L 164 40 L 196 40 L 202 62 C 188 66, 172 66, 158 62 Z',
+      // Big round bauble
+      'M 180 142 m -78 0 a 78 78 0 1 0 156 0 a 78 78 0 1 0 -156 0',
+      // Playful wavy upper & lower bands
+      'M 108 106 C 128 92, 146 114, 164 102 C 182 90, 198 114, 216 102 C 232 92, 244 104, 252 106',
+      'M 103 144 L 122 126 L 142 148 L 162 126 L 180 148 L 198 126 L 218 148 L 238 126 L 257 144',
+      'M 114 180 C 148 194, 212 194, 246 180',
+      // Holly sprig on cap
+      'M 162 52 C 138 34, 122 44, 134 58 C 142 66, 154 62, 162 54',
+      'M 198 52 C 222 34, 238 44, 226 58 C 218 66, 206 62, 198 54',
+    ],
+    detailPaths: [
+      'M 172 40 L 172 62 M 188 40 L 188 62',
+      // Decorative polka dots & stars
+      'M 144 86 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 180 80 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 216 86 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 154 166 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+      'M 206 166 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
+      // Cartoon gloss arc & 4-point sparkles
+      'M 122 122 C 122 104, 132 90, 144 82',
+      'M 78 88 Q 84 88 84 80 Q 84 88 90 88 Q 84 88 84 96 Q 84 88 78 88',
+      'M 272 170 Q 278 170 278 162 Q 278 170 284 170 Q 278 170 278 178 Q 278 170 272 170',
     ],
   },
   {
@@ -192,31 +279,37 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'pakjeshuis',
     placement: 'floor',
     title: 'Feestelijk Cadeau',
-    subtitle: 'Komt onder de kerstboom te liggen',
+    subtitle: 'Swinging cartooncadeau met grote strik, label & sterretjes',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Gift box main body
-      'M 110 104 L 250 104 L 250 212 L 110 212 Z',
-      // Lid
-      'M 98 78 L 262 78 L 262 104 L 98 104 Z',
-      // Vertical ribbon
-      'M 164 78 L 164 212',
-      'M 196 78 L 196 212',
-      // Horizontal ribbon
-      'M 110 144 L 250 144',
-      'M 110 168 L 250 168',
-      // Big bow left & right loops
-      'M 176 78 C 144 46, 108 42, 114 66 C 118 80, 152 80, 174 78',
-      'M 184 78 C 216 46, 252 42, 246 66 C 242 80, 208 80, 186 78',
-      // Bow center knot
-      'M 180 76 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
-      // Gift tag hanging on side
-      'M 196 96 L 222 118 L 210 132 L 186 110 Z',
-      // Polka dots on gift wrap
-      'M 136 124 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 224 124 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 136 190 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 224 190 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      // Bouncy squash-and-stretch cartoon gift box
+      'M 110 104 C 106 142, 108 182, 114 214 L 246 214 C 252 182, 254 142, 250 104 Z',
+      // Slightly overhanging jaunty lid
+      'M 96 76 L 264 76 L 262 104 L 98 104 Z',
+      // Vertical & horizontal ribbons
+      'M 164 76 L 164 214',
+      'M 196 76 L 196 214',
+      'M 108 144 L 252 144',
+      'M 108 168 L 252 168',
+      // Big puffy Hanna-Barbera bow loops & tails
+      'M 176 76 C 142 36, 98 34, 106 62 C 112 78, 150 78, 174 76',
+      'M 184 76 C 218 36, 262 34, 254 62 C 248 78, 210 78, 186 76',
+      'M 180 74 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
+      // Gift tag with tiny string
+      'M 196 96 L 232 120 L 216 138 L 184 112 Z',
+    ],
+    detailPaths: [
+      // Bow fold lines & curling ribbon tails
+      'M 156 64 C 138 56, 126 56, 120 62',
+      'M 204 64 C 222 56, 234 56, 240 62',
+      'M 168 78 C 146 92, 132 104, 124 120',
+      'M 192 78 C 214 92, 228 104, 236 116',
+      // Cute star & polka dots on gift wrap
+      'M 136 124 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 136 190 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 224 190 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 68 92 Q 74 92 74 84 Q 74 92 80 92 Q 74 92 74 100 Q 74 92 68 92',
+      'M 282 88 Q 288 88 288 80 Q 288 88 294 88 Q 288 88 288 96 Q 288 88 282 88',
     ],
   },
   {
@@ -224,19 +317,37 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'pakjeshuis',
     placement: 'tree',
     title: 'Kerstster',
-    subtitle: 'Een stralende ster voor in de kerstboom',
+    subtitle: 'Plompe cartoonster met vrolijk gezichtje & glinsters',
     viewBox: '0 0 360 240',
     svgPaths: [
       // Hanging loop
-      'M 180 28 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      // Outer 5-point cartoon star
-      'M 180 38 L 204 94 L 266 100 L 218 140 L 233 202 L 180 168 L 127 202 L 142 140 L 94 100 L 156 94 Z',
-      // Inner decorative star ring
-      'M 180 68 L 195 104 L 234 108 L 204 134 L 213 172 L 180 151 L 147 172 L 156 134 L 126 108 L 165 104 Z',
-      // Cheerful cartoon eyes & smile
-      'M 166 124 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 194 124 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 170 137 C 176 144, 184 144, 190 137',
+      'M 180 26 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+      // Soft rounded Hanna-Barbera 5-point star
+      'M 180 36 Q 196 74 206 92 Q 246 96 268 100 Q 242 126 220 142 Q 228 180 234 204 Q 204 186 180 170 Q 156 186 126 204 Q 132 180 140 142 Q 118 126 92 100 Q 114 96 154 92 Q 164 74 180 36 Z',
+      // Big expressive cartoon eyes
+      'M 162 118 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      'M 198 118 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      // Big happy smile
+      'M 166 138 C 174 148, 186 148, 194 138',
+    ],
+    detailPaths: [
+      // Inner decorative star ring & rosy cheeks & eyebrows
+      'M 180 62 L 196 102 L 238 106 L 206 134 L 216 176 L 180 154 L 144 176 L 154 134 L 122 106 L 164 102 Z',
+      'M 152 100 C 158 94, 166 94, 170 100',
+      'M 190 100 C 194 94, 202 94, 208 100',
+      'M 146 132 C 150 128, 154 130, 154 134',
+      'M 206 134 C 206 130, 210 128, 214 132',
+      // Twinkling sparkles
+      'M 72 74 Q 78 74 78 66 Q 78 74 84 74 Q 78 74 78 82 Q 78 74 72 74',
+      'M 278 168 Q 284 168 284 160 Q 284 168 290 168 Q 284 168 284 176 Q 284 168 278 168',
+    ],
+    fillPaths: [
+      'M 164 118 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      'M 196 118 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+    ],
+    shinePaths: [
+      'M 166 115.5 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0',
+      'M 198 115.5 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0',
     ],
   },
   {
@@ -244,36 +355,52 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'pakjeshuis',
     placement: 'floor',
     title: 'Vrolijke Sneeuwpop',
-    subtitle: 'Met hoge hoed, sjaal en wortelneus',
+    subtitle: 'Met scheve hoge hoed, gestreepte sjaal, wanten & sneeuwvlokjes',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Top hat
-      'M 148 52 L 212 52',
-      'M 158 52 L 162 22 L 198 22 L 202 52',
-      'M 160 42 L 200 42',
-      // Head
-      'M 180 80 m -28 0 a 28 28 0 1 0 56 0 a 28 28 0 1 0 -56 0',
-      // Eyes & carrot nose & smile
-      'M 170 74 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
-      'M 190 74 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
-      'M 180 82 L 206 86 L 180 90 Z',
-      'M 168 94 C 174 100, 186 100, 192 94',
-      // Scarf around neck & tail
-      'M 152 104 C 168 112, 192 112, 208 104 L 206 118 C 190 124, 170 124, 154 118 Z',
-      'M 192 118 L 202 150 L 216 146 L 204 115',
-      // Middle belly & lower snowball
-      'M 156 118 C 134 134, 134 166, 154 180',
-      'M 204 118 C 226 134, 226 166, 206 180',
-      'M 146 174 C 122 194, 130 222, 180 222 C 230 222, 238 194, 214 174',
-      // Buttons
-      'M 180 138 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 180 160 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      'M 180 192 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
-      // Stick arms
-      'M 140 144 L 100 122',
-      'M 114 130 L 106 114',
-      'M 220 144 L 260 122',
-      'M 246 130 L 254 114',
+      // Jaunty tilted top hat
+      'M 146 54 C 166 48, 194 48, 214 54',
+      'M 158 51 L 164 20 L 200 22 L 202 51',
+      // Round cartoon head
+      'M 180 80 m -29 0 a 29 29 0 1 0 58 0 a 29 29 0 1 0 -58 0',
+      // Expressive eyes & carrot nose & cheerful smile
+      'M 168 74 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 192 74 m -6.5 0 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0',
+      'M 180 80 L 214 85 L 180 90 Z',
+      'M 166 94 C 174 102, 186 102, 194 94',
+      // Fluffy cozy scarf
+      'M 150 104 C 168 114, 192 114, 210 104 L 206 120 C 190 126, 170 126, 154 120 Z',
+      'M 192 120 L 204 154 L 220 148 L 204 116',
+      // Chubby snowballs
+      'M 154 120 C 130 136, 132 168, 154 180',
+      'M 206 120 C 230 136, 228 168, 206 180',
+      'M 146 174 C 118 194, 126 224, 180 224 C 234 224, 242 194, 214 174',
+      // Twig arms with cute winter mittens!
+      'M 138 144 L 104 124',
+      'M 98 118 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      'M 222 144 L 256 124',
+      'M 262 118 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+    ],
+    detailPaths: [
+      'M 160 41 L 200 42',
+      'M 162 63 C 166 59, 172 59, 175 63',
+      'M 185 63 C 188 59, 194 59, 198 63',
+      // Scarf stripes & buttons
+      'M 168 109 L 168 123 M 184 111 L 184 124',
+      'M 180 140 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
+      'M 180 162 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
+      'M 180 194 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
+      // Snowflakes
+      'M 72 68 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      'M 294 64 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+    ],
+    fillPaths: [
+      'M 169 74 m -3 0 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0',
+      'M 191 74 m -3 0 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0',
+    ],
+    shinePaths: [
+      'M 170 72.5 m -1.2 0 a 1.2 1.2 0 1 0 2.4 0 a 1.2 1.2 0 1 0 -2.4 0',
+      'M 192 72.5 m -1.2 0 a 1.2 1.2 0 1 0 2.4 0 a 1.2 1.2 0 1 0 -2.4 0',
     ],
   },
   {
@@ -281,118 +408,151 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'pakjeshuis',
     placement: 'tree',
     title: 'Kerstklokjes',
-    subtitle: 'Twee gezellige belletjes met strik en hulst',
+    subtitle: 'Swinging cartoonklokjes met strik, hulst & muzieknootjes',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Left bell
-      'M 164 78 C 132 82, 114 114, 102 152 C 96 166, 102 176, 128 182 C 154 188, 174 182, 176 168 C 176 134, 176 104, 164 78 Z',
-      'M 102 158 C 126 172, 154 176, 175 166',
-      'M 134 184 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      // Right bell
-      'M 196 78 C 228 82, 246 114, 258 152 C 264 166, 258 176, 232 182 C 206 188, 186 182, 184 168 C 184 134, 184 104, 196 78 Z',
-      'M 258 158 C 234 172, 206 176, 185 166',
-      'M 226 184 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
-      // Bow at top
-      'M 180 68 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
-      'M 170 64 C 142 36, 114 44, 122 68 C 128 82, 156 80, 170 72',
-      'M 190 64 C 218 36, 246 44, 238 68 C 232 82, 204 80, 190 72',
-      // Holly leaves
-      'M 164 56 C 148 34, 164 20, 180 32 C 196 20, 212 34, 196 56',
-      // Holly berries
-      'M 180 48 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0',
+      // Left swinging bell
+      'M 162 78 C 128 82, 110 116, 98 154 C 92 168, 98 178, 126 184 C 154 190, 174 182, 176 168 C 176 134, 174 104, 162 78 Z',
+      'M 98 160 C 124 174, 154 178, 175 168',
+      'M 134 186 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+      // Right swinging bell
+      'M 198 78 C 232 82, 250 116, 262 154 C 268 168, 262 178, 234 184 C 206 190, 186 182, 184 168 C 184 134, 186 104, 198 78 Z',
+      'M 262 160 C 236 174, 206 178, 185 168',
+      'M 226 186 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+      // Puffy bow & holly leaves
+      'M 180 68 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
+      'M 168 64 C 138 34, 108 42, 118 68 C 124 82, 154 80, 168 72',
+      'M 192 64 C 222 34, 252 42, 242 68 C 236 82, 206 80, 192 72',
+      'M 164 56 C 148 32, 164 18, 180 32 C 196 18, 212 32, 196 56',
+    ],
+    detailPaths: [
+      'M 180 48 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
+      // Decorative bell bands & gloss lines
+      'M 112 138 C 132 146, 156 146, 174 138',
+      'M 186 138 C 204 146, 228 146, 248 138',
+      // Joyful ringing motion lines & musical note
+      'M 78 138 C 70 152, 72 166, 82 178',
+      'M 282 138 C 290 152, 288 166, 278 178',
+      'M 304 82 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
+      'M 310 82 L 310 50 L 324 56',
     ],
   },
 
   // =========================================================================
-  // 3. BETOVERD BOS (5 templates)
+  // 3. BETOVERD BOS (5 Hanna-Barbera cartoon templates)
   // =========================================================================
   {
     id: 'bos-konijn',
     environment: 'betoverd-bos',
     placement: 'floor',
     title: 'Lief Konijntje',
-    subtitle: 'Huppelt vrolijk rond op de open plek',
+    subtitle: 'Bouncy cartoonkonijn met lange oren, snorharen & worteltje',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Long ears
-      'M 194 82 C 184 36, 202 22, 214 32 C 224 42, 216 74, 210 86',
-      'M 220 84 C 232 38, 254 30, 260 44 C 266 58, 246 82, 234 94',
-      // Inner ears
-      'M 201 76 C 198 50, 205 40, 210 46',
-      'M 228 82 C 238 56, 248 48, 250 56',
-      // Head
-      'M 216 112 m -32 0 a 32 32 0 1 0 64 0 a 32 32 0 1 0 -64 0',
-      // Round body
-      'M 186 128 C 142 126, 114 156, 118 188 C 122 208, 168 212, 214 206 C 234 202, 240 174, 232 142',
-      // Fluffy cotton tail
-      'M 118 178 C 94 170, 92 198, 116 198',
-      // Hind foot & front paw
-      'M 152 204 C 152 184, 184 184, 192 206',
-      'M 210 206 C 228 212, 248 210, 248 198 C 248 190, 232 188, 220 192',
-      // Face details: eye, nose, whiskers, smile
-      'M 228 106 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 244 116 L 250 112 L 248 122 Z',
-      'M 236 126 C 242 130, 246 128, 248 122',
-      'M 246 118 L 270 114',
-      'M 246 122 L 270 124',
+      // Expressive long ears (one slightly bent at tip!)
+      'M 194 82 C 180 34, 200 18, 214 30 C 226 42, 218 74, 210 86',
+      'M 222 84 C 234 36, 260 28, 266 44 C 272 60, 248 82, 234 94',
+      // Fluffy round cartoon head with cheek puffs
+      'M 186 112 C 184 82, 248 80, 250 112 C 258 118, 256 134, 238 140 C 218 146, 188 142, 186 112 Z',
+      // Big cartoon eye
+      'M 226 106 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
+      // Round bunny body
+      'M 186 128 C 140 124, 112 156, 116 188 C 122 210, 168 214, 216 206 C 236 202, 242 174, 232 142',
+      // Fluffy cotton tail & paws
+      'M 116 178 C 90 166, 86 200, 116 200',
+      'M 150 206 C 150 184, 186 184, 194 206',
+      'M 210 206 C 230 214, 252 210, 252 198 C 252 188, 234 186, 220 192',
     ],
+    detailPaths: [
+      // Inner ears, eyebrow, muzzle puffs, triangle nose, grin & whiskers
+      'M 200 76 C 198 48, 206 38, 212 46',
+      'M 230 82 C 240 54, 252 46, 254 56',
+      'M 216 90 C 222 84, 232 84, 238 90',
+      'M 244 116 L 252 112 L 248 122 Z',
+      'M 236 126 C 242 132, 248 130, 250 122',
+      'M 248 118 L 278 112 M 248 124 L 278 128',
+      // Cute clover tuft on forest floor
+      'M 76 208 L 84 190 L 92 208',
+    ],
+    fillPaths: ['M 228 106 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0'],
+    shinePaths: ['M 230 103.5 m -2 0 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0'],
   },
   {
     id: 'bos-egel',
     environment: 'betoverd-bos',
     placement: 'floor',
     title: 'Vrolijk Egeltje',
-    subtitle: 'Scharrelt tussen het mos en de nootjes',
+    subtitle: 'Cartoon-egeltje met appeltje op zijn stekels & snorharen',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Spiky quills dome
-      'M 88 168 L 76 148 L 96 138 L 88 114 L 114 112 L 114 86 L 140 96 L 152 74 L 174 92 L 194 78 L 204 102 L 226 98 L 226 122',
-      // Face & snout
-      'M 226 122 C 254 128, 276 146, 286 164 C 272 182, 240 192, 206 190 L 94 188 C 84 184, 84 174, 88 168',
-      // Cheek divider curve
-      'M 226 122 C 210 144, 206 168, 212 190',
-      // Little ear
-      'M 214 134 C 204 124, 216 114, 224 126',
-      // Eye, nose, smile
-      'M 244 148 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 284 164 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
-      'M 256 172 C 264 176, 272 174, 278 168',
-      // Cute paws
-      'M 122 188 C 118 206, 138 208, 142 188',
-      'M 188 190 C 186 206, 206 208, 210 190',
-      // Little apple on back!
-      'M 152 68 C 142 52, 162 42, 170 54 C 178 42, 198 52, 188 68 C 182 78, 158 78, 152 68 Z',
-      'M 170 54 L 172 38',
-      'M 172 44 C 182 36, 192 40, 184 48',
+      // Spiky quills silhouette
+      'M 86 168 L 72 146 L 96 136 L 86 112 L 114 110 L 114 82 L 142 94 L 154 70 L 176 90 L 198 76 L 208 100 L 230 96 L 228 122',
+      // Cute snout & belly
+      'M 228 122 C 258 128, 282 146, 292 164 C 276 184, 242 194, 206 190 L 92 188 C 82 184, 82 174, 86 168',
+      // Big cartoon eye & shiny bulb nose
+      'M 244 146 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      'M 290 164 m -7.5 0 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0',
+      // Cute little feet
+      'M 120 188 C 116 208, 138 210, 142 188',
+      'M 188 190 C 186 208, 208 210, 212 190',
+      // Apple on back
+      'M 152 66 C 140 50, 162 40, 170 52 C 178 40, 200 50, 188 66 C 182 78, 158 78, 152 66 Z',
     ],
+    detailPaths: [
+      'M 228 122 C 210 144, 206 168, 212 190',
+      'M 214 134 C 204 124, 216 114, 224 126',
+      'M 234 132 C 242 126, 252 128, 256 134',
+      'M 256 172 C 266 178, 274 174, 282 168',
+      'M 264 164 L 294 156 M 264 170 L 294 172',
+      'M 170 52 L 172 36',
+      'M 172 42 C 184 34, 194 38, 186 46',
+    ],
+    fillPaths: [
+      'M 246 146 m -4.5 0 a 4.5 4.5 0 1 0 9 0 a 4.5 4.5 0 1 0 -9 0',
+      'M 290 164 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0',
+    ],
+    shinePaths: ['M 247.5 144 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0'],
   },
   {
     id: 'bos-uil',
     environment: 'betoverd-bos',
     placement: 'air',
     title: 'Wijze Bosuil',
-    subtitle: 'Vliegt en kijkt rustig uit over het bos',
+    subtitle: 'Cartoon-uil met grote brilogen, veertjes & tak',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Round owl body & ear tufts
-      'M 134 74 L 122 46 L 154 62 C 170 56, 190 56, 206 62 L 238 46 L 226 74 C 246 98, 250 148, 228 184 C 210 206, 150 206, 132 184 C 110 148, 114 98, 134 74 Z',
-      // Big owl eyes (spectacle rings)
-      'M 156 106 m -22 0 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0',
-      'M 204 106 m -22 0 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0',
-      'M 156 106 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
-      'M 204 106 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+      // Plump Hanna-Barbera owl body & ear tufts
+      'M 132 72 L 118 42 L 154 60 C 170 54, 190 54, 206 60 L 242 42 L 228 72 C 248 96, 252 146, 228 182 C 210 202, 150 202, 132 182 C 108 146, 112 96, 132 72 Z',
+      // Giant cartoon spectacle eye-rings
+      'M 156 104 m -23 0 a 23 23 0 1 0 46 0 a 23 23 0 1 0 -46 0',
+      'M 204 104 m -23 0 a 23 23 0 1 0 46 0 a 23 23 0 1 0 -46 0',
       // Beak
-      'M 172 122 L 188 122 L 180 138 Z',
+      'M 171 120 L 189 120 L 180 138 Z',
       // Wings
-      'M 122 120 C 94 134, 96 172, 128 176',
-      'M 238 120 C 266 134, 264 172, 232 176',
-      // Scalloped belly feathers
-      'M 148 154 C 156 164, 168 164, 174 154',
-      'M 186 154 C 194 164, 204 164, 212 154',
-      'M 164 172 C 174 182, 186 182, 196 172',
-      // Feet / claws
-      'M 156 198 L 152 214 M 162 198 L 164 214',
-      'M 198 198 L 196 214 M 204 198 L 208 214',
+      'M 122 118 C 90 132, 92 174, 128 176',
+      'M 238 118 C 270 132, 268 174, 232 176',
+      // Perching tree branch underneath!
+      'M 64 204 L 296 204',
+      'M 272 204 C 284 188, 304 188, 298 202',
+    ],
+    detailPaths: [
+      // Expressive brows & belly feather scallops
+      'M 136 74 C 150 68, 164 74, 172 82',
+      'M 224 74 C 210 68, 196 74, 188 82',
+      'M 146 152 C 154 162, 166 162, 174 152',
+      'M 186 152 C 194 162, 206 162, 214 152',
+      'M 164 170 C 174 180, 186 180, 196 170',
+      // Claws gripping branch
+      'M 152 196 L 148 210 M 160 196 L 160 210 M 168 196 L 170 210',
+      'M 192 196 L 190 210 M 200 196 L 200 210 M 208 196 L 212 210',
+    ],
+    fillPaths: [
+      'M 158 104 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+      'M 202 104 m -9 0 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0',
+    ],
+    shinePaths: [
+      'M 161 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
+      'M 205 100 m -3.2 0 a 3.2 3.2 0 1 0 6.4 0 a 3.2 3.2 0 1 0 -6.4 0',
     ],
   },
   {
@@ -400,26 +560,34 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'betoverd-bos',
     placement: 'air',
     title: 'Bosvlinder',
-    subtitle: 'Fladdert door de zonnestralen in het bos',
+    subtitle: 'Vrolijke cartoonvlinder met grote vleugels & glimlach',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Body & head
-      'M 180 68 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
-      'M 171 80 C 169 116, 170 156, 180 184 C 190 156, 191 116, 189 80 Z',
-      // Antennae
-      'M 174 58 C 164 36, 146 32, 142 42',
-      'M 186 58 C 196 36, 214 32, 218 42',
-      // Left upper & lower wings
-      'M 170 92 C 122 36, 48 52, 56 106 C 62 138, 118 144, 170 130',
-      'M 170 132 C 118 138, 76 164, 92 196 C 106 218, 152 198, 174 166',
-      // Right upper & lower wings
-      'M 190 92 C 238 36, 312 52, 304 106 C 298 138, 242 144, 190 130',
-      'M 190 132 C 242 138, 284 164, 268 196 C 254 218, 208 198, 186 166',
-      // Decorative spots inside wings
-      'M 110 96 m -20 0 a 20 20 0 1 0 40 0 a 20 20 0 1 0 -40 0',
-      'M 250 96 m -20 0 a 20 20 0 1 0 40 0 a 20 20 0 1 0 -40 0',
-      'M 124 170 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
-      'M 236 170 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      // Smiling cartoon butterfly head & thorax
+      'M 180 66 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+      'M 170 80 C 167 118, 169 160, 180 188 C 191 160, 193 118, 190 80 Z',
+      // Curled antennae
+      'M 172 54 C 160 30, 140 26, 136 38',
+      'M 188 54 C 200 30, 220 26, 224 38',
+      // Big scalloped left wings
+      'M 170 92 C 118 32, 42 48, 52 108 C 58 140, 116 146, 170 130',
+      'M 170 132 C 116 138, 72 166, 90 198 C 106 220, 152 198, 174 166',
+      // Big scalloped right wings
+      'M 190 92 C 242 32, 318 48, 308 108 C 302 140, 244 146, 190 130',
+      'M 190 132 C 244 138, 288 166, 270 198 C 254 220, 208 198, 186 166',
+    ],
+    detailPaths: [
+      // Happy eyes & smile on butterfly head
+      'M 174 63 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0',
+      'M 186 63 m -2.5 0 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0',
+      'M 174 71 C 178 75, 182 75, 186 71',
+      // Big decorative wing spots & rings
+      'M 108 94 m -22 0 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0',
+      'M 252 94 m -22 0 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0',
+      'M 124 170 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+      'M 236 170 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+      // Body stripes
+      'M 172 112 L 188 112 M 172 136 L 188 136 M 174 158 L 186 158',
     ],
   },
   {
@@ -427,62 +595,85 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'betoverd-bos',
     placement: 'floor',
     title: 'Sprookjes-Paddenstoel',
-    subtitle: 'Een vrolijke paddenstoel met deurtje in het bos',
+    subtitle: 'Paddenstoelhuisje met deurtje, raam & wolkjes uit de schoorsteen',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Mushroom cap
-      'M 78 132 C 80 48, 280 48, 282 132 C 250 144, 110 144, 78 132 Z',
-      // Cap polka dots
-      'M 134 92 m -15 0 a 15 15 0 1 0 30 0 a 15 15 0 1 0 -30 0',
-      'M 194 74 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
-      'M 236 106 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
-      'M 108 118 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      // Bouncy fairytale mushroom cap
+      'M 72 134 C 74 44, 286 44, 288 134 C 254 148, 106 148, 72 134 Z',
+      // Cute chimney on left side of cap
+      'M 104 72 L 104 44 L 128 44 L 128 62',
+      // Chubby stem
+      'M 136 140 C 134 174, 126 198, 122 214 L 238 214 C 234 198, 226 174, 224 140',
+      // Arched wooden door
+      'M 160 214 L 160 174 C 160 154, 200 154, 200 174 L 200 214',
+    ],
+    detailPaths: [
+      // Cap spots
+      'M 136 94 m -15 0 a 15 15 0 1 0 30 0 a 15 15 0 1 0 -30 0',
+      'M 194 72 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0',
+      'M 238 106 m -15 0 a 15 15 0 1 0 30 0 a 15 15 0 1 0 -30 0',
+      'M 104 118 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
       'M 178 114 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0',
-      // Stem
-      'M 140 139 C 138 172, 130 198, 126 212 L 234 212 C 230 198, 222 172, 220 139',
-      // Cute fairytale door & round window
-      'M 162 212 L 162 176 C 162 158, 198 158, 198 176 L 198 212',
-      'M 188 188 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0',
-      // Grass tufts around base
-      'M 102 212 L 110 194 L 118 212',
-      'M 242 212 L 250 194 L 258 212',
+      // Door wood lines & knob & chimney smoke puffs
+      'M 180 158 L 180 214',
+      'M 190 188 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0',
+      'M 116 32 C 110 22, 122 14, 128 24 C 136 16, 144 26, 134 34',
+      // Grass tufts & tiny flowers
+      'M 96 214 L 104 194 L 114 214',
+      'M 246 214 L 254 194 L 264 214',
     ],
   },
 
   // =========================================================================
-  // 4. KATTENCAFÉ (5 templates)
+  // 4. KATTENCAFÉ (5 Hanna-Barbera Tom & Jerry cartoon templates)
   // =========================================================================
   {
     id: 'cafe-kat-zittend',
     environment: 'kattencafe',
     placement: 'floor',
     title: 'Zittende Kat',
-    subtitle: 'Komt gezellig op het kleed in het kattencafé zitten',
+    subtitle: 'Klassieke cartoonkat met bolle wangen, belletje & krulstaart',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Head & pointed ears
-      'M 146 72 L 140 34 L 168 54 C 176 52, 184 52, 192 54 L 220 34 L 214 72 C 228 84, 228 112, 206 122 C 190 128, 170 128, 154 122 C 132 112, 132 84, 146 72 Z',
-      // Collar with bell
-      'M 154 122 C 170 130, 190 130, 206 122',
-      'M 180 134 m -7 0 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0',
-      // Sitting body
-      'M 152 124 C 132 148, 126 186, 138 208 L 222 208 C 234 186, 228 148, 208 124',
-      // Front paws & chest
-      'M 164 166 L 164 208',
-      'M 196 166 L 196 208',
-      'M 148 208 C 148 196, 168 196, 170 208',
-      'M 190 208 C 192 196, 212 196, 212 208',
-      // Curled tail
-      'M 222 196 C 260 198, 276 164, 258 146 C 246 136, 236 150, 246 158',
-      // Eyes, nose, mouth, whiskers & forehead stripes
-      'M 164 88 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 196 88 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0',
-      'M 174 98 L 186 98 L 180 105 Z',
-      'M 180 105 C 178 112, 170 114, 166 110',
-      'M 180 105 C 182 112, 190 114, 194 110',
-      'M 144 96 L 118 92 M 144 104 L 118 108',
-      'M 216 96 L 242 92 M 216 104 L 242 108',
-      'M 180 54 L 180 68 M 170 56 L 172 66 M 190 56 L 188 66',
+      // Tom & Jerry style notched pointed ears & cheek-tufted head
+      'M 142 74 L 136 32 L 166 54 C 175 50, 185 50, 194 54 L 224 32 L 218 74 C 234 86, 232 114, 206 124 C 190 130, 170 130, 154 124 C 128 114, 126 86, 142 74 Z',
+      // Big expressive cartoon eyes
+      'M 162 84 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      'M 198 84 m -10 0 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0',
+      // Collar & shiny bell
+      'M 152 124 C 170 132, 190 132, 208 124',
+      'M 180 138 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0',
+      // Pear-shaped sitting cartoon body
+      'M 150 126 C 128 150, 122 188, 136 210 L 224 210 C 238 188, 232 150, 210 126',
+      // Front legs & neat paws
+      'M 164 166 L 164 210',
+      'M 196 166 L 196 210',
+      'M 144 210 C 144 196, 168 196, 170 210',
+      'M 190 210 C 192 196, 216 196, 216 210',
+      // Swooping S-curve tail with puffy tip
+      'M 224 198 C 266 200, 282 162, 260 142 C 246 130, 234 146, 246 156',
+    ],
+    detailPaths: [
+      // Inner ears, brows, chubby muzzle cheek puffs, whiskers & stripes
+      'M 144 66 L 142 44 L 158 58',
+      'M 216 66 L 218 44 L 202 58',
+      'M 154 70 C 160 64, 168 64, 172 70',
+      'M 188 70 C 192 64, 200 64, 206 70',
+      'M 170 106 m -11 0 a 9 7.5 0 1 0 18 0 a 9 7.5 0 1 0 -18 0',
+      'M 190 106 m -7 0 a 9 7.5 0 1 0 18 0 a 9 7.5 0 1 0 -18 0',
+      'M 174 96 L 186 96 L 180 103 Z',
+      'M 172 114 C 176 118, 184 118, 188 114',
+      'M 142 96 L 110 90 M 142 104 L 110 106 M 144 112 L 114 118',
+      'M 218 96 L 250 90 M 218 104 L 250 106 M 216 112 L 246 118',
+      'M 180 54 L 180 66 M 170 56 L 172 65 M 190 56 L 188 65',
+    ],
+    fillPaths: [
+      'M 164 84 m -4.5 0 a 4.5 4.5 0 1 0 9 0 a 4.5 4.5 0 1 0 -9 0',
+      'M 196 84 m -4.5 0 a 4.5 4.5 0 1 0 9 0 a 4.5 4.5 0 1 0 -9 0',
+    ],
+    shinePaths: [
+      'M 165.5 81.5 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0',
+      'M 197.5 81.5 m -1.8 0 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0',
     ],
   },
   {
@@ -490,29 +681,33 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'kattencafe',
     placement: 'perch',
     title: 'Slapende Kitten',
-    subtitle: 'Krult zich op de bank of vensterbank op om te spinnen',
+    subtitle: 'Lief slapend cartoonpoesje op zacht kussen met Zzz',
     viewBox: '0 0 360 240',
     svgPaths: [
       // Curled sleeping body
-      'M 94 164 C 94 94, 242 84, 254 148 C 260 176, 236 196, 178 196 C 122 196, 94 184, 94 164 Z',
+      'M 90 162 C 90 90, 244 82, 256 146 C 262 176, 238 196, 178 196 C 120 196, 90 182, 90 162 Z',
       // Round head tucked in front
-      'M 122 120 L 116 86 L 146 102 C 156 98, 170 98, 180 104 L 204 88 L 200 122 C 212 138, 206 168, 176 176 C 142 184, 112 162, 118 132 Z',
+      'M 120 118 L 112 82 L 146 100 C 156 96, 170 96, 180 102 L 208 84 L 202 120 C 214 136, 208 168, 176 176 C 140 184, 110 162, 116 130 Z',
       // Happy closed sleeping eyes
-      'M 136 138 C 142 146, 152 146, 158 138',
-      'M 172 138 C 178 146, 188 146, 194 138',
-      // Cute tiny nose & smile
-      'M 160 148 L 170 148 L 165 154 Z',
-      'M 156 160 C 162 164, 168 164, 174 160',
-      // Tucked paw
-      'M 192 178 C 202 168, 222 170, 224 184 C 224 192, 204 196, 192 190',
-      // Wrapped tail tip
-      'M 244 176 C 272 176, 282 148, 260 142',
-      // Tabby stripes on back
+      'M 134 136 C 140 146, 152 146, 158 136',
+      'M 172 136 C 178 146, 190 146, 196 136',
+      // Tucked front paw & wrapped tail
+      'M 192 178 C 204 166, 224 170, 226 184 C 226 194, 204 196, 192 190',
+      'M 244 176 C 276 176, 286 146, 260 140',
+      // Cozy cushion rim under kitten
+      'M 68 186 C 68 214, 292 214, 292 186',
+    ],
+    detailPaths: [
+      // Inner ears, nose, ':3' mouth, whiskers, back stripes & Zzz
+      'M 122 106 L 120 92 L 136 102',
+      'M 198 106 L 200 92 L 184 102',
+      'M 159 148 L 171 148 L 165 154 Z',
+      'M 154 160 C 160 165, 165 164, 165 154 C 165 164, 170 165, 176 160',
+      'M 120 146 L 96 142 M 120 154 L 96 158',
       'M 198 106 C 204 122, 214 130, 224 132',
       'M 222 114 C 228 128, 236 138, 244 142',
-      // Little Zzz
-      'M 226 76 L 244 76 L 226 94 L 244 94',
-      'M 254 54 L 268 54 L 254 68 L 268 68',
+      'M 228 74 L 246 74 L 228 92 L 246 92',
+      'M 256 52 L 270 52 L 256 66 L 270 66',
     ],
   },
   {
@@ -520,26 +715,42 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'kattencafe',
     placement: 'floor',
     title: 'Speelse Kat',
-    subtitle: 'Trippelt vrolijk achter de bolletjes wol aan',
+    subtitle: 'Ondeugende Tom & Jerry-kat die vrolijk op stap gaat',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Head & ears (facing right)
-      'M 206 78 L 204 44 L 228 62 C 238 60, 248 62, 256 66 L 274 46 L 274 82 C 286 96, 280 124, 252 130 C 224 134, 200 112, 206 78 Z',
-      // Walking / trotting body
-      'M 212 116 C 176 112, 134 114, 116 142 C 106 158, 114 178, 138 180 L 218 180 C 234 178, 244 156, 242 130',
-      // Four playful legs (front right paw lifted!)
-      'M 124 176 L 116 212 C 122 216, 134 214, 136 206 L 140 180',
+      // Expressive tilted cat head & ears
+      'M 204 78 L 202 42 L 228 60 C 238 58, 248 60, 256 64 L 278 44 L 276 82 C 288 96, 282 126, 252 132 C 222 136, 198 112, 204 78 Z',
+      // Big mischievous cartoon eyes
+      'M 232 90 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+      'M 262 90 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+      // Trotting body
+      'M 212 116 C 174 112, 132 114, 114 142 C 104 158, 112 178, 138 180 L 218 180 C 234 178, 246 156, 244 130',
+      // Playful paws (front paw raised mid-pounce!)
+      'M 122 176 L 114 212 C 120 216, 134 214, 136 206 L 140 180',
       'M 152 180 L 154 210 C 160 214, 170 212, 172 204 L 170 180',
       'M 198 180 L 198 210 C 204 214, 214 212, 216 204 L 216 178',
-      'M 232 162 L 266 156 C 274 156, 276 168, 266 172 L 234 174',
-      // Happy raised tail
-      'M 116 144 C 84 128, 72 86, 98 74 C 114 68, 122 86, 108 94',
-      // Face details
-      'M 234 94 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
-      'M 262 94 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
-      'M 244 104 L 254 104 L 249 110 Z',
-      'M 240 114 C 246 120, 254 120, 260 114',
-      'M 274 104 L 298 100 M 274 112 L 298 114',
+      'M 232 162 L 268 154 C 278 154, 280 168, 268 172 L 234 174',
+      // Jaunty raised question-mark tail
+      'M 114 144 C 80 126, 68 82, 96 70 C 114 62, 122 82, 108 92',
+    ],
+    detailPaths: [
+      // Eyebrows, nose, muzzle puffs, grin & whiskers
+      'M 224 76 C 230 70, 238 70, 242 76',
+      'M 254 76 C 258 70, 266 70, 272 76',
+      'M 244 102 L 254 102 L 249 109 Z',
+      'M 238 114 C 244 120, 254 120, 260 114',
+      'M 276 102 L 304 96 M 276 110 L 304 112',
+      'M 200 102 L 176 98 M 200 110 L 176 112',
+      // Motion swoosh under raised paw
+      'M 276 142 C 284 146, 286 154, 284 162',
+    ],
+    fillPaths: [
+      'M 234 90 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+      'M 260 90 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+    ],
+    shinePaths: [
+      'M 235.5 87.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+      'M 261.5 87.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
     ],
   },
   {
@@ -547,20 +758,27 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'kattencafe',
     placement: 'floor',
     title: 'Bolletje Wol',
-    subtitle: 'Een vrolijk gekleurde wolbal voor de katten',
+    subtitle: 'Dikke cartoonwolbal met speelse krullende draad',
     viewBox: '0 0 360 240',
     svgPaths: [
       // Main yarn sphere
-      'M 168 124 m -74 0 a 74 74 0 1 0 148 0 a 74 74 0 1 0 -148 0',
+      'M 164 124 m -74 0 a 74 74 0 1 0 148 0 a 74 74 0 1 0 -148 0',
       // Wrapped yarn strand groups
-      'M 112 76 C 146 98, 194 98, 226 78',
-      'M 98 104 C 140 128, 198 128, 238 104',
-      'M 104 158 C 148 142, 194 146, 232 164',
-      'M 134 56 C 118 102, 120 152, 146 194',
-      'M 166 50 C 154 96, 158 148, 182 196',
-      'M 206 60 C 194 106, 198 152, 214 184',
+      'M 108 76 C 144 98, 192 98, 224 78',
+      'M 94 106 C 138 130, 196 130, 236 106',
+      'M 100 158 C 146 142, 192 146, 230 164',
+      'M 130 56 C 114 102, 116 152, 142 194',
+      'M 162 50 C 150 96, 154 148, 178 196',
+      'M 202 60 C 190 106, 194 152, 210 184',
       // Playful loose yarn tail curving right
-      'M 232 162 C 258 184, 276 212, 304 196 C 324 184, 314 154, 294 162 C 278 168, 286 192, 326 192',
+      'M 228 162 C 254 184, 276 212, 304 196 C 324 184, 314 154, 294 162 C 278 168, 286 192, 328 192',
+    ],
+    detailPaths: [
+      'M 122 68 C 144 80, 176 82, 204 72',
+      'M 96 132 C 132 148, 178 148, 226 134',
+      // Cute comic sparkles around yarn ball
+      'M 64 82 Q 70 82 70 74 Q 70 82 76 82 Q 70 82 70 90 Q 70 82 64 82',
+      'M 268 78 Q 274 78 274 70 Q 274 78 280 78 Q 274 78 274 86 Q 274 78 268 78',
     ],
   },
   {
@@ -568,31 +786,41 @@ export const COLORING_TEMPLATES: ColoringTemplate[] = [
     environment: 'kattencafe',
     placement: 'perch',
     title: 'Kattencupcake',
-    subtitle: 'Een lekkere traktatie voor op het cafétafeltje',
+    subtitle: 'Smullende cartooncupcake met kattenoren, glazuur & kers',
     viewBox: '0 0 360 240',
     svgPaths: [
-      // Cupcake wrapper cup
-      'M 116 142 L 244 142 L 228 214 L 132 214 Z',
-      // Wrapper pleats
-      'M 142 142 L 150 214',
-      'M 168 142 L 170 214',
-      'M 192 142 L 190 214',
-      'M 218 142 L 210 214',
-      // Fluffy frosting dome with cute cat ears!
-      'M 106 142 C 98 112, 118 92, 134 86 L 128 46 L 160 66 C 172 62, 188 62, 200 66 L 232 46 L 226 86 C 242 92, 262 112, 254 142 Z',
-      // Inner cat ears
-      'M 136 74 L 135 58 L 148 68',
-      'M 224 74 L 225 58 L 212 68',
-      // Frosting swirl line
-      'M 114 126 C 142 116, 162 134, 180 126 C 198 118, 218 134, 246 126',
-      // Cute kawaii cat face on frosting
-      'M 158 98 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
-      'M 202 98 m -5.5 0 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0',
-      'M 174 106 L 186 106 L 180 112 Z',
-      'M 170 116 C 176 120, 184 120, 190 116',
+      // Pleated cupcake wrapper cup
+      'M 114 142 L 246 142 L 230 214 L 130 214 Z',
+      // Fluffy cat-eared frosting dome
+      'M 104 142 C 94 112, 116 90, 134 84 L 126 42 L 160 64 C 172 60, 188 60, 200 64 L 234 42 L 226 84 C 244 90, 266 112, 256 142 Z',
+      // Frosting swirl rim
+      'M 112 126 C 140 116, 162 134, 180 126 C 198 118, 220 134, 248 126',
+      // Big expressive kawaii cat eyes
+      'M 156 96 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
+      'M 204 96 m -9.5 0 a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0',
       // Cherry on top!
-      'M 180 50 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0',
-      'M 180 38 C 184 24, 196 18, 204 22',
+      'M 180 48 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0',
+      'M 180 35 C 184 20, 198 14, 208 18',
+    ],
+    detailPaths: [
+      'M 140 142 L 148 214 M 166 142 L 170 214 M 194 142 L 190 214 M 220 142 L 212 214',
+      'M 136 74 L 134 56 L 148 68',
+      'M 224 74 L 226 56 L 212 68',
+      'M 174 106 L 186 106 L 180 112 Z',
+      'M 170 116 C 176 121, 184 121, 190 116',
+      'M 132 102 L 116 98 M 132 110 L 116 112',
+      'M 228 102 L 244 98 M 228 110 L 244 112',
+      // Sparkles around cupcake
+      'M 76 76 Q 82 76 82 68 Q 82 76 88 76 Q 82 76 82 84 Q 82 76 76 76',
+      'M 276 78 Q 282 78 282 70 Q 282 78 288 78 Q 282 78 282 86 Q 282 78 276 78',
+    ],
+    fillPaths: [
+      'M 157.5 96 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+      'M 202.5 96 m -4.2 0 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0',
+    ],
+    shinePaths: [
+      'M 159 93.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
+      'M 204 93.8 m -1.6 0 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0',
     ],
   },
 ];

@@ -374,19 +374,30 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
     // 1. Draw the pupil's painted strokes
     ectx.drawImage(paintCanvas, 0, 0);
 
-    // 2. Overlay crisp template lines on top so outlines stay super clear
+    // 2. Overlay crisp cartoon template lines on top so outlines, eyes & noses stay super clear
     if (activeTemplate) {
       ectx.save();
       const scaleX = exportCanvas.width / 360;
       const scaleY = exportCanvas.height / 240;
       ectx.scale(scaleX, scaleY);
       ectx.strokeStyle = '#0F172A';
-      ectx.lineWidth = 3.2;
       ectx.lineCap = 'round';
       ectx.lineJoin = 'round';
+      ectx.lineWidth = 3.4;
       activeTemplate.svgPaths.forEach((d) => {
-        const path = new Path2D(d);
-        ectx.stroke(path);
+        ectx.stroke(new Path2D(d));
+      });
+      ectx.lineWidth = 1.8;
+      (activeTemplate.detailPaths || []).forEach((d) => {
+        ectx.stroke(new Path2D(d));
+      });
+      ectx.fillStyle = '#0F172A';
+      (activeTemplate.fillPaths || []).forEach((d) => {
+        ectx.fill(new Path2D(d));
+      });
+      ectx.fillStyle = '#FFFFFF';
+      (activeTemplate.shinePaths || []).forEach((d) => {
+        ectx.fill(new Path2D(d));
       });
       ectx.restore();
     }
@@ -627,14 +638,31 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                   >
                     {activeTemplate.svgPaths.map((d, idx) => (
                       <path
-                        key={idx}
+                        key={`s-out-${idx}`}
                         d={d}
                         fill="none"
                         stroke="#0F172A"
-                        strokeWidth={3.2}
+                        strokeWidth={3.4}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
+                    ))}
+                    {(activeTemplate.detailPaths || []).map((d, idx) => (
+                      <path
+                        key={`s-det-${idx}`}
+                        d={d}
+                        fill="none"
+                        stroke="#0F172A"
+                        strokeWidth={1.8}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+                    {(activeTemplate.fillPaths || []).map((d, idx) => (
+                      <path key={`s-fill-${idx}`} d={d} fill="#0F172A" stroke="none" />
+                    ))}
+                    {(activeTemplate.shinePaths || []).map((d, idx) => (
+                      <path key={`s-shine-${idx}`} d={d} fill="#FFFFFF" stroke="none" />
                     ))}
                   </svg>
                 )}

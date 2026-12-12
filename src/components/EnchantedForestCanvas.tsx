@@ -748,10 +748,19 @@ export const EnchantedForestCanvas: React.FC<EnchantedForestCanvasProps> = ({
         ctx.rotate(lf.rot);
         ctx.fillStyle = lf.color;
         ctx.strokeStyle = INK;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.ellipse(0, 0, lf.size, lf.size * 0.48, 0, 0, Math.PI * 2);
+        ctx.moveTo(-lf.size, 0);
+        ctx.quadraticCurveTo(0, -lf.size * 0.72, lf.size, 0);
+        ctx.quadraticCurveTo(0, lf.size * 0.72, -lf.size, 0);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+        // Central leaf vein & tiny stem
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-lf.size * 1.25, 0);
+        ctx.lineTo(lf.size * 0.75, 0);
         ctx.stroke();
         ctx.restore();
         if (lf.x > w + 40 || lf.y > h + 40) leavesRef.current.splice(i, 1);
@@ -968,28 +977,63 @@ function drawForestTreat(ctx: CanvasRenderingContext2D, tr: ForestTreat) {
   ctx.save();
   ctx.translate(tr.x, tr.y);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.9;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   if (tr.kind === 'acorn') {
-    ctx.fillStyle = '#B45309';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(20, 28, 12, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(0, 2, 4.8, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 8.5, 5.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Acorn stem
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.lineTo(1.8, -10.5);
+    ctx.stroke();
+
+    // Warm golden-brown acorn nut + cel gloss
+    ctx.fillStyle = '#D97706';
+    ctx.beginPath();
+    ctx.ellipse(0, 2.2, 5.2, 6.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-1.8, 2, 1.3, 2.6, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Oak cap with cartoon hatching
     ctx.fillStyle = '#78350F';
     ctx.beginPath();
-    ctx.arc(0, -1, 5.4, Math.PI, 0);
+    ctx.arc(0, -1, 6.0, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else {
-    ctx.fillStyle = '#E11D48';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(-3, -4);
+    ctx.lineTo(1, -1);
+    ctx.moveTo(1, -4.5);
+    ctx.lineTo(4, -1.5);
+    ctx.stroke();
+  } else {
+    // Tiny green leaf beside berry
+    ctx.fillStyle = '#22C55E';
+    ctx.beginPath();
+    ctx.ellipse(3.5, -4, 3.8, 2, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+
+    ctx.fillStyle = '#E11D48';
     ctx.beginPath();
-    ctx.arc(-1.5, -1.5, 1.3, 0, Math.PI * 2);
+    ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(-1.8, -1.8, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -1513,28 +1557,90 @@ function drawWoodlandAnimal(
 
     case 'vlinder-blauw':
     case 'vlinder-goud': {
-      const flap = Math.abs(Math.sin(phase * 4.5));
+      const flap = 0.35 + Math.abs(Math.sin(phase * 4.5)) * 0.65;
       const wingColor = species === 'vlinder-blauw' ? '#38BDF8' : '#FACC15';
-      const accentColor = species === 'vlinder-blauw' ? '#0284C7' : '#EA580C';
-      ctx.fillStyle = wingColor;
+      const lowerColor = species === 'vlinder-blauw' ? '#0284C7' : '#F97316';
+      const spotColor = species === 'vlinder-blauw' ? '#FEF08A' : '#FFFBEB';
+
+      ctx.save();
+      ctx.lineWidth = 2.1;
+
+      // Curled Hanna-Barbera antennae
+      ctx.strokeStyle = INK;
       ctx.beginPath();
-      ctx.ellipse(-6, -5, 11 * (0.35 + flap * 0.65), 8, -0.35, 0, Math.PI * 2);
+      ctx.moveTo(-1, -7);
+      ctx.quadraticCurveTo(-5, -15, -8, -13);
+      ctx.moveTo(1, -7);
+      ctx.quadraticCurveTo(5, -15, 8, -13);
+      ctx.stroke();
+
+      // Upper wings (scalloped cartoon silhouette + dual wing spots)
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side * flap, 1);
+
+        // Lower wing
+        ctx.fillStyle = lowerColor;
+        ctx.beginPath();
+        ctx.moveTo(1, 2);
+        ctx.bezierCurveTo(10, 0, 14, 9, 8, 13);
+        ctx.bezierCurveTo(3, 14, 1, 8, 1, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Upper wing
+        ctx.fillStyle = wingColor;
+        ctx.beginPath();
+        ctx.moveTo(1, -2);
+        ctx.bezierCurveTo(10, -14, 19, -8, 15, 1);
+        ctx.bezierCurveTo(11, 5, 4, 3, 1, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Decorative comic eye-spot & cel highlight
+        ctx.fillStyle = spotColor;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(9.5, -4.5, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(6.5, -7, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 2.1;
+        ctx.restore();
+      });
+
+      // Plump cartoon butterfly thorax & smiling face
+      ctx.fillStyle = '#451A03';
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5, 3, 9.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = '#F59E0B';
       ctx.beginPath();
-      ctx.ellipse(6, -5, 11 * (0.35 + flap * 0.65), 8, 0.35, 0, Math.PI * 2);
+      ctx.arc(0, -6.5, 4.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = accentColor;
+
+      // Cute tiny butterfly eyes
+      ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.ellipse(-5, 5, 7 * (0.35 + flap * 0.65), 5.5, 0.3, 0, Math.PI * 2);
-      ctx.ellipse(5, 5, 7 * (0.35 + flap * 0.65), 5.5, -0.3, 0, Math.PI * 2);
+      ctx.arc(-1.6, -7.2, 1.5, 0, Math.PI * 2);
+      ctx.arc(1.6, -7.2, 1.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
       ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 2.2, 8, 0, 0, Math.PI * 2);
+      ctx.arc(-1.4, -7.2, 0.8, 0, Math.PI * 2);
+      ctx.arc(1.4, -7.2, 0.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
       break;
     }
 

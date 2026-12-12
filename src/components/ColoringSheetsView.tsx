@@ -145,22 +145,39 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
               key={tpl.id}
               className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between"
             >
-              <div className="p-6 bg-white border-b border-slate-100">
+              <div className="p-6 bg-amber-50/35 border-b border-slate-100">
                 <svg
                   viewBox={tpl.viewBox}
                   aria-label={`Kleurplaat ${tpl.title}`}
-                  className="w-full h-44"
+                  className="w-full h-44 drop-shadow-xs"
                 >
                   {tpl.svgPaths.map((d, idx) => (
                     <path
-                      key={idx}
+                      key={`out-${idx}`}
                       d={d}
                       fill="none"
                       stroke="#0F172A"
-                      strokeWidth={3}
+                      strokeWidth={3.4}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
+                  ))}
+                  {(tpl.detailPaths || []).map((d, idx) => (
+                    <path
+                      key={`det-${idx}`}
+                      d={d}
+                      fill="none"
+                      stroke="#0F172A"
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                  {(tpl.fillPaths || []).map((d, idx) => (
+                    <path key={`fill-${idx}`} d={d} fill="#0F172A" stroke="none" />
+                  ))}
+                  {(tpl.shinePaths || []).map((d, idx) => (
+                    <path key={`shine-${idx}`} d={d} fill="#FFFFFF" stroke="none" />
                   ))}
                 </svg>
               </div>
@@ -218,18 +235,35 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                 </div>
               </div>
 
-              <div className="my-10 flex-1 flex items-center justify-center">
+              <div className="my-8 flex-1 flex items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8">
                 <svg viewBox={tpl.viewBox} className="w-full max-w-2xl">
                   {tpl.svgPaths.map((d, idx) => (
                     <path
-                      key={idx}
+                      key={`p-out-${idx}`}
                       d={d}
                       fill="none"
                       stroke="#000000"
-                      strokeWidth={3.5}
+                      strokeWidth={3.8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
+                  ))}
+                  {(tpl.detailPaths || []).map((d, idx) => (
+                    <path
+                      key={`p-det-${idx}`}
+                      d={d}
+                      fill="none"
+                      stroke="#000000"
+                      strokeWidth={2.1}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                  {(tpl.fillPaths || []).map((d, idx) => (
+                    <path key={`p-fill-${idx}`} d={d} fill="#000000" stroke="none" />
+                  ))}
+                  {(tpl.shinePaths || []).map((d, idx) => (
+                    <path key={`p-shine-${idx}`} d={d} fill="#FFFFFF" stroke="none" />
                   ))}
                 </svg>
               </div>

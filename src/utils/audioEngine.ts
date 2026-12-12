@@ -328,10 +328,11 @@ class AquariumAudioEngine {
       this.activeNodes.push(wind, windFilter, windLfo, windLfoGain, windGain);
     }
 
-    // Crisp cozy wood-fire crackles & ember pops
-    const crackleMin = theme === 'kaarslicht' ? 650 : 280;
-    const crackleMax = theme === 'kaarslicht' ? 1900 : 1150;
-    this.scheduleRecurring(() => this.playFireCrackle(), crackleMin, crackleMax, 450);
+    // Crisp cozy wood-fire crackles & ember pops (frequent high snaps + warm lower wood pops)
+    const crackleMin = theme === 'kaarslicht' ? 380 : 160;
+    const crackleMax = theme === 'kaarslicht' ? 1150 : 620;
+    this.scheduleRecurring(() => this.playFireCrackle(), crackleMin, crackleMax, 220);
+    this.scheduleRecurring(() => this.playWarmWoodPop(), 900, 2600, 650);
 
     // Rare gentle distant wintry celesta sparkle
     this.scheduleRecurring(() => this.playSoftWinterSparkle(), 7500, 14000, 4800);
@@ -562,11 +563,47 @@ class AquariumAudioEngine {
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
-    const len = Math.floor(ctx.sampleRate * 0.028);
+    // Occasionally fire a quick double-snap like real dry firewood
+    const burstCount = Math.random() > 0.65 ? 2 : 1;
+    for (let b = 0; b < burstCount; b++) {
+      const start = now + b * (0.04 + Math.random() * 0.05);
+      const dur = 0.016 + Math.random() * 0.022;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, 3.6);
+        ch[i] = (Math.random() * 2 - 1) * env;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1600 + Math.random() * 2600;
+      bp.Q.value = 1.6;
+
+      const g = ctx.createGain();
+      g.gain.value = 0.24 + Math.random() * 0.32;
+
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.ambientGain);
+      src.start(start);
+    }
+  }
+
+  private playWarmWoodPop(): void {
+    if (!this.audioCtx || !this.ambientGain || this.audioCtx.state !== 'running') return;
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    const len = Math.floor(ctx.sampleRate * 0.055);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const ch = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      const env = Math.pow(1 - i / len, 3.2);
+      const env = Math.pow(1 - i / len, 2.8);
       ch[i] = (Math.random() * 2 - 1) * env;
     }
 
@@ -575,11 +612,11 @@ class AquariumAudioEngine {
 
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = 1400 + Math.random() * 2200;
-    bp.Q.value = 1.8;
+    bp.frequency.value = 520 + Math.random() * 580;
+    bp.Q.value = 2.2;
 
     const g = ctx.createGain();
-    g.gain.value = 0.2 + Math.random() * 0.25;
+    g.gain.value = 0.28 + Math.random() * 0.22;
 
     src.connect(bp);
     bp.connect(g);
@@ -920,6 +957,33 @@ class AquariumAudioEngine {
       osc.start(now + idx * 0.08);
       osc.stop(now + idx * 0.08 + 0.55);
     });
+  }
+
+  /** Cozy burst of crisp wood crackles when clicking the fireplace */
+  public playHearthCrackleBurst(): void {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    for (let b = 0; b < 4; b++) {
+      const start = now + b * 0.075 + Math.random() * 0.03;
+      const len = Math.floor(ctx.sampleRate * 0.03);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.0);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1200 + Math.random() * 2200;
+      bp.Q.value = 1.6;
+      const g = ctx.createGain();
+      g.gain.value = 0.14 + Math.random() * 0.1;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(ctx.destination);
+      src.start(start);
+    }
   }
 }
 

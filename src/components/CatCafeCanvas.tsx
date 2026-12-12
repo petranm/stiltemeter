@@ -1067,37 +1067,42 @@ function drawCartoonCat(
   const scared = status === 'te-luid';
   const alert = status === 'rumoerig';
   const breathe = Math.sin(phase) * 1.8;
-  const tailWag = Math.sin(phase * (scared ? 2.4 : alert ? 1.8 : 0.85)) * (scared ? 16 : 10);
+  const tailWag = Math.sin(phase * (scared ? 2.6 : alert ? 1.8 : 0.9)) * (scared ? 18 : 11);
 
   ctx.save();
   ctx.scale(facing, 1);
 
   // Soft contact shadow under the cat (except cubby/basket where cat sits inside)
   if (slot.pose !== 'basket' && slot.pose !== 'cubby') {
-    ctx.fillStyle = 'rgba(38, 20, 12, 0.22)';
+    ctx.fillStyle = 'rgba(38, 20, 12, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, slot.pose === 'lounging' ? 30 : 23, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 4, slot.pose === 'lounging' ? 31 : 24, 6.8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // Basket & Cubby peeking poses
   if (slot.pose === 'basket' || slot.pose === 'cubby') {
-    // Cozy tucked paws & fluffy head peeking out
     ctx.fillStyle = colors.base;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.ellipse(0, -10 + breathe * 0.5, 22, 16, 0, Math.PI, Math.PI * 2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Little paws resting on rim
+    // Little paws resting on rim with toe lines
     [-11, 11].forEach((px) => {
       ctx.fillStyle = colors.belly;
       ctx.beginPath();
-      ctx.ellipse(px, -4, 6.5, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, -4, 6.8, 4.6, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px - 2, -2);
+      ctx.lineTo(px - 2, -5.5);
+      ctx.moveTo(px + 2, -2);
+      ctx.lineTo(px + 2, -5.5);
       ctx.stroke();
     });
 
@@ -1106,30 +1111,41 @@ function drawCartoonCat(
     return;
   }
 
-  // Expressive curling cartoon tail (puffed bottle-brush when Te luid!)
+  // Expressive curling Hanna-Barbera tail (bushy bottle-brush when startled!)
   ctx.save();
   ctx.lineCap = 'round';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = scared ? 17 : 11;
+  ctx.lineWidth = scared ? 18 : 12;
   ctx.beginPath();
   if (slot.pose === 'lounging') {
     ctx.moveTo(-24, -5);
-    ctx.bezierCurveTo(-40, -14 + tailWag * 0.5, -42, 8 + tailWag * 0.4, -28, 12 + tailWag * 0.2);
+    ctx.bezierCurveTo(-42, -16 + tailWag * 0.5, -44, 10 + tailWag * 0.4, -29, 13 + tailWag * 0.2);
   } else {
-    ctx.moveTo(-16, -8);
-    ctx.bezierCurveTo(-34, -18, -36 + tailWag * 0.4, -44, -22 + tailWag * 0.8, -48);
+    ctx.moveTo(-15, -8);
+    ctx.bezierCurveTo(-36, -16, -38 + tailWag * 0.4, -46, -21 + tailWag * 0.85, -51);
   }
   ctx.stroke();
 
   ctx.strokeStyle = slot.coat === 'siamese' ? '#573B26' : colors.base;
-  ctx.lineWidth = scared ? 12 : 6.5;
+  ctx.lineWidth = scared ? 12.5 : 7;
+  ctx.stroke();
+
+  // Classic cartoon pale tail-tip curl
+  const tipX = slot.pose === 'lounging' ? -29 : -21 + tailWag * 0.85;
+  const tipY = slot.pose === 'lounging' ? 13 + tailWag * 0.2 : -51;
+  ctx.fillStyle = colors.belly;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(tipX, tipY, scared ? 5.2 : 3.6, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
   ctx.restore();
 
   // Body (lounging loaf vs sitting upright / trotting)
   ctx.save();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
 
   if (slot.pose === 'lounging' && !scared) {
     // Cozy sleeping/lounging cat loaf
@@ -1139,75 +1155,103 @@ function drawCartoonCat(
     ctx.fill();
     ctx.stroke();
 
-    // Cel shadow belly curve
+    // Cel shadow belly crescent + top rim highlight
     ctx.fillStyle = colors.shade;
     ctx.beginPath();
-    ctx.ellipse(-4, -6 + breathe * 0.4, 24, 9, 0, 0, Math.PI);
+    ctx.ellipse(-4, -5.5 + breathe * 0.4, 24, 9, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -24 + breathe * 0.4, 14, 3.2, -0.08, 0, Math.PI * 2);
     ctx.fill();
 
-    // Optional coat markings
     drawCoatMarkings(ctx, slot.coat, colors, -4, -14, true);
 
-    // Tucked front paws
+    // Tucked front paws with comic toe marks
     ctx.fillStyle = colors.belly;
     ctx.beginPath();
-    ctx.ellipse(18, -1, 8, 5, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(18, -1, 8.5, 5.2, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16, 2);
+    ctx.lineTo(16, -2);
+    ctx.moveTo(20, 2);
+    ctx.lineTo(20, -2);
+    ctx.stroke();
+
+    drawCatHead(ctx, 18, -24 + breathe * 0.5, colors, slot.coat, isBlinking || (status === 'stil' && Math.sin(phase * 0.3) > 0.15), status, isHappy, phase, slot.collarColor);
+  } else {
+    // Dynamic Tom & Jerry squash-and-stretch trot / sit / startled arch
+    const walkBob = isWalking ? Math.abs(Math.sin(phase * 2.5)) * -5.2 : 0;
+    const archY = scared ? -8 : 0;
+    const stride = isWalking ? Math.sin(phase * 2.5) * 6.5 : 0;
+    ctx.translate(0, walkBob);
+
+    // Back haunch leg (cel shaded)
+    ctx.fillStyle = colors.shade;
+    ctx.beginPath();
+    ctx.ellipse(-10 - stride * 0.35, -8, 12.5, 13.5, -0.22, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Head resting comfortably forward
-    drawCatHead(ctx, 18, -24 + breathe * 0.5, colors, slot.coat, isBlinking || (status === 'stil' && Math.sin(phase * 0.3) > 0.15), status, isHappy, phase, slot.collarColor);
-  } else {
-    // Sitting / trotting / arched-back startled cat!
-    const walkBob = isWalking ? Math.abs(Math.sin(phase * 2.4)) * -4 : 0;
-    const archY = scared ? -8 : 0;
-    ctx.translate(0, walkBob);
-
-    // Back leg
-    ctx.fillStyle = colors.shade;
+    // Back paw
+    ctx.fillStyle = colors.belly;
     ctx.beginPath();
-    ctx.ellipse(-10, -8, 12, 13, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-12 - stride * 0.4, 2.5, 6, 3.8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Main pear-shaped Hanna-Barbera torso
     ctx.fillStyle = colors.base;
     ctx.beginPath();
-    ctx.ellipse(0, -18 + archY + breathe * 0.4, scared ? 21 : 19, scared ? 20 : 21, scared ? -0.25 : 0.08, 0, Math.PI * 2);
+    ctx.ellipse(0, -18 + archY + breathe * 0.4, scared ? 21.5 : 19.5, scared ? 20.5 : 21.5, scared ? -0.26 : 0.08, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Soft belly bib
+    // 2-tone cel back highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(-8, -24 + archY + breathe * 0.4, 5.5, 11, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft belly bib with outline accent
     ctx.fillStyle = colors.belly;
     ctx.beginPath();
-    ctx.ellipse(6, -15 + archY * 0.5, 10, 14, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(6.5, -15 + archY * 0.5, 10.5, 14.5, 0.1, 0, Math.PI * 2);
     ctx.fill();
 
     // Coat markings on torso
     drawCoatMarkings(ctx, slot.coat, colors, -4, -20 + archY, false);
 
-    // Front legs & paws
-    const stride = isWalking ? Math.sin(phase * 2.4) * 5 : 0;
+    // Expressive trotting front legs & paws
     ctx.fillStyle = colors.base;
     ctx.beginPath();
-    ctx.roundRect(1 - stride * 0.4, -14, 9, 17, 4);
+    ctx.roundRect(1 - stride * 0.45, -14, 9, 17, 4.5);
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.roundRect(9 + stride * 0.4, -14, 9, 17, 4);
+    ctx.roundRect(9 + stride * 0.45, -14, 9, 17, 4.5);
     ctx.fill();
     ctx.stroke();
 
-    // Crisp little paws
+    // Crisp little white paws with cartoon toe ticks
     ctx.fillStyle = colors.belly;
     ctx.beginPath();
-    ctx.ellipse(6 - stride * 0.4, 2, 5.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(6 - stride * 0.45, 2, 6, 3.8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(14 + stride * 0.4, 2, 5.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(14 + stride * 0.45, 2, 6, 3.8, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(6 - stride * 0.45, 4);
+    ctx.lineTo(6 - stride * 0.45, 1.5);
+    ctx.moveTo(14 + stride * 0.45, 4);
+    ctx.lineTo(14 + stride * 0.45, 1.5);
     ctx.stroke();
 
     // Expressive cartoon head
@@ -1275,64 +1319,81 @@ function drawCatHead(
   ctx.save();
   ctx.translate(x, y);
 
-  // Cute optional collar with golden bell
+  // Cute collar with gleaming golden bell
   if (collarColor) {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.fillStyle = collarColor;
     ctx.beginPath();
-    ctx.roundRect(-12, 11, 24, 5.5, 3);
+    ctx.roundRect(-12, 11, 24, 5.8, 3);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#FACC15';
     ctx.beginPath();
-    ctx.arc(3, 17, 3.8, 0, Math.PI * 2);
+    ctx.arc(3, 17, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#FEF9C3';
+    ctx.beginPath();
+    ctx.arc(1.8, 15.8, 1.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Expressive ears (flattened airplane ears when scared, perked forward when alert)
-  const earTilt = scared ? 0.55 : alert ? -0.14 : Math.sin(phase * 0.7) * 0.05;
+  // Expressive pointed Tom-and-Jerry ears
+  const earTilt = scared ? 0.58 : alert ? -0.15 : Math.sin(phase * 0.7) * 0.05;
   [-1, 1].forEach((side) => {
     ctx.save();
     ctx.translate(side * 11, -10);
     ctx.rotate(side * earTilt);
     ctx.fillStyle = coat === 'siamese' ? '#573B26' : colors.base;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-6, 4);
-    ctx.lineTo(side * 3, -13);
-    ctx.lineTo(7, 3);
+    ctx.moveTo(-6.5, 4.5);
+    ctx.quadraticCurveTo(side * 1, -7, side * 3.5, -14.5);
+    ctx.quadraticCurveTo(side * 6, -5, 7, 3.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = colors.earInner;
     ctx.beginPath();
-    ctx.moveTo(-3, 2);
-    ctx.lineTo(side * 2, -8);
-    ctx.lineTo(4, 1.5);
+    ctx.moveTo(-3.2, 2);
+    ctx.lineTo(side * 2.2, -9);
+    ctx.lineTo(4.2, 1.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
   });
 
-  // Fluffy rounded cartoon cat head with cheek tufts
+  // Cheek fluff tufts on both sides
   ctx.fillStyle = colors.base;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 17.5, 14.5, 0, 0, Math.PI * 2);
+  ctx.moveTo(-16, -2);
+  ctx.quadraticCurveTo(-21.5, 1, -18, 5);
+  ctx.quadraticCurveTo(-19.5, 8.5, -13, 10.5);
+  ctx.quadraticCurveTo(0, 16, 14, 10.5);
+  ctx.quadraticCurveTo(20, 8, 18.5, 4.5);
+  ctx.quadraticCurveTo(22, 0.5, 16.5, -2.5);
+  ctx.bezierCurveTo(15.5, -15, -15, -15, -16, -2);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  // Soft cel head sheen
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(-4, -9.5, 7, 2.5, -0.15, 0, Math.PI * 2);
+  ctx.fill();
 
   // Siamese dark mask or calico ear patch
   if (coat === 'siamese') {
     ctx.fillStyle = '#573B26';
     ctx.beginPath();
-    ctx.ellipse(3, 2, 10, 7.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(3, 2, 10.5, 7.8, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (coat === 'calico') {
     ctx.fillStyle = '#EA580C';
@@ -1345,6 +1406,19 @@ function drawCatHead(
     ctx.ellipse(3, 5, 10, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Tom & Jerry classic chubby muzzle cheek puffs!
+  ctx.fillStyle = coat === 'siamese' ? '#6D4C34' : colors.belly;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(-1.2, 5.2, 5.4, 4.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(5.8, 5.2, 5.4, 4.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 
   // Tabby forehead "M" stripes
   if (colors.stripes) {
@@ -1359,52 +1433,63 @@ function drawCatHead(
     });
   }
 
-  // Expressive Eyes
-  const eyePositions = [-5, 7];
+  // Expressive Eyes + cartoon eyebrows
+  const eyePositions = [-4.5, 7.2];
   if ((isBlinking || isHappy) && !scared && !alert) {
-    // Content happy curved closed eyes ^ ^
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     eyePositions.forEach((ex) => {
       ctx.beginPath();
-      ctx.arc(ex, -1, 4.2, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(ex, -1.5, 4.2, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
     });
   } else {
-    eyePositions.forEach((ex) => {
-      const rx = scared ? 4.8 : 4.2;
-      const ry = scared ? 5.6 : 4.8;
+    eyePositions.forEach((ex, idx) => {
+      const rx = scared ? 4.9 : 4.3;
+      const ry = scared ? 5.8 : 5.0;
       ctx.fillStyle = scared ? '#FFFFFF' : colors.eyeColor;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.ellipse(ex, -1.5, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, -2, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Pupil (wide dilated when alert, tiny pinhole when startled!)
+      // Pupil
       ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.ellipse(ex + 0.6, -1.5, scared ? 1.5 : 2.1, scared ? 2.4 : 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex + 0.6, -2, scared ? 1.4 : 2.1, scared ? 2.2 : 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp specular highlight
+      // Crisp Hanna-Barbera eye gleam
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(ex + 1.6, -3.2, 1.3, 0, Math.PI * 2);
+      ctx.arc(ex + 1.5, -3.6, 1.35, 0, Math.PI * 2);
       ctx.fill();
+
+      // Expressive comic eyebrow
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      const browTilt = scared ? (idx === 0 ? -2 : 2) : alert ? (idx === 0 ? 1.6 : -1.6) : 0;
+      ctx.moveTo(ex - 3.5, -8.5 + browTilt * 0.5);
+      ctx.quadraticCurveTo(ex, -10.5 + browTilt, ex + 3.5, -8.5 - browTilt * 0.5);
+      ctx.stroke();
     });
   }
 
-  // Cute pink triangle nose
+  // Cute outlined pink triangle nose + highlight
   ctx.fillStyle = colors.nose;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(0, 2);
-  ctx.lineTo(4.2, 2);
-  ctx.lineTo(2.1, 5.2);
+  ctx.moveTo(-0.5, 1.6);
+  ctx.lineTo(4.9, 1.6);
+  ctx.lineTo(2.2, 5.0);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Expressive ':3' mouth or startled 'O' mouth
   ctx.strokeStyle = INK;
@@ -1413,7 +1498,7 @@ function drawCatHead(
   if (scared) {
     ctx.fillStyle = '#991B1B';
     ctx.beginPath();
-    ctx.ellipse(2, 8.2, 3.2, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(2.2, 8.6, 3.2, 3.8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else {
@@ -1421,19 +1506,19 @@ function drawCatHead(
     ctx.arc(-0.8, 6.2, 3, 0, Math.PI * 0.85);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(5, 6.2, 3, Math.PI * 0.15, Math.PI);
+    ctx.arc(5.2, 6.2, 3, Math.PI * 0.15, Math.PI);
     ctx.stroke();
   }
 
-  // Crisp whiskers
+  // Crisp long Hanna-Barbera whiskers (3 per cheek)
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.35;
+  ctx.lineWidth = 1.4;
   [-1, 1].forEach((side) => {
-    const wx = side === -1 ? -11 : 12;
-    [-2, 2].forEach((wy) => {
+    const wx = side === -1 ? -11 : 12.5;
+    [-2.2, 0.5, 3].forEach((wy, idx) => {
       ctx.beginPath();
-      ctx.moveTo(wx, 4 + wy * 0.5);
-      ctx.lineTo(wx + side * 11, 3 + wy * 1.6);
+      ctx.moveTo(wx, 4 + wy * 0.4);
+      ctx.quadraticCurveTo(wx + side * 6, 3.2 + wy, wx + side * (12.5 - idx * 0.8), 2.8 + wy * 1.8);
       ctx.stroke();
     });
   });
@@ -1444,12 +1529,12 @@ function drawCatHead(
 function drawYarnBall(ctx: CanvasRenderingContext2D, ball: YarnBall) {
   ctx.save();
 
-  // Trailing loose yarn strand
+  // Trailing loose yarn strand with bold comic ink casing
   if (ball.trail.length > 1) {
-    ctx.strokeStyle = ball.color;
-    ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5.0;
     ctx.beginPath();
     ctx.moveTo(ball.trail[0].x, ball.trail[0].y);
     for (let i = 1; i < ball.trail.length; i++) {
@@ -1457,12 +1542,16 @@ function drawYarnBall(ctx: CanvasRenderingContext2D, ball: YarnBall) {
     }
     ctx.lineTo(ball.x, ball.y + ball.r * 0.4);
     ctx.stroke();
+
+    ctx.strokeStyle = ball.color;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
   }
 
   // Ground shadow
-  ctx.fillStyle = 'rgba(38, 20, 12, 0.22)';
+  ctx.fillStyle = 'rgba(38, 20, 12, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(ball.x, ball.y + ball.r + 1, ball.r * 0.9, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(ball.x, ball.y + ball.r + 1, ball.r * 0.94, 4.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Yarn ball body
@@ -1471,30 +1560,46 @@ function drawYarnBall(ctx: CanvasRenderingContext2D, ball: YarnBall) {
 
   ctx.fillStyle = ball.color;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Cel shadow crescent
+  // 2-tone cel shadow crescent
   ctx.fillStyle = ball.shade;
   ctx.beginPath();
-  ctx.arc(0, 0, ball.r - 1.5, 0.3, Math.PI * 1.15);
+  ctx.arc(0, 0, ball.r - 1.5, 0.35, Math.PI * 1.18);
   ctx.fill();
 
-  // Wrapped yarn strand lines
+  // Glossy white cel highlight crescent
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(-ball.r * 0.34, -ball.r * 0.34, ball.r * 0.24, ball.r * 0.13, -0.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wrapped yarn strand loops (multi-directional comic wraps)
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.75;
   ctx.beginPath();
-  ctx.arc(-4, -3, ball.r * 0.8, -0.4, 1.4);
+  ctx.arc(-4, -3, ball.r * 0.82, -0.45, 1.45);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(5, 4, ball.r * 0.78, Math.PI * 0.7, Math.PI * 1.6);
+  ctx.arc(5, 4, ball.r * 0.78, Math.PI * 0.68, Math.PI * 1.62);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(-ball.r * 0.75, 2);
-  ctx.quadraticCurveTo(0, -5, ball.r * 0.75, -1);
+  ctx.moveTo(-ball.r * 0.78, 2);
+  ctx.quadraticCurveTo(0, -6, ball.r * 0.78, -1);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-ball.r * 0.45, -ball.r * 0.78);
+  ctx.quadraticCurveTo(3, 0, -ball.r * 0.3, ball.r * 0.82);
+  ctx.stroke();
+
+  // Re-stroke crisp outer rim
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.restore();
@@ -1507,7 +1612,7 @@ function drawMiniHeart(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.scale(s, s);
   ctx.fillStyle = '#FB7185';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(0, 4);
   ctx.bezierCurveTo(-9, -4, -10, -12, -4, -12);
@@ -1517,6 +1622,10 @@ function drawMiniHeart(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.beginPath();
+  ctx.arc(-3.5, -7, 1.6, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
