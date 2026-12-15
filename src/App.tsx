@@ -7,22 +7,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Eye,
   Fish,
   Gift,
-  Leaf,
   Maximize2,
-  Mic,
-  MicOff,
   Minimize2,
   Paintbrush,
-  Pause,
-  Play,
-  Plus,
   Printer,
-  Sparkles,
   Trees,
-  Utensils,
   Volume2,
   VolumeX,
   Waves,
@@ -34,6 +25,7 @@ import { ColoringSheetsView } from './components/ColoringSheetsView';
 import { ControlDeck, formatTime } from './components/ControlDeck';
 import { CustomFishStudio } from './components/CustomFishStudio';
 import { EnchantedForestCanvas, WOODLAND_SLOTS } from './components/EnchantedForestCanvas';
+import { FullscreenControlsDrawer } from './components/FullscreenControlsDrawer';
 import { GuideView } from './components/GuideView';
 import { SANTA_MILESTONES, SantaWorkshopCanvas } from './components/SantaWorkshopCanvas';
 import {
@@ -148,6 +140,7 @@ export default function App() {
 
   // Fullscreen, hearth closeup, dropdown & toast refs
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isFullscreenMenuOpen, setIsFullscreenMenuOpen] = useState<boolean>(false);
   const [isHearthFullscreen, setIsHearthFullscreen] = useState<boolean>(false);
   const [hearthAudioEnabled, setHearthAudioEnabled] = useState<boolean>(settings.ambientSound);
   const hearthMutedByUserRef = useRef<boolean>(false);
@@ -458,6 +451,7 @@ export default function App() {
   useEffect(() => {
     const onFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreenMenuOpen(false);
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
@@ -467,6 +461,7 @@ export default function App() {
     if (activeTab !== 'omgeving') {
       setActiveTab('omgeving');
     }
+    setIsFullscreenMenuOpen(false);
     try {
       if (!document.fullscreenElement) {
         const target = stageWrapperRef.current || document.documentElement;
@@ -496,8 +491,13 @@ export default function App() {
       } else if (e.key.toLowerCase() === 'f' && activeTab === 'omgeving') {
         e.preventDefault();
         void toggleFullscreen();
+      } else if (e.key.toLowerCase() === 'm' && isFullscreen && !isHearthFullscreen) {
+        e.preventDefault();
+        setIsFullscreenMenuOpen((prev) => !prev);
       } else if (e.key === 'Escape') {
-        if (isHearthFullscreen) {
+        if (isFullscreenMenuOpen) {
+          setIsFullscreenMenuOpen(false);
+        } else if (isHearthFullscreen) {
           setIsHearthFullscreen(false);
         } else if (isFullscreen && !document.fullscreenElement) {
           setIsFullscreen(false);
@@ -506,7 +506,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isFullscreen, isHearthFullscreen, toggleFullscreen]);
+  }, [activeTab, isFullscreen, isFullscreenMenuOpen, isHearthFullscreen, toggleFullscreen]);
 
   const handleSelectEnvironment = (envId: EnvironmentId) => {
     setActiveEnvironment(envId);
@@ -1104,9 +1104,9 @@ export default function App() {
                 </div>
               )}
 
-              {/* Cozy Fireplace Fullscreen Controls */}
+              {/* Cozy Fireplace Fullscreen Controls — discreet bottom-right corner so the fire stays clear */}
               {activeEnvironment === 'pakjeshuis' && isHearthFullscreen && (
-                <div className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1.5rem)] bg-stone-950/80 backdrop-blur-md text-amber-50 px-2.5 sm:px-3.5 py-2 rounded-2xl flex items-center gap-2 sm:gap-2.5 shadow-xl border border-amber-300/25">
+                <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex items-center gap-1.5 bg-stone-950/55 hover:bg-stone-950/85 backdrop-blur-md text-amber-50 p-1.5 rounded-2xl shadow-lg border border-amber-300/20 opacity-65 hover:opacity-100 focus-within:opacity-100 transition-all">
                   <button
                     type="button"
                     onClick={() => {
@@ -1120,7 +1120,9 @@ export default function App() {
                         audioEngine.stopAmbient();
                       }
                     }}
-                    className={`min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    aria-label={hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
+                    title={hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
+                    className={`w-10 h-10 rounded-xl inline-flex items-center justify-center transition-colors ${
                       hearthAudioEnabled
                         ? 'bg-amber-500/25 text-amber-200 hover:bg-amber-500/35'
                         : 'bg-white/10 text-white hover:bg-white/20'
@@ -1131,166 +1133,55 @@ export default function App() {
                     ) : (
                       <VolumeX className="w-4 h-4 shrink-0" />
                     )}
-                    <span className="truncate">
-                      {hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
-                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsHearthFullscreen(false)}
-                    className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    aria-label={t.exitQuietCorner}
+                    title={t.exitQuietCorner}
+                    className="min-h-[40px] px-3 py-2 rounded-xl bg-amber-400/90 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
                     <Minimize2 className="w-4 h-4 shrink-0" />
-                    <span>{t.exitQuietCorner}</span>
+                    <span className="hidden sm:inline">{t.exitQuietCorner}</span>
                   </button>
                 </div>
               )}
 
-              {/* Fullscreen Digibord / Mobile Floating Control Strip */}
+              {/* Fullscreen Unobtrusive Corner Handle + Slide-Out Options Drawer */}
               {isFullscreen && !isHearthFullscreen && (
-                <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)] bg-slate-950/80 backdrop-blur-md text-white px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 sm:gap-2 shadow-lg border border-white/15">
-                  <button
-                    type="button"
-                    onClick={handleToggleTimer}
-                    aria-label={isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
-                    className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                  >
-                    {isTimerRunning ? <Pause className="w-4 h-4 shrink-0" /> : <Play className="w-4 h-4 shrink-0" />}
-                    <span className="hidden sm:inline">
-                      {isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleMic()}
-                    aria-label={micActive ? t.deck.micActive : t.deck.micOff}
-                    className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                      micActive
-                        ? 'bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35'
-                        : 'bg-white/10 text-white hover:bg-white/20'
-                    }`}
-                  >
-                    {micActive ? <Mic className="w-4 h-4 shrink-0" /> : <MicOff className="w-4 h-4 shrink-0" />}
-                    <span className="hidden sm:inline">
-                      {micActive ? t.deck.micActive : t.deck.micOff}
-                    </span>
-                  </button>
-
-                  {activeEnvironment === 'pakjeshuis' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setSantaPeekSignal((s) => s + 1)}
-                        aria-label={t.deck.corner}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Eye className="w-4 h-4 text-emerald-300 shrink-0" />
-                        <span className="hidden sm:inline">{t.deck.corner}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleAddGift}
-                        disabled={isHardFull}
-                        aria-label={`${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                        <span>
-                          {isHardFull
-                            ? `${giftsCount}/${maxEnvCount}`
-                            : `${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
-                        </span>
-                      </button>
-                    </>
-                  )}
-
-                  {activeEnvironment === 'betoverd-bos' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleFeedForest}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                        🌰
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleAddForestAnimal}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Leaf className="w-4 h-4 text-emerald-300 shrink-0" />
-                        <span>
-                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
-                        </span>
-                      </button>
-                    </>
-                  )}
-
-                  {activeEnvironment === 'kattencafe' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleDropCatToy}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                        🧶
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleAddCat}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Cat className="w-4 h-4 text-amber-300 shrink-0" />
-                        <span>
-                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
-                        </span>
-                      </button>
-                    </>
-                  )}
-
-                  {activeEnvironment === 'aquarium' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleFeed}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Utensils className="w-4 h-4 text-amber-300 shrink-0" />
-                        🐟
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleManualSpawn}
-                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <Plus className="w-4 h-4 text-sky-300 shrink-0" />
-                        <span>
-                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
-                        </span>
-                      </button>
-                    </>
-                  )}
-
-                  <div className="hidden sm:block w-px h-6 bg-white/20 mx-1" aria-hidden="true" />
-
-                  <button
-                    type="button"
-                    onClick={() => void toggleFullscreen()}
-                    aria-label={t.exitFullscreen}
-                    className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                  >
-                    <Minimize2 className="w-4 h-4 shrink-0" />
-                    <span className="hidden sm:inline">{t.exitFullscreen}</span>
-                  </button>
-                </div>
+                <FullscreenControlsDrawer
+                  isOpen={isFullscreenMenuOpen}
+                  onOpen={() => setIsFullscreenMenuOpen(true)}
+                  onClose={() => setIsFullscreenMenuOpen(false)}
+                  activeEnvironment={activeEnvironment}
+                  onSelectEnvironment={handleSelectEnvironment}
+                  settings={settings}
+                  onUpdateSettings={handleUpdateSettings}
+                  remainingSeconds={remainingSeconds}
+                  isTimerRunning={isTimerRunning}
+                  onToggleTimer={handleToggleTimer}
+                  onResetTimer={handleResetTimer}
+                  micActive={micActive}
+                  isSoundMonitoringActive={isSoundMonitoringActive}
+                  noiseLevel={effectiveNoiseLevel}
+                  noiseStatus={noiseStatus}
+                  onToggleMic={() => void handleToggleMic()}
+                  builtInCount={builtInCount}
+                  giftsCount={giftsCount}
+                  forestAnimalsCount={forestAnimalsCount}
+                  catsCount={catsCount}
+                  isHardFull={isHardFull}
+                  onSantaPeek={() => setSantaPeekSignal((s) => s + 1)}
+                  onAddGift={handleAddGift}
+                  onFeedForest={handleFeedForest}
+                  onAddForestAnimal={handleAddForestAnimal}
+                  onDropCatToy={handleDropCatToy}
+                  onAddCat={handleAddCat}
+                  onFeedAquarium={handleFeed}
+                  onSpawnAquarium={handleManualSpawn}
+                  onExitFullscreen={() => void toggleFullscreen()}
+                />
               )}
 
               {/* Session Complete Celebration Overlay */}
