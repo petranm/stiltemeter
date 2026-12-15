@@ -109,10 +109,12 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
           <button
             type="button"
             onClick={() => triggerPrint('all')}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
+            className="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
           >
-            <Printer className="w-4 h-4" />
-            {t.coloring.printAllPrefix} {t.environments[selectedEnv].shortLabel}
+            <Printer className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {t.coloring.printAllPrefix} {t.environments[selectedEnv].shortLabel}
+            </span>
           </button>
         </div>
 
@@ -120,7 +122,7 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
         <div
           role="tablist"
           aria-label={t.coloring.title}
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl"
+          className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl w-full sm:w-auto"
         >
           {ENV_TABS.map((tab) => {
             const TabIcon = tab.Icon;
@@ -132,14 +134,14 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectEnv(tab.id)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-colors whitespace-nowrap min-w-0 ${
                   active
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <TabIcon className={`w-4 h-4 ${tab.accentClass}`} />
-                {t.environments[tab.id].shortLabel}
+                <TabIcon className={`w-4 h-4 shrink-0 ${tab.accentClass}`} />
+                <span className="truncate">{t.environments[tab.id].shortLabel}</span>
               </button>
             );
           })}
@@ -194,23 +196,23 @@ export const ColoringSheetsView: React.FC<ColoringSheetsViewProps> = ({
                   <p className="text-xs text-slate-500 mt-0.5 truncate">{tpl.subtitle}</p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => triggerPrint(tpl)}
-                    className="flex-1 min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0"
                   >
-                    <Printer className="w-3.5 h-3.5" />
-                    {t.coloring.printOne}
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{t.coloring.printOne}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onOpenStudioWithTemplate(selectedEnv, tpl.id)}
-                    className="flex-1 min-h-[38px] px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-2.5 sm:px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0"
                   >
-                    <Paintbrush className="w-3.5 h-3.5" />
-                    {t.coloring.colorDigitally}
+                    <Paintbrush className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{t.coloring.colorDigitally}</span>
                   </button>
                 </div>
               </div>

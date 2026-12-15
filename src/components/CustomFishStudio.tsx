@@ -477,30 +477,30 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">{t.studio.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start md:self-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl w-full sm:w-auto sm:self-auto">
           <button
             type="button"
             onClick={() => setMode('tekenen')}
-            className={`min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
               mode === 'tekenen'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Paintbrush className="w-4 h-4" />
-            {t.studio.brush}
+            <Paintbrush className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.studio.brush}</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('upload')}
-            className={`min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
               mode === 'upload'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Upload className="w-4 h-4" />
-            {t.studio.uploadPhoto}
+            <Upload className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.studio.uploadPhoto}</span>
           </button>
         </div>
       </div>
@@ -509,7 +509,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       <div
         role="tablist"
         aria-label={t.studio.step1Env}
-        className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl"
+        className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-slate-200/75 rounded-xl w-full sm:w-auto"
       >
         {ENV_ORDER.map((envId) => {
           const cfg = ENV_STUDIO_CONFIG[envId];
@@ -525,16 +525,16 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => handleSelectEnvironment(envId)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-colors whitespace-nowrap min-w-0 ${
                 active
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <TabIcon className={`w-4 h-4 ${cfg.accentClass}`} />
-              <span>{t.environments[envId].shortLabel}</span>
+              <TabIcon className={`w-4 h-4 shrink-0 ${cfg.accentClass}`} />
+              <span className="truncate">{t.environments[envId].shortLabel}</span>
               {count > 0 && (
-                <span className="font-mono tabular-nums text-[11px] text-slate-500">({count})</span>
+                <span className="font-mono tabular-nums text-[11px] text-slate-500 shrink-0">({count})</span>
               )}
             </button>
           );
@@ -542,9 +542,9 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
       </div>
 
       {/* Main Studio Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
         {/* Left: Canvas or Photo Upload Area */}
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 space-y-4">
           {mode === 'tekenen' ? (
             <>
               {/* Template selector */}
@@ -706,7 +706,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2.5 min-w-[180px]">
+                <div className="flex items-center gap-2.5 w-full sm:w-auto sm:min-w-[180px]">
                   <label
                     htmlFor="brush-size"
                     className="text-xs font-medium text-slate-600 whitespace-nowrap"
@@ -721,7 +721,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
                     max={36}
                     value={brushSize}
                     onChange={(e) => setBrushSize(Number(e.target.value))}
-                    className="aquarium-slider flex-1"
+                    className="aquarium-slider flex-1 min-w-0"
                   />
                 </div>
               </div>
@@ -840,7 +840,7 @@ export const CustomFishStudio: React.FC<CustomFishStudioProps> = ({
         </div>
 
         {/* Right: Creation Settings & Launch Action */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 space-y-4 sm:space-y-5">
           <div>
             <h2 className="text-base font-semibold text-slate-900">{envLabel}</h2>
             <p className="text-xs text-slate-500 mt-1">{t.studio.subtitle}</p>

@@ -7,10 +7,17 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #f4f7fa;
     color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-display {

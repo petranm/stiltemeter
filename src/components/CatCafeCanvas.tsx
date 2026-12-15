@@ -405,8 +405,8 @@ export const CatCafeCanvas: React.FC<CatCafeCanvasProps> = ({
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(320, Math.floor(rect.width));
-      const h = Math.max(280, Math.floor(rect.height));
+      const w = Math.max(200, Math.floor(rect.width));
+      const h = Math.max(150, Math.floor(rect.height));
       sizeRef.current = { w, h };
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);

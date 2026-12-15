@@ -277,11 +277,11 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       {/* Main 3-column classroom control deck */}
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         {/* Column 1: Stil-werken Timer */}
-        <div className="lg:col-span-4 px-4 py-3 flex flex-col justify-between gap-2.5">
+        <div className="lg:col-span-4 px-3.5 sm:px-4 py-3 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-slate-900">{t.deck.workTime}</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
                 {isPausedByNoise
                   ? t.deck.pausedTooLoud
                   : isTimerRunning
@@ -293,13 +293,13 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   : t.deck.readyToStart}
               </p>
             </div>
-            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 shrink-0">
               {formatTime(remainingSeconds)}
             </div>
           </div>
 
           {/* Preset durations (segmented buttons) */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-xl">
             {PRESET_MINUTES.map((m) => {
               const active = durationMinutes === m;
               return (
@@ -307,7 +307,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   key={m}
                   type="button"
                   onClick={() => onSelectDuration(m)}
-                  className={`flex-1 min-h-[32px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                  className={`min-h-[34px] px-1 text-[11px] sm:text-xs font-semibold rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-sky-600 ${
                     active
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -351,29 +351,29 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         </div>
 
         {/* Column 2: Microfoon & Geluidsmeter */}
-        <div className="lg:col-span-5 px-4 py-3 flex flex-col justify-between gap-2.5">
-          {/* Top row: Mic button + prominent status box */}
-          <div className="flex items-center justify-between gap-2.5">
+        <div className="lg:col-span-5 px-3.5 sm:px-4 py-3 flex flex-col justify-between gap-2.5">
+          {/* Top row: Mic button + prominent status box (stacks cleanly on narrow phones) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <button
               type="button"
               onClick={onToggleMic}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+              className={`w-full sm:w-auto min-h-[40px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
                 micActive
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-slate-900 text-white hover:bg-slate-800'
               }`}
             >
-              {micActive ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+              {micActive ? <Mic className="w-4 h-4 shrink-0" /> : <MicOff className="w-4 h-4 shrink-0" />}
               {micActive ? t.deck.micActive : t.deck.micOff}
             </button>
 
             <div
-              className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${statusMeta.boxClass}`}
+              className={`w-full sm:flex-1 min-w-0 px-3 py-1.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${statusMeta.boxClass}`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <StatusIcon className={`w-4 h-4 shrink-0 ${statusMeta.textClass}`} />
                 <div className="min-w-0">
-                  <span className={`block text-xs font-bold leading-tight ${statusMeta.textClass}`}>
+                  <span className={`block text-xs font-bold leading-tight truncate ${statusMeta.textClass}`}>
                     {statusMeta.label}
                   </span>
                   <span className="block text-[11px] text-slate-600 truncate">
@@ -451,14 +451,14 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           </div>
 
           {/* Demo / Test Geluid row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
             {micError ? (
               <p className="text-xs text-red-600 truncate" title={micError}>
                 {micError}
               </p>
             ) : (
               <>
-                <div className="flex items-center gap-2 flex-1 min-w-[140px]">
+                <div className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[120px]">
                   <label
                     htmlFor="test-noise-slider"
                     className="text-xs text-slate-500 whitespace-nowrap shrink-0"
@@ -476,15 +476,15 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                       const val = Number(e.target.value);
                       onSimulatedNoiseChange(val === 0 ? null : val);
                     }}
-                    className="aquarium-slider flex-1"
+                    className="aquarium-slider flex-1 min-w-0"
                   />
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="grid grid-cols-4 sm:flex items-center gap-1 w-full sm:w-auto shrink-0">
                   <button
                     type="button"
                     onClick={() => onSimulatedNoiseChange(null)}
-                    className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[34px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                       simulatedNoise === null
                         ? 'bg-slate-800 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -495,7 +495,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   <button
                     type="button"
                     onClick={() => onSimulatedNoiseChange(10)}
-                    className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[34px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                       simulatedNoise !== null && noiseStatus === 'stil'
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -506,7 +506,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   <button
                     type="button"
                     onClick={() => onSimulatedNoiseChange(Math.max(15, settings.threshold - 8))}
-                    className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[34px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                       simulatedNoise !== null && noiseStatus === 'rumoerig'
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -517,7 +517,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
                   <button
                     type="button"
                     onClick={() => onSimulatedNoiseChange(Math.min(95, settings.threshold + 22))}
-                    className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[34px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                       simulatedNoise !== null && noiseStatus === 'te-luid'
                         ? 'bg-red-100 text-red-800'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -532,7 +532,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
         </div>
 
         {/* Column 3: Active Environment Progress & Actions */}
-        <div className="lg:col-span-3 px-4 py-3 flex flex-col justify-between gap-2">
+        <div className="lg:col-span-3 px-3.5 sm:px-4 py-3 flex flex-col justify-between gap-2">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900 truncate">{envCopy.shortLabel}</h2>
@@ -858,21 +858,21 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
             };
 
         return (
-          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-4">
+          <div className="border-t border-slate-200 bg-slate-50/70 px-3.5 sm:px-5 py-4 space-y-4">
             {/* Row 1: Theme, Interval/Volume, Behavior Toggles, Audio/Reset */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-start">
               {/* Environment Theme Selector */}
-              <div>
+              <div className="min-w-0">
                 <span className="block text-xs font-semibold text-slate-700 mb-2">
                   {t.deck.themeLabel} ({envCopy.shortLabel})
                 </span>
-                <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-white border border-slate-200 rounded-xl">
                   {themeConfig.options.map((theme) => (
                     <button
                       key={theme.id}
                       type="button"
                       onClick={() => themeConfig.onSelect(theme.id)}
-                      className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap truncate ${
+                      className={`py-1.5 px-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors whitespace-nowrap truncate ${
                         themeConfig.activeId === theme.id
                           ? themeConfig.activeBtnClass
                           : 'text-slate-600 hover:text-slate-900'

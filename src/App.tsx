@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
+  BookOpen,
   Cat,
   Check,
   CheckCircle2,
@@ -14,9 +15,11 @@ import {
   Mic,
   MicOff,
   Minimize2,
+  Paintbrush,
   Pause,
   Play,
   Plus,
+  Printer,
   Sparkles,
   Trees,
   Utensils,
@@ -779,41 +782,42 @@ export default function App() {
       : 'bg-sky-950';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7FA] text-slate-900">
-      {/* Top Bar: Brand — Environment Dropdown + Secondary Tabs — Fullscreen CTA */}
+    <div className="min-h-[100dvh] flex flex-col bg-[#F4F7FA] text-slate-900">
+      {/* Top Bar: Brand — Environment Dropdown + Desktop Tabs — Fullscreen CTA */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-12 md:h-14 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('omgeving')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-sky-600 rounded"
+            className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap min-w-0 shrink sm:shrink-0 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-sky-600 rounded"
           >
             <img
               src="/pwa-192x192.png"
               alt=""
-              className="w-7 h-7 rounded-lg border border-slate-200 bg-sky-50 shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border border-slate-200 bg-sky-50 shrink-0"
             />
-            <span>{t.appName}</span>
+            <span className="truncate">{t.appName}</span>
           </button>
 
-          <nav aria-label={t.tabs.omgeving} className="flex items-center gap-4 sm:gap-7">
-            {/* Environment Selector Dropdown (placed in header, never inside the video stage) */}
-            <div ref={envDropdownRef} className="relative">
+          <nav aria-label={t.tabs.omgeving} className="flex items-center gap-3 sm:gap-5 md:gap-7 min-w-0">
+            {/* Environment Selector Dropdown (placed in header, never inside the stage) */}
+            <div ref={envDropdownRef} className="relative min-w-0">
               <button
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={envMenuOpen}
                 onClick={() => setEnvMenuOpen((open) => !open)}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                className={`min-h-[36px] md:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 md:py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap max-w-[165px] sm:max-w-none shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   activeTab === 'omgeving'
                     ? 'border-sky-200 bg-sky-50/80 text-slate-900 hover:bg-sky-50'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <ActiveEnvIcon className={`w-4 h-4 shrink-0 ${activeEnvIconMeta.accentClass}`} />
-                <span>{activeEnvCopy.label}</span>
+                <span className="truncate sm:hidden">{activeEnvCopy.shortLabel}</span>
+                <span className="hidden sm:inline">{activeEnvCopy.label}</span>
                 <ChevronDown
-                  className={`w-4 h-4 text-slate-500 transition-transform duration-150 ${
+                  className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150 ${
                     envMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -823,7 +827,7 @@ export default function App() {
                 <div
                   role="menu"
                   aria-label={t.tabs.omgeving}
-                  className="absolute left-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-50"
+                  className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto top-[54px] sm:top-full sm:mt-2 sm:w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-50"
                 >
                   <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     {t.tabs.omgeving}
@@ -883,9 +887,7 @@ export default function App() {
                     setActiveTab(item.id);
                     setEnvMenuOpen(false);
                   }}
-                  className={`relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                    item.id === 'uitleg' ? 'hidden sm:inline-block' : 'inline-block'
-                  } ${
+                  className={`hidden md:inline-block relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-600 ${
                     isActive
                       ? 'text-sky-700 font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -907,17 +909,19 @@ export default function App() {
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              aria-label={t.fullscreen}
+              title={t.fullscreen}
+              className="min-h-[36px] min-w-[36px] md:min-h-[40px] px-2.5 md:px-4 py-1.5 md:py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             >
-              <Maximize2 className="w-4 h-4" />
-              <span className="hidden sm:inline">{t.fullscreen}</span>
+              <Maximize2 className="w-4 h-4 shrink-0" />
+              <span className="hidden md:inline">{t.fullscreen}</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-3">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-3 pb-20 md:pb-4 flex flex-col gap-3">
         {activeTab === 'omgeving' && (
           <>
             {/* Interactive Classroom Stage (Aquarium, Kerstman Pakjeshuis, Betoverd Bos, or Kattencafé) */}
@@ -932,7 +936,7 @@ export default function App() {
                         ? 'ring-4 ring-inset ring-amber-400'
                         : ''
                     }`
-                  : `relative w-full h-[46vh] min-h-[260px] lg:h-[calc(100dvh-18rem)] lg:min-h-[240px] lg:max-h-[640px] rounded-2xl overflow-hidden shadow-xs ${stageBgClass} transition-[box-shadow,border-color] duration-200 ${
+                  : `relative w-full aspect-[16/10] max-h-[44dvh] min-h-[195px] sm:aspect-[16/9] sm:max-h-[48dvh] md:aspect-auto md:h-[46dvh] lg:h-[calc(100dvh-18rem)] lg:min-h-[260px] lg:max-h-[640px] rounded-2xl overflow-hidden shadow-xs ${stageBgClass} transition-[box-shadow,border-color] duration-200 ${
                       noiseStatus === 'te-luid'
                         ? 'border-4 border-red-500 ring-4 ring-red-500/25'
                         : noiseStatus === 'rumoerig'
@@ -1035,14 +1039,14 @@ export default function App() {
 
               {/* Unmistakable Center-Top Classroom Alert Banner when Te luid or Rumoerig */}
               {isSoundMonitoringActive && noiseStatus === 'te-luid' && (
-                <div className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 z-10 max-w-[92%]">
-                  <div className="bg-red-600/95 backdrop-blur-xs text-white px-6 py-3.5 rounded-2xl shadow-xl border-2 border-red-200/70 flex items-center gap-3.5">
-                    <AlertTriangle className="w-7 h-7 shrink-0 text-amber-200" />
-                    <div className="text-left">
-                      <div className="font-display text-lg sm:text-xl font-bold leading-tight tracking-tight">
+                <div className="pointer-events-none absolute top-11 sm:top-5 left-1/2 -translate-x-1/2 z-10 w-[calc(100%-1.5rem)] sm:w-auto max-w-md sm:max-w-[92%]">
+                  <div className="bg-red-600/95 backdrop-blur-xs text-white px-3.5 py-2 sm:px-6 sm:py-3.5 rounded-2xl shadow-xl border-2 border-red-200/70 flex items-center gap-2.5 sm:gap-3.5">
+                    <AlertTriangle className="w-5 h-5 sm:w-7 sm:h-7 shrink-0 text-amber-200" />
+                    <div className="text-left min-w-0">
+                      <div className="font-display text-sm sm:text-xl font-bold leading-tight tracking-tight">
                         {t.deck.tooLoud}
                       </div>
-                      <div className="text-xs sm:text-sm text-red-100 font-medium">
+                      <div className="text-[11px] sm:text-sm text-red-100 font-medium line-clamp-2">
                         {activeEnvCopy.noiseAlert}
                       </div>
                     </div>
@@ -1051,11 +1055,11 @@ export default function App() {
               )}
 
               {isSoundMonitoringActive && noiseStatus === 'rumoerig' && (
-                <div className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 z-10 max-w-[92%]">
-                  <div className="bg-amber-500/95 backdrop-blur-xs text-slate-950 px-5 py-2.5 rounded-2xl shadow-lg border border-amber-200 flex items-center gap-3">
-                    <Waves className="w-5 h-5 shrink-0" />
-                    <div className="text-left">
-                      <span className="font-display text-sm sm:text-base font-bold">
+                <div className="pointer-events-none absolute top-11 sm:top-5 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100%-1.5rem)]">
+                  <div className="bg-amber-500/95 backdrop-blur-xs text-slate-950 px-3.5 py-1.5 sm:px-5 sm:py-2.5 rounded-2xl shadow-lg border border-amber-200 flex items-center gap-2 sm:gap-3">
+                    <Waves className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    <div className="text-left min-w-0 truncate">
+                      <span className="font-display text-xs sm:text-base font-bold">
                         {t.deck.noisy}
                       </span>
                       <span className="text-xs sm:text-sm font-medium ml-2 hidden sm:inline">
@@ -1067,17 +1071,17 @@ export default function App() {
               )}
 
               {/* Top-Right Status & Timer Overlay on Stage */}
-              <div className="pointer-events-none absolute top-4 right-4 flex items-center gap-2.5">
+              <div className="pointer-events-none absolute top-2.5 right-2.5 sm:top-4 sm:right-4 flex items-center gap-1.5 sm:gap-2.5">
                 {isSoundMonitoringActive && noiseStatus === 'stil' && (
-                  <div className="bg-emerald-600/90 backdrop-blur-xs text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{t.deck.quietlyWorking}</span>
+                  <div className="bg-emerald-600/90 backdrop-blur-xs text-white px-2.5 py-1 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 shadow-sm">
+                    <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span className="hidden xs:inline sm:inline">{t.deck.quietlyWorking}</span>
                   </div>
                 )}
 
                 {(isFullscreen || isHearthFullscreen || isTimerRunning) && (
-                  <div className="bg-slate-950/70 backdrop-blur-xs text-white px-4 py-2 rounded-xl flex items-center gap-3 shadow-sm">
-                    <span className="font-mono tabular-nums text-lg sm:text-xl font-semibold tracking-tight">
+                  <div className="bg-slate-950/70 backdrop-blur-xs text-white px-2.5 py-1 sm:px-4 sm:py-2 rounded-xl flex items-center gap-2 sm:gap-3 shadow-sm">
+                    <span className="font-mono tabular-nums text-sm sm:text-xl font-semibold tracking-tight">
                       {formatTime(remainingSeconds)}
                     </span>
                   </div>
@@ -1086,21 +1090,23 @@ export default function App() {
 
               {/* Gentle Notification Banner */}
               {stageNotice && (
-                <div className="pointer-events-none absolute top-4 left-4 bg-slate-950/75 backdrop-blur-xs text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow-sm">
+                <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-4 sm:left-4 max-w-[62%] sm:max-w-md truncate bg-slate-950/75 backdrop-blur-xs text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium shadow-sm">
                   {stageNotice}
                 </div>
               )}
 
-              {/* Subtle Bottom-Left Tip */}
+              {/* Subtle Bottom-Left Tip with measured contrast scrim */}
               {!isFullscreen && !isHearthFullscreen && (
-                <div className="pointer-events-none absolute bottom-3 left-4 text-xs font-medium text-white/90 drop-shadow-xs">
-                  {activeEnvCopy.hint}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 pt-6 pb-2.5 px-3 sm:px-4 bg-gradient-to-t from-slate-950/65 via-slate-950/25 to-transparent">
+                  <p className="text-[11px] sm:text-xs font-medium text-white/95 truncate">
+                    {activeEnvCopy.hint}
+                  </p>
                 </div>
               )}
 
               {/* Cozy Fireplace Fullscreen Controls */}
               {activeEnvironment === 'pakjeshuis' && isHearthFullscreen && (
-                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-stone-950/80 backdrop-blur-md text-amber-50 px-3.5 py-2 rounded-2xl flex items-center gap-2.5 shadow-xl border border-amber-300/25">
+                <div className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1.5rem)] bg-stone-950/80 backdrop-blur-md text-amber-50 px-2.5 sm:px-3.5 py-2 rounded-2xl flex items-center gap-2 sm:gap-2.5 shadow-xl border border-amber-300/25">
                   <button
                     type="button"
                     onClick={() => {
@@ -1114,54 +1120,62 @@ export default function App() {
                         audioEngine.stopAmbient();
                       }
                     }}
-                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    className={`min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                       hearthAudioEnabled
                         ? 'bg-amber-500/25 text-amber-200 hover:bg-amber-500/35'
                         : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                   >
                     {hearthAudioEnabled ? (
-                      <Volume2 className="w-4 h-4 text-amber-300" />
+                      <Volume2 className="w-4 h-4 text-amber-300 shrink-0" />
                     ) : (
-                      <VolumeX className="w-4 h-4" />
+                      <VolumeX className="w-4 h-4 shrink-0" />
                     )}
-                    {hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
+                    <span className="truncate">
+                      {hearthAudioEnabled ? t.deck.ambientOn : t.deck.ambientOff}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsHearthFullscreen(false)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
-                    <Minimize2 className="w-4 h-4" />
-                    {t.exitQuietCorner}
+                    <Minimize2 className="w-4 h-4 shrink-0" />
+                    <span>{t.exitQuietCorner}</span>
                   </button>
                 </div>
               )}
 
-              {/* Fullscreen Digibord Floating Control Strip */}
+              {/* Fullscreen Digibord / Mobile Floating Control Strip */}
               {isFullscreen && !isHearthFullscreen && (
-                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-slate-950/75 backdrop-blur-md text-white px-3 py-2 rounded-2xl flex items-center gap-2 shadow-lg border border-white/15">
+                <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)] bg-slate-950/80 backdrop-blur-md text-white px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 sm:gap-2 shadow-lg border border-white/15">
                   <button
                     type="button"
                     onClick={handleToggleTimer}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    aria-label={isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
+                    className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                    {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
+                    {isTimerRunning ? <Pause className="w-4 h-4 shrink-0" /> : <Play className="w-4 h-4 shrink-0" />}
+                    <span className="hidden sm:inline">
+                      {isTimerRunning ? t.deck.pause : t.deck.startQuietWork}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => void handleToggleMic()}
-                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    aria-label={micActive ? t.deck.micActive : t.deck.micOff}
+                    className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                       micActive
                         ? 'bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35'
                         : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                   >
-                    {micActive ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-                    {micActive ? t.deck.micActive : t.deck.micOff}
+                    {micActive ? <Mic className="w-4 h-4 shrink-0" /> : <MicOff className="w-4 h-4 shrink-0" />}
+                    <span className="hidden sm:inline">
+                      {micActive ? t.deck.micActive : t.deck.micOff}
+                    </span>
                   </button>
 
                   {activeEnvironment === 'pakjeshuis' && (
@@ -1169,22 +1183,26 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setSantaPeekSignal((s) => s + 1)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        aria-label={t.deck.corner}
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Eye className="w-4 h-4 text-emerald-300" />
-                        {t.deck.corner}
+                        <Eye className="w-4 h-4 text-emerald-300 shrink-0" />
+                        <span className="hidden sm:inline">{t.deck.corner}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddGift}
                         disabled={isHardFull}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        aria-label={`${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Sparkles className="w-4 h-4 text-amber-300" />
-                        {isHardFull
-                          ? `${giftsCount}/${maxEnvCount}`
-                          : `${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
+                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                        <span>
+                          {isHardFull
+                            ? `${giftsCount}/${maxEnvCount}`
+                            : `${t.deck.addItemPrefix} ${activeEnvCopy.singular}`}
+                        </span>
                       </button>
                     </>
                   )}
@@ -1194,19 +1212,21 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleFeedForest}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Sparkles className="w-4 h-4 text-amber-300" />
+                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
                         🌰
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddForestAnimal}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Leaf className="w-4 h-4 text-emerald-300" />
-                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        <Leaf className="w-4 h-4 text-emerald-300 shrink-0" />
+                        <span>
+                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        </span>
                       </button>
                     </>
                   )}
@@ -1216,19 +1236,21 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleDropCatToy}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Sparkles className="w-4 h-4 text-amber-300" />
+                        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
                         🧶
                       </button>
 
                       <button
                         type="button"
                         onClick={handleAddCat}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Cat className="w-4 h-4 text-amber-300" />
-                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        <Cat className="w-4 h-4 text-amber-300 shrink-0" />
+                        <span>
+                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        </span>
                       </button>
                     </>
                   )}
@@ -1238,32 +1260,35 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleFeed}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Utensils className="w-4 h-4 text-amber-300" />
+                        <Utensils className="w-4 h-4 text-amber-300 shrink-0" />
                         🐟
                       </button>
 
                       <button
                         type="button"
                         onClick={handleManualSpawn}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Plus className="w-4 h-4 text-sky-300" />
-                        {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        <Plus className="w-4 h-4 text-sky-300 shrink-0" />
+                        <span>
+                          {t.deck.addItemPrefix} {activeEnvCopy.singular}
+                        </span>
                       </button>
                     </>
                   )}
 
-                  <div className="w-px h-6 bg-white/20 mx-1" aria-hidden="true" />
+                  <div className="hidden sm:block w-px h-6 bg-white/20 mx-1" aria-hidden="true" />
 
                   <button
                     type="button"
                     onClick={() => void toggleFullscreen()}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    aria-label={t.exitFullscreen}
+                    className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                    <Minimize2 className="w-4 h-4" />
-                    {t.exitFullscreen}
+                    <Minimize2 className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">{t.exitFullscreen}</span>
                   </button>
                 </div>
               )}
@@ -1435,6 +1460,46 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Mobile Bottom Navigation Bar (< md) so every tab fits cleanly with thumb ergonomics */}
+      {!isFullscreen && !isHearthFullscreen && (
+        <nav
+          aria-label={t.tabs.omgeving}
+          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-4 h-14 max-w-lg mx-auto px-1">
+            {(
+              [
+                { id: 'omgeving' as AppTab, label: t.tabs.omgeving, Icon: ActiveEnvIcon },
+                { id: 'eigen-vis' as AppTab, label: t.tabs.eigenVis, Icon: Paintbrush },
+                { id: 'kleurplaten' as AppTab, label: t.tabs.kleurplaten, Icon: Printer },
+                { id: 'uitleg' as AppTab, label: t.tabs.uitleg, Icon: BookOpen },
+              ]
+            ).map((item) => {
+              const TabIcon = item.Icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === 'eigen-vis') setStudioTemplateId(null);
+                    setIsHearthFullscreen(false);
+                    setEnvMenuOpen(false);
+                    setActiveTab(item.id);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 text-[10px] font-semibold transition-colors ${
+                    isActive ? 'text-sky-700' : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <TabIcon className="w-[18px] h-[18px] shrink-0" />
+                  <span className="truncate max-w-full leading-tight">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
